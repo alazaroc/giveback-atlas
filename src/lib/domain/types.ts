@@ -1,0 +1,97 @@
+export const CATEGORIES = [
+  "open_source_projects",
+  "open_source_collaborations",
+  "shared_apps",
+  "articles_resources",
+  "talks_workshops",
+  "community_events",
+] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+export const URL_KINDS = ["app", "repo", "article", "event", "recording", "slides", "other"] as const;
+export type UrlKind = (typeof URL_KINDS)[number];
+
+export const ROLES = ["creator", "maintainer", "contributor", "author", "speaker", "organizer", "host", "volunteer"] as const;
+export type Role = (typeof ROLES)[number];
+
+export type EditorialStatus = "draft" | "approved";
+export type Visibility = "visible" | "hidden";
+export type Provenance = "discovered" | "url_sourced" | "declared";
+export type SourcePlatform = "github" | "devto" | "rss" | "web" | "manual";
+
+export interface ContributionUrl {
+  url: string;
+  kind: UrlKind;
+  isCanonical: boolean;
+}
+
+export interface Contribution {
+  id: string;
+  category: Category;
+  role: Role;
+  title: string;
+  description: string;
+  firstPublishedAt: string | null; // YYYY, YYYY-MM or YYYY-MM-DD (as precise as the owner knows)
+  lastUpdatedAt: string | null;
+  editorialStatus: EditorialStatus;
+  visibility: Visibility;
+  provenance: Provenance;
+  verified: boolean;
+  sourcePlatform: SourcePlatform;
+  canonicalKey: string;
+  urls: ContributionUrl[];
+}
+
+export type CountVisibility = Partial<Record<Category, boolean>>;
+
+export interface Profile {
+  slug: string;
+  displayName: string;
+  bio: string;
+  badges: string[];
+  isPublished: boolean;
+  countVisibility: CountVisibility;
+}
+
+export interface Yearbook {
+  year: number;
+  headline: string;
+  narrative: string;
+  acknowledgments: string;
+  favoriteId: string | null;
+  featuredIds: string[];
+  countVisibility: CountVisibility;
+  linkedinDraft: string;
+  publicationState: "draft" | "published";
+  revision: number;
+}
+
+export interface Candidate {
+  id: string;
+  externalId: string;
+  canonicalKey: string;
+  sourcePlatform: SourcePlatform;
+  category: Category;
+  role: Role;
+  title: string;
+  description: string;
+  urls: ContributionUrl[];
+  firstPublishedAt: string | null;
+  lastUpdatedAt: string | null;
+  verified: boolean;
+  reviewState: "pending" | "accepted" | "rejected" | "merged";
+}
+
+export const MAX_FEATURED = 12;
+export const LIMITS = {
+  title: 160,
+  description: 600,
+  narrative: 1200,
+  acknowledgments: 600,
+  headline: 120,
+  bio: 400,
+  displayName: 80,
+  linkedin: 3000,
+  urlsPerContribution: 6,
+  badges: 6,
+} as const;

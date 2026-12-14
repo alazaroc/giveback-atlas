@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+import { DEMO_CONTRIBUTIONS, DEMO_PROFILE, DEMO_YEARBOOK } from "@/content/demo";
+import { buildLinkedInDraft } from "@/lib/yearbook/linkedin";
+import { IMAGE_FORMATS, layoutCard, type ImageFormat } from "@/lib/yearbook/layout";
+import { catalogToMarkdown } from "@/lib/export/markdown";
+import { reviewHints } from "@/lib/domain/hints";
+import type { Contribution } from "@/lib/domain/types";
+
+const profileUrl = "https://giveback.example/u/demo";
+const contributions = DEMO_CONTRIBUTIONS.map((c) => ({
+  ...c,
+  urls: c.urls.map((u) => ({ ...u, url: `https://giveback.example${u.url}` })),
+}));
+
+describe("LinkedIn draft", () => {
+  const draft = buildLinkedInDraft({ profile: DEMO_PROFILE, yearbook: DEMO_YEARBOOK, contributions, profileUrl });
+
+  it("only contains links that exist in the catalog or the profile URL", () => {
+    const allowed = new Set([profileUrl, ...contributions.flatMap((c) => c.urls.map((u) => u.url))]);
+    const links = draft.match(/https?:\/\/\S+/g) ?? [];
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(allowed.has(link)).toBe(true);
+  });
+
+  it("starts with the favorite and never uses scoring words", () => {
+    expect(draft.indexOf("Monthly developer meetup")).toBeLessThan(draft.indexOf("queue-kit"));
+    expect(draft.toLowerCase().replace("not a score or a ranking", "")).not.toMatch(/\b(rank|ranking|score|top \d+|percentile|impact)\b/);
+  });
+
+  it("includes counts only for categories the owner enabled, for that year", () => {
+    const hidden = buildLinkedInDraft({
+      profile: DEMO_PROFILE,
+      yearbook: { ...DEMO_YEARBOOK, countVisibility: {} },
+      contributions,
+      profileUrl,
+    });
+    expect(hidden).not.toMatch(/In numbers/);
+    const expected = contributions.filter((c) => c.category === "community_events" && c.firstPublishedAt?.startsWith("2026")).length;
+    expect(draft).toContain(`${expected} community & events`);
+  });
+
+  it("skips hidden or draft items even if they were featured", () => {
+    const changed: Contribution[] = contributions.map((c) => (c.id === "queue-kit" ? { ...c, visibility: "hidden" } : c));
+    expect(buildLinkedInDraft({ profile: DEMO_PROFILE, yearbook: DEMO_YEARBOOK, contributions: changed, profileUrl })).not.toContain(
+      "queue-kit",
+    );
+  });
+});
+
+describe("image layout", () => {
+  it.each(Object.keys(IMAGE_FORMATS) as ImageFormat[])("is deterministic and fits the %s format", (format) => {
+    const input = { profile: DEMO_PROFILE, yearbook: DEMO_YEARBOOK, contributions, profileUrl };
+    const a = layoutCard(input, format);
+    expect(layoutCard(input, format)).toEqual(a);
+    expect(a.items.length + (a.favorite ? 1 : 0)).toBeLessThanOrEqual(IMAGE_FORMATS[format].maxItems);
+    for (const item of a.items) expect(item.title.length).toBeLessThanOrEqual(IMAGE_FORMATS[format].titleChars);
+    expect(a.footerUrl).toBe("giveback.example/u/demo");
+  });
+
+  it("truncates very long titles and works with an empty yearbook", () => {
+    const long = contributions.map((c) => ({ ...c, title: "Long ".repeat(60) }));
+    const layout = layoutCard({ profile: DEMO_PROFILE, yearbook: DEMO_YEARBOOK, contributions: long, profileUrl }, "landscape");
+    expect(layout.items.every((i) => i.title.endsWith("…"))).toBe(true);
+    const empty = layoutCard(
+      {
+        profile: DEMO_PROFILE,
+        yearbook: { ...DEMO_YEARBOOK, favoriteId: null, featuredIds: [], countVisibility: {}, headline: "" },
+        contributions,
+        profileUrl,
+      },
+      "square",
+    );
+    expect(empty).toMatchObject({ favorite: null, items: [], counts: [], headline: "My year of giving back" });
+  });
+});
+
+describe("markdown export", () => {
+  it("exports only public items and escapes markdown in titles", () => {
+    const md = catalogToMarkdown(DEMO_PROFILE, [
+      ...contributions.slice(0, 2),
+      { ...contributions[2], title: "Secret *draft*", editorialStatus: "draft" },
+      { ...contributions[3], title: "Uses [brackets]" },
+    ]);
+    expect(md).not.toContain("Secret");
+    expect(md).toContain("Uses \\[brackets\\]");
+    expect(md).toContain("## 2026");
+  });
+});
+
+describe("review hints", () => {
+  it("flags certification, attendance and cancelled items without blocking them", () => {
+    expect(
+      reviewHints({ title: "How I renewed AWS Certified Security Specialty", description: "", category: "articles_resources" })[0].code,
+    ).toBe("certification");
+    expect(reviewHints({ title: "I attended a conference", description: "", category: "community_events" })[0].code).toBe("attendance");
+    expect(reviewHints({ title: "Talk that was cancelled", description: "", category: "talks_workshops" })[0].code).toBe("cancelled");
+    expect(reviewHints({ title: "Idempotency guide", description: "", category: "articles_resources" })).toEqual([]);
+  });
+});
+
+describe("timeline", () => {
+  it("places public items by month, keeps year-only items apart and never shows drafts", async () => {
+    const { buildTimeline } = await import("@/components/Timeline");
+    const base = contributions[0];
+    const rows = buildTimeline([
+      { ...base, id: "a", firstPublishedAt: "2026-03-14" },
+      { ...base, id: "b", firstPublishedAt: "2026-03" },
+      { ...base, id: "c", firstPublishedAt: "2026" },
+      { ...base, id: "d", firstPublishedAt: "2025-12-01" },
+      { ...base, id: "e", firstPublishedAt: "2026-05-01", editorialStatus: "draft" },
+    ]);
+    expect(rows.map((r) => r.year)).toEqual([2026, 2025]);
+    expect(rows[0].months[2].map((c) => c.id)).toEqual(["a", "b"]);
+    expect(rows[0].yearOnly.map((c) => c.id)).toEqual(["c"]);
+    expect(rows[0].months[4]).toEqual([]);
+  });
+});

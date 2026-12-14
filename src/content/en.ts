@@ -1,0 +1,147 @@
+import type { Category, Role, UrlKind } from "../lib/domain/types";
+
+/**
+ * All user-facing copy lives here (spec G5). Wording follows docs/home_content.md.
+ * A Spanish catalog can be added later with the same shape.
+ */
+export const BRAND = {
+  name: "Giveback Yearbook",
+  tagline: "Celebrate what you shared. Inspire others to give back.",
+  profileName: "Giveback Profile",
+  yearbookName: "Year of Giving Back",
+} as const;
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+  open_source_projects: "Open-source projects",
+  open_source_collaborations: "Open-source collaborations",
+  shared_apps: "Shared tools",
+  articles_resources: "Articles & resources",
+  talks_workshops: "Talks & workshops",
+  community_events: "Community & events",
+};
+
+export const CATEGORY_DESCRIPTIONS: Record<Category, string> = {
+  open_source_projects: "Code or reusable resources you created and shared.",
+  open_source_collaborations: "Meaningful improvements to others' projects, such as merged PRs or published documentation.",
+  shared_apps: "Publicly usable apps and tools, even when their source code is private.",
+  articles_resources: "Tutorials, guides, videos and other educational resources.",
+  talks_workshops: "Talks, webinars and workshops you've delivered.",
+  community_events: "Events you organized, hosted or helped make happen.",
+};
+
+export const ROLE_LABELS: Record<Role, string> = {
+  creator: "Creator",
+  maintainer: "Maintainer",
+  contributor: "Contributor",
+  author: "Author",
+  speaker: "Speaker",
+  organizer: "Organizer",
+  host: "Host",
+  volunteer: "Volunteer",
+};
+
+export const URL_KIND_LABELS: Record<UrlKind, string> = {
+  app: "App",
+  repo: "Code",
+  article: "Article",
+  event: "Event page",
+  recording: "Recording",
+  slides: "Slides",
+  other: "Link",
+};
+
+export const PROVENANCE_LABELS = {
+  discovered: "Imported",
+  url_sourced: "From a link",
+  declared: "Added by you",
+} as const;
+
+export const HOME = {
+  hero: {
+    eyebrow: "A place to celebrate community contributions",
+    headline: "What did you give back this year?",
+    lead: "Not how many commits you pushed. Not how many certifications you earned. Not how many achievements you collected. What did you share with others?",
+    support:
+      "Gather the projects, articles, talks, tools and events you've contributed to. Give every resource a link people can follow, and turn your year into a story worth sharing.",
+    primaryCta: "Create your Giveback Profile",
+    secondaryCta: "Explore an example",
+    microcopy: "Start with GitHub, a blog, or just a few links. You decide what becomes public.",
+  },
+  experiences: {
+    heading: "More than a year in review",
+    profile: {
+      title: "Your Giveback Profile",
+      body: "A living, searchable collection of what you've shared. Every public contribution has its own story and source links, so others can actually discover and use it. Keep it up to date all year.",
+      cta: "See a sample profile",
+    },
+    yearbook: {
+      title: "Your Year of Giving Back",
+      body: "Choose what mattered most. Tell your story, thank the people who made it possible, optionally include numbers, and create a shareable image and post.",
+      cta: "Preview a yearbook",
+    },
+    note: "Both share one catalog that you review. The yearbook highlights a few items; the profile shows everything you approved.",
+  },
+  whatCounts: { heading: "What counts as giving back?" },
+  exclusions: {
+    heading: "This isn't a leaderboard.",
+    body: "Your career milestones matter. But this space is about what you make available to others, not how busy or successful you look.",
+    items: [
+      "Certifications and courses completed",
+      "Raw commit, issue or star counts",
+      "Private workplace achievements",
+      "Generic challenge participation",
+      "Attending an event without helping run it",
+      "Followers and social engagement as impact",
+    ],
+    hackathonNote:
+      "A hackathon project counts only if it became a public, useful resource. Recognition programs can appear on your profile as affiliations, never as contributions.",
+    statement: "There is no score for generosity.",
+  },
+  sources: {
+    heading: "Share more than a number.",
+    body: "An article someone can read. A repository someone can reuse. A talk someone can watch. An event someone can discover. Each contribution links back to the original resource.",
+    examples: [
+      { verb: "Read", kind: "article" },
+      { verb: "Reuse", kind: "repo" },
+      { verb: "Watch", kind: "recording" },
+      { verb: "Join", kind: "event" },
+    ] as { verb: string; kind: UrlKind }[],
+    countsNote: "Counts are optional and off by default. Links come first.",
+  },
+  howItWorks: {
+    heading: "How it works",
+    steps: [
+      { title: "Collect", body: "Import public GitHub projects, articles from DEV or RSS, or add contributions manually." },
+      { title: "Curate", body: "Review imported candidates, merge duplicates, add descriptions and select what's public." },
+      { title: "Share", body: "Publish a link-rich public profile or create an annual image and editable social post." },
+    ],
+    note: "No account needed to try it. Publishing requires an account and your explicit consent.",
+  },
+  closing: {
+    heading: "The community has given us so much. What can we give back?",
+    body: "Make useful work easier to find, celebrate the people and communities behind it, and encourage someone else to share what they know.",
+    cta: "Start your Giveback Profile",
+  },
+} as const;
+
+export const FOOTER = {
+  links: [
+    { href: "/about", label: "About" },
+    { href: "/#what-counts", label: "What counts" },
+    { href: "/privacy", label: "Privacy" },
+    { href: "/u/demo", label: "Explore example" },
+    { href: "https://github.com/alazaroc/giveback-yearbook", label: "GitHub" },
+  ],
+  privacyNote: "Your draft stays private. You choose which contributions and details are published. You can unpublish or remove them.",
+} as const;
+
+export const COPY = {
+  demoBadge: "Demo data",
+  demoBanner: "This is a fictional profile with demo data, so you can explore how a Giveback Profile works.",
+  sandboxBanner: "You're trying Giveback Yearbook without an account. Everything stays in this browser until you sign up.",
+  emptyCatalog: "Nothing here yet. Add your first contribution or import candidates from GitHub, DEV or a blog.",
+  emptyFiltered: "No contributions match these filters.",
+  reviewBeforePosting: "Read it before you post it. Edit anything; every link here comes from your catalog.",
+  genericError: "Something went wrong. Please try again.",
+  noScore: "No scores, no rankings. Just what you shared.",
+} as const;

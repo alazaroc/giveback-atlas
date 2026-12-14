@@ -1,0 +1,24 @@
+# dependencies
+/node_modules
+# next.js / amplify build output
+/.next/
+/out/
+/.amplify/
+/build
+/coverage
+next-env.d.ts
+*.tsbuildinfo
+# testing
+/test-results/
+/playwright-report/
+# env and local amplify state (never commit)
+.env*
+!.env.example
+.secrets/
+/amplify.local.json
+# private research fixture (real, unverified data; see spec C17)
+docs/giveback_audit_*
+# misc
+.DS_Store
+*.pem
+npm-debug.log*

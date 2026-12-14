@@ -1,0 +1,174 @@
+"use client";
+import { useMemo, useState } from "react";
+import { CATEGORY_LABELS, COPY } from "@/content/en";
+import { mergeUrls } from "@/lib/dedupe/duplicates";
+import { sortByDateDesc } from "@/lib/domain/publication";
+import { CATEGORIES, type Category, type Contribution } from "@/lib/domain/types";
+import { ContributionCard } from "../ContributionCard";
+import { Button, EmptyState, Notice, Skeleton, inputClass } from "../ui";
+import { ContributionForm, newContribution } from "./ContributionForm";
+import { useWorkspace } from "./WorkspaceContext";
+
+type StatusFilter = "all" | "draft" | "public" | "hidden";
+
+export function ContributionsPanel() {
+  const { store, contributions, loading, error, reload } = useWorkspace();
+  const [editing, setEditing] = useState<Contribution | null>(null);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<Category | "">("");
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return sortByDateDesc(contributions).filter(
+      (c) =>
+        (!category || c.category === category) &&
+        (status === "all" ||
+          (status === "draft" && c.editorialStatus === "draft") ||
+          (status === "hidden" && c.visibility === "hidden") ||
+          (status === "public" && c.editorialStatus === "approved" && c.visibility === "visible")) &&
+        (!q || `${c.title} ${c.description}`.toLowerCase().includes(q)),
+    );
+  }, [contributions, query, category, status]);
+
+  async function act(action: () => Promise<unknown>, success: string) {
+    try {
+      await action();
+      await reload();
+      setMessage({ tone: "success", text: success });
+    } catch (e) {
+      setMessage({ tone: "error", text: (e as Error).message || COPY.genericError });
+    }
+  }
+
+  async function save(c: Contribution) {
+    await store.saveContribution(c);
+    setEditing(null);
+    await reload();
+    setMessage({ tone: "success", text: "Saved." });
+  }
+
+  async function mergeInto(targetId: string, incoming: Contribution) {
+    const target = contributions.find((c) => c.id === targetId);
+    if (!target) return;
+    await act(async () => {
+      await store.saveContribution({
+        ...target,
+        urls: mergeUrls(
+          target.urls,
+          incoming.urls.filter((u) => u.url),
+        ),
+      });
+      if (incoming.id && incoming.id !== targetId) await store.deleteContribution(incoming.id);
+      setEditing(null);
+    }, "Links added to the existing contribution.");
+  }
+
+  if (loading) return <Skeleton />;
+  if (error) return <Notice tone="error">{error}</Notice>;
+
+  return (
+    <div className="space-y-6">
+      {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
+
+      {editing ? (
+        <ContributionForm
+          initial={editing}
+          existing={contributions}
+          onSave={save}
+          onCancel={() => setEditing(null)}
+          onMergeInto={mergeInto}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="primary" onClick={() => setEditing(newContribution())}>
+            + Add a contribution
+          </Button>
+          <p className="text-muted text-sm">Talks, events and tools are easiest to add by hand. Use Import for GitHub, DEV and blogs.</p>
+        </div>
+      )}
+
+      <div className="border-line bg-card grid gap-3 rounded-2xl border p-3 sm:grid-cols-[1fr_auto_auto]">
+        <label>
+          <span className="sr-only">Search</span>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your catalog" className={inputClass} />
+        </label>
+        <label>
+          <span className="sr-only">Category</span>
+          <select value={category} onChange={(e) => setCategory(e.target.value as Category | "")} className={inputClass}>
+            <option value="">All categories</option>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_LABELS[c]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Status</span>
+          <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className={inputClass}>
+            <option value="all">Any status</option>
+            <option value="public">Approved and visible</option>
+            <option value="draft">Drafts</option>
+            <option value="hidden">Hidden</option>
+          </select>
+        </label>
+      </div>
+
+      {contributions.length === 0 ? (
+        <EmptyState title="Your catalog is empty">{COPY.emptyCatalog}</EmptyState>
+      ) : filtered.length === 0 ? (
+        <EmptyState title={COPY.emptyFiltered} />
+      ) : (
+        <ul className="space-y-4" aria-label="Your contributions">
+          {filtered.map((c) => (
+            <li key={c.id} className={c.visibility === "hidden" || c.editorialStatus === "draft" ? "opacity-80" : ""}>
+              <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
+                {c.editorialStatus === "draft" ? <span className="bg-paper-2 rounded-full px-2 py-0.5">Draft</span> : null}
+                {c.visibility === "hidden" ? <span className="bg-paper-2 rounded-full px-2 py-0.5">Hidden</span> : null}
+                {c.editorialStatus === "approved" && c.visibility === "visible" ? (
+                  <span className="bg-sage-soft text-sage rounded-full px-2 py-0.5">Approved</span>
+                ) : null}
+              </div>
+              <ContributionCard contribution={c} showProvenance headingLevel={2} />
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button onClick={() => setEditing(c)}>Edit</Button>
+                <Button
+                  onClick={() =>
+                    void act(
+                      () => store.saveContribution({ ...c, editorialStatus: c.editorialStatus === "approved" ? "draft" : "approved" }),
+                      c.editorialStatus === "approved" ? "Moved back to drafts." : "Approved.",
+                    )
+                  }
+                >
+                  {c.editorialStatus === "approved" ? "Move to drafts" : "Approve"}
+                </Button>
+                <Button
+                  onClick={() =>
+                    void act(
+                      () => store.saveContribution({ ...c, visibility: c.visibility === "hidden" ? "visible" : "hidden" }),
+                      c.visibility === "hidden" ? "Visible again." : "Hidden from your public profile.",
+                    )
+                  }
+                >
+                  {c.visibility === "hidden" ? "Show" : "Hide"}
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="text-danger"
+                  onClick={() => {
+                    if (window.confirm(`Delete “${c.title}”? This can't be undone.`))
+                      void act(() => store.deleteContribution(c.id), "Deleted.");
+                  }}
+                >
+                  Delete
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

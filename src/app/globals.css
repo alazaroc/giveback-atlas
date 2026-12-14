@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #fbf6ec;
+  --paper-2: #f3ead8;
+  --card: #fffdf8;
+  --ink: #1e2a2f;
+  --muted: #55606a;
+  --line: #e3d7c1;
+  --accent: #a9441c;
+  --accent-strong: #8c3714;
+  --accent-soft: #f6dccb;
+  --sage: #35614e;
+  --sage-soft: #dceae1;
+  --danger: #a12a2a;
+  --danger-soft: #f7dede;
+
+  --cat-open_source_projects: #35614e;
+  --cat-open_source_projects-soft: #dceae1;
+  --cat-open_source_collaborations: #2c5966;
+  --cat-open_source_collaborations-soft: #d8e8ec;
+  --cat-shared_apps: #6a3f68;
+  --cat-shared_apps-soft: #eedff0;
+  --cat-articles_resources: #a9441c;
+  --cat-articles_resources-soft: #f6dccb;
+  --cat-talks_workshops: #7f540f;
+  --cat-talks_workshops-soft: #f4e6c8;
+  --cat-community_events: #3b4985;
+  --cat-community_events-soft: #dfe3f5;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-sage: var(--sage);
+  --color-sage-soft: var(--sage-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+.paper-grain {
+  background-image: radial-gradient(rgba(30, 42, 47, 0.035) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 50;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

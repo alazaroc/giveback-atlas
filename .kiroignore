@@ -1,0 +1,13 @@
+# Build output and dependencies (regenerable)
+node_modules/
+.next/
+.amplify/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+# Large generated file: base64 fonts
+src/lib/yearbook/fonts.generated.ts
+# Local Amplify state and secrets
+.secrets/
+amplify.local.json

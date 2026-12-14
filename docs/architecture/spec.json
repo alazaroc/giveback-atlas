@@ -1,0 +1,27 @@
+{
+  "title": "Giveback Yearbook — AWS architecture",
+  "subtitle": "Logical view · one AWS Amplify Gen 3 app (amplify.jsonc + migrations/)",
+  "region": "Region eu-west-1 (Ireland)",
+  "cloud": [200, 80, 900, 420],
+  "regionBox": [220, 120, 860, 360],
+  "groups": [
+    { "id": "gweb", "label": "Amplify hosting", "box": [240, 160, 360, 300] },
+    { "id": "gbe", "label": "Amplify backend (per environment)", "box": [640, 160, 420, 300] }
+  ],
+  "nodes": [
+    { "id": "user", "service": "users", "label": "Visitors and owners\nbrowser", "at": [60, 280] },
+    { "id": "waf", "service": "waf", "label": "Managed firewall\nCDN + HTTPS", "at": [280, 280], "in": "gweb" },
+    { "id": "app", "service": "amplify", "label": "Next.js 16 app\nSSR pages, image + import routes", "at": [470, 280], "in": "gweb" },
+    { "id": "api", "service": "amplify", "label": "Auth + Data API\nemail sign-in, PostgREST", "at": [700, 280], "in": "gbe" },
+    { "id": "db", "service": "aurora", "label": "PostgreSQL 17\nRLS on every table", "at": [920, 280], "in": "gbe" }
+  ],
+  "externals": [{ "id": "ext", "label": "Public sources (read only)\nGitHub API · DEV API · RSS/Atom feeds", "at": [1130, 175, 250, 64] }],
+  "edges": [
+    { "from": "user", "to": "waf", "label": "HTTPS", "exit": [1, 0.5], "entry": [0, 0.5] },
+    { "from": "waf", "to": "app", "label": "", "exit": [1, 0.5], "entry": [0, 0.5] },
+    { "from": "app", "to": "api", "label": "as the user / anon", "exit": [1, 0.5], "entry": [0, 0.5] },
+    { "from": "api", "to": "db", "label": "SQL + RLS", "exit": [1, 0.5], "entry": [0, 0.5] },
+    { "from": "app", "to": "ext", "label": "safe fetch: DNS pinned, no private IPs", "dashed": true, "exit": [0.5, 0], "entry": [0, 0.5] }
+  ],
+  "notes": "Solid line = runtime call. Dashed = server-side fetch of public data (https only, 8 s timeout, 2 MB cap, cached 15 min). Browser also calls Auth + Data API directly with the publishable key; RLS decides what each caller sees."
+}

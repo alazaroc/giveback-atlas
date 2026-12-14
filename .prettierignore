@@ -1,0 +1,12 @@
+.next/
+.amplify/
+node_modules/
+migrations/
+package-lock.json
+src/lib/yearbook/fonts.generated.ts
+test-results/
+playwright-report/
+docs/giveback_audit_*
+.kiro/
+docs/product_brief.md
+docs/home_content.md

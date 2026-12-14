@@ -1,0 +1,129 @@
+import { randomBytes } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+
+const IMPORT_FIXTURE = {
+  items: [
+    {
+      externalId: "github:repo:noa/queue-kit",
+      canonicalKey: "github:repo:noa/queue-kit",
+      sourcePlatform: "github",
+      category: "open_source_projects",
+      role: "creator",
+      title: "queue kit",
+      description: "Retry helpers",
+      urls: [{ url: "https://github.com/noa/queue-kit", kind: "repo", isCanonical: true }],
+      firstPublishedAt: "2026-02-11",
+      lastUpdatedAt: null,
+      verified: false,
+    },
+    {
+      externalId: "rss:x",
+      canonicalKey: "url:blog.example.com/renewed-cert",
+      sourcePlatform: "rss",
+      category: "articles_resources",
+      role: "author",
+      title: "How I renewed my certification",
+      description: "",
+      urls: [{ url: "https://blog.example.com/renewed-cert", kind: "article", isCanonical: true }],
+      firstPublishedAt: "2026-03-01",
+      lastUpdatedAt: null,
+      verified: false,
+    },
+  ],
+  partial: false,
+  notes: [],
+};
+
+const tab = (page: Page, name: string) =>
+  page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name, exact: true }).click();
+
+async function addTalk(page: Page, title: string) {
+  await page.getByRole("button", { name: "+ Add a contribution" }).click();
+  await page.getByRole("radio", { name: "Talks & workshops" }).check();
+  await page.getByLabel("Title").fill(title);
+  await page.getByLabel("Short description").fill("Delivered at a local meetup.");
+  await page.getByLabel("First published", { exact: true }).fill(`${new Date().getFullYear()}-03-14`);
+  await page.getByLabel("Link 1", { exact: true }).fill("https://meetup.example.com/talk");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+}
+
+test("sandbox: try everything without an account @mobile", async ({ page }) => {
+  await page.route("**/api/import", (route) => route.fulfill({ json: IMPORT_FIXTURE }));
+  await page.goto("/try");
+  await expect(page.getByText("You're trying Giveback Yearbook without an account")).toBeVisible();
+  await page.getByLabel("What should we call you?").fill("Sam Trial");
+  await page.getByRole("button", { name: "Start my catalog" }).click();
+
+  await tab(page, "Import");
+  await page.getByLabel("GitHub username").fill("noa");
+  await page.getByRole("button", { name: "Find contributions" }).click();
+  await expect(page.getByText(/Found 2 public items; 2 are new/)).toBeVisible();
+  await expect(page.getByText(/looks certification-related/)).toBeVisible();
+  await page.getByRole("button", { name: "Accept" }).first().click();
+  await expect(page.getByText("Added to your catalog.")).toBeVisible();
+  await page.getByRole("button", { name: "Not a contribution" }).click();
+  await expect(page.getByText("Nothing to review")).toBeVisible();
+
+  await tab(page, "Contributions");
+  await addTalk(page, "Talk: what I learned shipping small tools");
+
+  await tab(page, "Yearbook");
+  await page.getByLabel("Year", { exact: true }).selectOption(String(new Date().getFullYear()));
+  await page.getByRole("checkbox", { name: /Talk: what I learned/ }).check();
+  await page.getByRole("radio", { name: "Favorite" }).check();
+  await page.getByLabel("Headline").fill("Small tools, shared");
+  await page.getByRole("button", { name: "Create image" }).click();
+  await expect(page.getByRole("img", { name: /yearbook image/ })).toBeVisible();
+  await page.getByRole("button", { name: "Draft my post" }).click();
+  await expect(page.getByRole("textbox", { name: "LinkedIn post" })).toHaveValue(/https:\/\/meetup\.example\.com\/talk/);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("giveback-sandbox-v1") ?? "{}").contributions.length)).toBe(2);
+});
+
+test("account: sign up, publish, unpublish and delete", async ({ page, browser }) => {
+  const email = `e2e-${Date.now()}@example.com`;
+  const slug = `e2e-${Date.now().toString(36)}`;
+  const password = randomBytes(12).toString("base64");
+
+  await page.goto("/sign-up");
+  await page.getByLabel("Name").fill("E2E Person");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  await page.getByLabel("Your name").fill("E2E Person");
+  await page.getByLabel("Profile address").fill(slug);
+  await page.getByRole("button", { name: "Create my private profile" }).click();
+  await expect(page.getByText("Your profile is private").first()).toBeVisible();
+
+  await tab(page, "Contributions");
+  await addTalk(page, "A public talk about retries");
+
+  const anonymous = await browser.newContext();
+  const visitor = await anonymous.newPage();
+  expect((await visitor.goto(`/u/${slug}`))?.status()).toBe(404);
+
+  await tab(page, "Profile & privacy");
+  await expect(page.getByRole("button", { name: "Publish my profile" })).toBeDisabled();
+  await page.getByLabel(/I want to publish this information/).check();
+  await page.getByRole("button", { name: "Publish my profile" }).click();
+  await expect(page.getByText("Published. Share your profile link!")).toBeVisible();
+
+  expect((await visitor.goto(`/u/${slug}`))?.status()).toBe(200);
+  await expect(visitor.getByText("A public talk about retries")).toBeVisible();
+
+  await page.getByRole("button", { name: "Unpublish my profile" }).click();
+  await expect(page.getByText(/Unpublished/)).toBeVisible();
+  expect((await visitor.goto(`/u/${slug}`))?.status()).toBe(404);
+  await anonymous.close();
+
+  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page).toHaveURL(/\/\?deleted=1/);
+
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("That email and password don't match.")).toBeVisible();
+});

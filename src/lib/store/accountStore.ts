@@ -1,6 +1,7 @@
 import type { createClient } from "@aws-amplifygen3/backend-client-js";
 import {
   CONTRIBUTION_SELECT,
+  PUBLIC_PROFILE_SELECT,
   YEARBOOK_SELECT,
   fromContribution,
   toContribution,
@@ -40,11 +41,7 @@ export class AccountStore implements CatalogStore {
 
   async getProfile(): Promise<Profile | null> {
     const { data } = check(
-      await this.db
-        .from("profiles")
-        .select("owner_id, slug, display_name, bio, badges, is_published, count_visibility")
-        .eq("owner_id", this.userId)
-        .maybeSingle(),
+      await this.db.from("profiles").select(PUBLIC_PROFILE_SELECT).eq("owner_id", this.userId).maybeSingle(),
       "load your profile",
     );
     return data ? toProfile(data as ProfileRow) : null;
@@ -64,6 +61,7 @@ export class AccountStore implements CatalogStore {
           bio: profile.bio.trim() || null,
           badges: profile.badges,
           count_visibility: profile.countVisibility,
+          country: profile.country,
         })
         .eq("owner_id", this.userId),
       "save your profile",

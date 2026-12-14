@@ -13,6 +13,7 @@ export const DEMO_PROFILE: Profile = {
   badges: ["Meetup co-organizer", "Open-source maintainer"],
   isPublished: true,
   countVisibility: { articles_resources: true, talks_workshops: true, community_events: true },
+  country: null,
 };
 
 type DemoInput = Omit<Contribution, "editorialStatus" | "visibility" | "provenance" | "verified" | "canonicalKey" | "urls"> & {

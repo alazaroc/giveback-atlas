@@ -54,7 +54,8 @@ Status as of 2026-12-14. Requirements in `requirements.md`, design in `design.md
 - [x] 3.5b Private audit-CSV acceptance test.
 - [x] 3.6 Idempotent candidates; skipped candidates don't come back.
 - [x] 3.7 Review queue: accept, edit then accept, skip, merge into existing, bulk accept with confirmation, sources with status and "check again".
-- [ ] 3.8 GitHub sign-in to mark imports as verified. **[owner]** needs a GitHub OAuth App (client ID + secret). Until then every import shows "not verified".
+- [ ] 3.8 GitHub sign-in to mark imports as verified. Deferred: Google sign-in covers sign-in; verification by GitHub stays P1. Every import shows "not verified".
+- [x] 3.11 Google sign-in reusing the shared PlayingAWS OAuth client (secret as Amplify backend secret). Live in `test`; `prod` after the owner adds the callback URL.
 - [x] 3.9 Anonymous preview in `/try` with caps, per-IP limit and 15-minute shared cache.
 - [x] 3.10 Review hints: certification, attendance-only, cancelled, challenge entries (from the audit data).
 
@@ -70,6 +71,12 @@ Status as of 2026-12-14. Requirements in `requirements.md`, design in `design.md
 - [x] 4.8 Demo yearbook `/u/demo/2026`.
 - [ ] 4.9 Optional Bedrock drafts (P1, off). Not planned before submission.
 
+## Increment 6 — Discover and timeline ✅ (added 2026-12-14)
+
+- [x] 6.1 Optional country on the profile (migration, column grants, RLS test).
+- [x] 6.2 `/discover`: world map (Natural Earth 110m, server-rendered SVG) lit by countries of published profiles, people grouped by country plus "Country not shared".
+- [x] 6.3 Month-by-month timeline on profiles and in the home hero; hero now shows the generated yearbook image.
+
 ## Increment 5 — Quality & Launch (in progress)
 
 - [x] 5.1 Security: RLS matrix, `db lint`, headers, SSRF suite, no secrets in client. Pending: independent review by a fresh agent before 3 Jan.
@@ -78,7 +85,8 @@ Status as of 2026-12-14. Requirements in `requirements.md`, design in `design.md
 - [x] 5.5 Keep-alive workflow and runbook (`docs/deployment.md`). **[owner]** set repo variable `HEALTH_URLS`.
 - [ ] 5.6 Pilot with 5–10 community members. **[owner]**
 - [x] 5.7 README, architecture diagram, docs, challenge folder.
-- [ ] 5.8 Production deploy. **[owner]** explicit yes, then `make deploy ENV=production` and `var set SITE_URL` for production.
+- [x] 5.8 Production deploy: https://giveback-yearbook.amplify.app (4 migrations, `db lint` clean, `SITE_URL` set).
+- [ ] 5.8b CI/CD deploys: **[owner]** yes to add `infra/github-deploy-policy.json` to the shared GitHub role.
 - [ ] 5.9 Video (script in `docs/challenge/video-script.md`). **[owner]** records/approves narration.
 - [ ] 5.10 Article (draft in `docs/challenge/article-draft.md`). **[owner]** own "aha" and lessons; publish on Builder Center.
 - [ ] 5.11 Submission: Builder Center project, `#personal-expression`, links. **[owner]** by 8 Jan. Feature freeze 3 Jan.

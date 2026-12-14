@@ -26,6 +26,9 @@ export function SiteHeader() {
           <Link href="/u/demo" className="text-ink hover:text-accent-strong hidden rounded-md px-2 py-2 font-medium sm:inline-block">
             Example
           </Link>
+          <Link href="/discover" className="text-ink hover:text-accent-strong hidden rounded-md px-2 py-2 font-medium sm:inline-block">
+            Discover
+          </Link>
           <Link href="/try" className="text-ink hover:text-accent-strong hidden rounded-md px-2 py-2 font-medium sm:inline-block">
             Try it
           </Link>

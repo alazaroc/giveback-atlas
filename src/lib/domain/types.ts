@@ -51,6 +51,8 @@ export interface Profile {
   badges: string[];
   isPublished: boolean;
   countVisibility: CountVisibility;
+  /** ISO 3166-1 alpha-2, shown on the Discover map; null when not shared. */
+  country: string | null;
 }
 
 export interface Yearbook {

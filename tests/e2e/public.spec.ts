@@ -51,7 +51,7 @@ test.describe("home @mobile", () => {
   for (const width of [360, 768, 1280]) {
     test(`has no accessibility violations at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of ["/", "/u/demo", "/u/demo/2026", "/create", "/privacy"]) {
+      for (const path of ["/", "/u/demo", "/u/demo/2026", "/create", "/privacy", "/discover"]) {
         await page.goto(path);
         const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
         expect(results.violations.map((v) => `${path}: ${v.id} (${v.nodes.length})`)).toEqual([]);
@@ -100,6 +100,18 @@ test.describe("demo profile and yearbook", () => {
     expect((await request.get("/u/nobody-here")).status()).toBe(404);
     expect((await request.get("/u/demo/2019")).status()).toBe(404);
     expect((await request.get("/u/demo/2026/image/huge")).status()).toBe(404);
+  });
+
+  test("discover shows the world map", async ({ page }) => {
+    await page.goto("/discover");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("People who give back, around the world");
+    expect(await page.locator("svg path").count()).toBeGreaterThan(150);
+  });
+
+  test("the profile timeline links each dot to its contribution", async ({ page }) => {
+    await page.goto("/u/demo");
+    const dot = page.getByRole("figure", { name: "Timeline of contributions by month" }).getByRole("link").first();
+    await expect(dot).toHaveAttribute("href", /#c-/);
   });
 
   test("security headers are set", async ({ request }) => {

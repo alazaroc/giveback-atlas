@@ -1,17 +1,19 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # Giveback Yearbook — Makefile
 # Wrappers over npm scripts and the Amplify Gen 3 CLI (aws amplifygen3).
-# Overridable: make deploy ENV=production PROFILE=webs REGION=eu-west-1
+# Environments follow the standard of the other repos: ENV=test (Amplify "preview") | ENV=prod (Amplify "production").
+# Overridable: make deploy ENV=prod PROFILE=webs REGION=eu-west-1
 # ─────────────────────────────────────────────────────────────────────────────
 PROJECT := giveback-yearbook
 PROFILE ?= webs
 REGION  ?= eu-west-1
-ENV     ?= preview
-AMPLIFY := aws amplifygen3 --profile $(PROFILE) --region $(REGION)
+ENV     ?= test
+AMPLIFY := aws --profile $(PROFILE) --region $(REGION) amplifygen3
+AMPLIFY_ENV = $(if $(filter prod production,$(ENV)),production,preview)
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev build test test-integration test-e2e lint lint-fix fix format quality-check validate \
-        deploy migration lint-db usage release clean
+        deploy deploy-test deploy-prod migration lint-db usage release clean
 
 # release (empty BUMP → interactive; BUMP=patch|minor|major → non-interactive)
 BUMP ?=
@@ -76,17 +78,25 @@ quality-check:
 validate:
 	npm run validate
 
-## lint-db: row level security and schema lint (local backend; ENV=preview for a deployed one)
+## lint-db: row level security and schema lint (ENV=local | test | prod)
 lint-db:
-	@if [ "$(ENV)" = "local" ]; then aws amplifygen3 local db lint --level error; else $(AMPLIFY) db lint --env $(ENV); fi
+	@if [ "$(ENV)" = "local" ]; then aws amplifygen3 local db lint --level error; else $(AMPLIFY) db lint --env $(AMPLIFY_ENV); fi
 
 # ── Deployment ───────────────────────────────────────────────────────────────
-## deploy: validate, build locally, then deploy to Amplify (ENV=preview by default; production asks first)
+## deploy: validate, build locally, then deploy from this PC (ENV=test → preview by default; ENV=prod asks first)
 deploy: validate build
-	@if [ "$(ENV)" = "production" ]; then \
-	  printf "Deploy to PRODUCTION (the URL judges use)? [y/N] "; read ok; [ "$$ok" = "y" ] || exit 1; \
+	@if [ "$(AMPLIFY_ENV)" = "production" ]; then \
+	  printf "Deploy to PRODUCTION (the public URL)? [y/N] "; read ok; [ "$$ok" = "y" ] || exit 1; \
 	fi
-	$(AMPLIFY) deploy --env $(ENV)
+	$(AMPLIFY) deploy --env $(AMPLIFY_ENV)
+
+## deploy-test: deploy to the test environment (Amplify preview)
+deploy-test:
+	$(MAKE) deploy ENV=test
+
+## deploy-prod: deploy to production (asks for confirmation)
+deploy-prod:
+	$(MAKE) deploy ENV=prod
 
 ## usage: show backend compute and storage used this month (free-plan limits)
 usage:

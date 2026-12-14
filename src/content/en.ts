@@ -130,9 +130,21 @@ export const FOOTER = {
     { href: "/#what-counts", label: "What counts" },
     { href: "/privacy", label: "Privacy" },
     { href: "/u/demo", label: "Explore example" },
+    { href: "/discover", label: "Discover people" },
     { href: "https://github.com/alazaroc/giveback-yearbook", label: "GitHub" },
   ],
   privacyNote: "Your draft stays private. You choose which contributions and details are published. You can unpublish or remove them.",
+} as const;
+
+export const DISCOVER = {
+  eyebrow: "Discover",
+  heading: "People who give back, around the world",
+  lead: "Every highlighted country has someone who published their Giveback Profile. Find people near you, read what they shared, and maybe join their next event.",
+  caption: "Countries light up when someone there publishes a profile and chooses to show their country.",
+  empty: "No published profiles yet. Be the first to light up your country.",
+  notShared: "Country not shared",
+  ctaHeading: "Put your country on the map",
+  ctaBody: "Publish your profile and choose to show your country. It's optional, and you can change it any time.",
 } as const;
 
 export const COPY = {

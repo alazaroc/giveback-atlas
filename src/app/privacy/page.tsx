@@ -24,7 +24,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: "What becomes public when you publish",
     body: [
-      "Your name, bio and affiliations, your approved and visible contributions with their links, the yearbooks you publish and only the numbers you choose to show.",
+      "Your name, bio and affiliations, your country if you chose to share it (it appears on the Discover map), your approved and visible contributions with their links, the yearbooks you publish and only the numbers you choose to show.",
       "Your email address is never shown.",
     ],
   },

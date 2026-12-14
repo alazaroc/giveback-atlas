@@ -61,7 +61,7 @@ export function Timeline({
             <span className="text-muted font-serif text-sm font-semibold">{row.year}</span>
             <div className="grid grid-cols-12 gap-1">
               {row.months.map((items, month) => (
-                <div key={month} className="flex flex-col items-center gap-1">
+                <div key={month} className="flex flex-col items-center justify-end gap-1">
                   <div className="flex min-h-4 flex-col-reverse items-center gap-1">
                     {items.map((c) => (
                       <Dot key={c.id} c={c} size={size} linkBase={linkBase} />

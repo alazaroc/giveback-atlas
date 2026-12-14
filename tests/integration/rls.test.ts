@@ -108,6 +108,13 @@ describe.skipIf(!endpoint)("row level security (local backend)", () => {
 
     const profile = await anon.from("profiles").select("slug, consent_at").eq("owner_id", a.id);
     expect(profile.error?.code).toBe("42501"); // consent_at is not granted to anon
+
+    // Country is optional, owner-writable and public only on a published profile (Discover map).
+    expect((await a.db.from("profiles").update({ country: "ES" }).eq("owner_id", a.id)).error).toBeNull();
+    expect((await a.db.from("profiles").update({ country: "spain" }).eq("owner_id", a.id)).error).not.toBeNull();
+    const country = await anon.from("profiles").select("country").eq("owner_id", a.id).single();
+    expect((country.data as { country: string }).country).toBe("ES");
+    expect((await anon.from("profiles").select("country").eq("owner_id", b.id)).data).toEqual([]);
   });
 
   it("another user cannot change, link into or feature someone else's rows", async () => {

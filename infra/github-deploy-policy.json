@@ -1,0 +1,26 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DeployThisAppOnly",
+      "Effect": "Allow",
+      "Action": ["amplifygen3:Get*", "amplifygen3:List*", "amplifygen3:CreateDeployment"],
+      "Resource": [
+        "arn:aws:amplifygen3:eu-west-1:000345487168:app/giveback-yearbook",
+        "arn:aws:amplifygen3:eu-west-1:000345487168:app/giveback-yearbook/*"
+      ]
+    },
+    {
+      "Sid": "ActionsWithoutResourceTypes",
+      "Effect": "Allow",
+      "Action": ["amplifygen3:ListApps", "amplifygen3:CreateSourceUpload", "amplifygen3:GetSourceUpload"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "PassOnlyThisAppsEnvironmentRoles",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::000345487168:role/Amplify-giveback-yearbook-*"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import { slugError } from "@/lib/domain/slug";
 import { isPublicContribution, visibleCounts } from "@/lib/domain/publication";
 import { CATEGORIES, LIMITS, type Profile } from "@/lib/domain/types";
 import { catalogToMarkdown } from "@/lib/export/markdown";
+import { COUNTRY_CODES, COUNTRY_NAMES } from "@/lib/geo/countries.generated";
 import { AccountStore } from "@/lib/store/accountStore";
 import { Button, Counter, Field, Notice, Skeleton, inputClass } from "../ui";
 import { useWorkspace } from "./WorkspaceContext";
@@ -137,6 +138,27 @@ function SettingsForm({ profile, setMessage }: { profile: Profile; setMessage: (
         >
           <input id="p-badges" value={badgeText} onChange={(e) => setBadgeText(e.target.value)} className={inputClass} />
         </Field>
+        {account ? (
+          <Field
+            label="Country (optional)"
+            htmlFor="p-country"
+            hint="Shown on the Discover map when your profile is published. Leave it empty to stay off the map."
+          >
+            <select
+              id="p-country"
+              value={form.country ?? ""}
+              onChange={(e) => setForm({ ...form, country: e.target.value || null })}
+              className={inputClass}
+            >
+              <option value="">Prefer not to say</option>
+              {COUNTRY_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {COUNTRY_NAMES[code]}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : null}
         <fieldset>
           <legend className="text-sm font-semibold">Numbers on your profile (optional)</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -183,7 +205,7 @@ function SettingsForm({ profile, setMessage }: { profile: Profile; setMessage: (
               <>
                 <p className="text-sm">When you publish, anyone with the link can see:</p>
                 <ul className="text-ink/85 list-inside list-disc text-sm">
-                  <li>your name, bio and affiliations;</li>
+                  <li>your name, bio, affiliations and, if you chose one, your country on the Discover map;</li>
                   <li>{publicItems.length} approved, visible contributions with their links (drafts and hidden items stay private);</li>
                   <li>yearbooks you publish, and only the numbers you chose to show.</li>
                 </ul>

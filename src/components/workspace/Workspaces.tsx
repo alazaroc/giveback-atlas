@@ -27,6 +27,7 @@ function SandboxGate({ children }: { children: React.ReactNode }) {
           badges: [],
           isPublished: false,
           countVisibility: {},
+          country: null,
         };
         await store.saveProfile(p);
         setProfile(p);

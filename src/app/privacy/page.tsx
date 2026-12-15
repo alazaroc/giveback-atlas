@@ -26,6 +26,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     body: [
       "Your name, bio and affiliations, your country if you chose to share it (it appears on the Discover map), your approved and visible contributions with their links, the yearbooks you publish and only the numbers you choose to show.",
       "Your email address is never shown.",
+      "Publishing makes your profile reachable by its link. Two more choices are separate and start off: appearing in Discover, and letting search engines index your profile. Until you turn indexing on, we ask search engines not to index your pages.",
     ],
   },
   {
@@ -38,7 +39,18 @@ const SECTIONS: { title: string; body: string[] }[] = [
   },
   {
     title: "The trial",
-    body: ["If you try the app without an account, everything stays in your browser's local storage. Nothing is sent to our database."],
+    body: [
+      "If you try the app without an account, everything stays in your browser's local storage. Nothing you add is sent to our database.",
+      "When you create an account from the trial, we copy the trial into your account and clear it from the browser only after everything was saved.",
+    ],
+  },
+  {
+    title: "Anonymous usage counts",
+    body: [
+      "To know whether the app is useful, we count a few steps, such as starting the trial, importing, previewing a yearbook, signing up, publishing, sharing a link or opening a resource.",
+      "Each count has the step name, the day and a random id kept in your browser. Never your email, your account, your contributions, the links you open or your IP address.",
+      "If your browser sends Do Not Track or Global Privacy Control, nothing is counted. There's no third-party analytics service.",
+    ],
   },
   {
     title: "Your controls",
@@ -53,6 +65,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     body: [
       "The app runs on AWS Amplify (hosting, database and sign-in) in the EU (Ireland) region. Technical logs never include your password and are kept for a short time to operate the service.",
       "No advertising trackers and no analytics cookies. The only cookie is the one that keeps you signed in.",
+      "Preview environments are for testing only and are closed to search engines.",
     ],
   },
 ];

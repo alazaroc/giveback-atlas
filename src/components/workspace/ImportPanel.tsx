@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { track } from "@/lib/analytics/client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORY_LABELS, COPY } from "@/content/en";
 import { findDuplicates, mergeUrls } from "@/lib/dedupe/duplicates";
 import { reviewHints } from "@/lib/domain/hints";
@@ -56,10 +57,24 @@ function toContribution(candidate: Candidate, category: Category): Contribution 
 
 type Source = Awaited<ReturnType<AccountStore["listImportSources"]>>[number];
 
+const IMPORT_TYPES: ImportType[] = ["github", "devto", "rss"];
+const MAX_INPUT = 300;
+
+/** `?type=github&input=noa` from the start page runs that import straight away. */
+function importFromQuery(search: string): { type: ImportType; input: string } | null {
+  const params = new URLSearchParams(search);
+  const type = params.get("type") as ImportType | null;
+  const input = (params.get("input") ?? "").trim().slice(0, MAX_INPUT);
+  return type && IMPORT_TYPES.includes(type) && input ? { type, input } : null;
+}
+
 export function ImportPanel() {
   const { store, contributions, reload } = useWorkspace();
-  const [type, setType] = useState<ImportType>("github");
-  const [input, setInput] = useState("");
+  // The workspace renders only in the browser, so `window` is available here.
+  const [prefill] = useState(() => (typeof window === "undefined" ? null : importFromQuery(window.location.search)));
+  const [type, setType] = useState<ImportType>(prefill?.type ?? "github");
+  const [input, setInput] = useState(prefill?.input ?? "");
+  const autoRan = useRef(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ tone: "success" | "error" | "info"; text: string; retry?: boolean } | null>(null);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -86,6 +101,15 @@ export function ImportPanel() {
       cancelled = true;
     };
   }, [store]);
+
+  useEffect(() => {
+    if (!prefill || autoRan.current) return;
+    autoRan.current = true;
+    window.history.replaceState(null, "", window.location.pathname);
+    void runImport(prefill.type, prefill.input);
+    // Runs once for the prefilled import; runImport reads only its arguments and stable setters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill]);
 
   async function runImport(t = type, value = input) {
     if (!value.trim()) {
@@ -114,6 +138,7 @@ export function ImportPanel() {
         return;
       }
       const added = await store.addCandidates(t, value.trim(), body.items);
+      if (body.items.length) track("import_completed", t);
       const notes = body.notes.length ? ` ${body.notes.join(" ")}` : "";
       setResult({
         tone: body.items.length ? "success" : "info",

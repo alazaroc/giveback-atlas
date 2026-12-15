@@ -53,6 +53,10 @@ export interface Profile {
   countVisibility: CountVisibility;
   /** ISO 3166-1 alpha-2, shown on the Discover map; null when not shared. */
   country: string | null;
+  /** Opt-in to appear in Discover. Separate from publishing: a published profile is reachable by its link. */
+  discoverable: boolean;
+  /** Opt-in to let search engines index the profile. */
+  allowIndexing: boolean;
 }
 
 export interface Yearbook {

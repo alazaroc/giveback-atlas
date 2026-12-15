@@ -86,7 +86,23 @@ Status as of 2026-12-14. Requirements in `requirements.md`, design in `design.md
 - [ ] 5.6 Pilot with 5–10 community members. **[owner]**
 - [x] 5.7 README, architecture diagram, docs, challenge folder.
 - [x] 5.8 Production deploy: https://giveback-yearbook.amplify.app (4 migrations, `db lint` clean, `SITE_URL` set).
-- [ ] 5.8b CI/CD deploys: **[owner]** yes to add `infra/github-deploy-policy.json` to the shared GitHub role.
+- [x] 5.8b CI/CD deploys: `infra/github-deploy-policy.json` attached to the shared GitHub role (2026-12-15). Pending: first green run in Actions after the push.
 - [ ] 5.9 Video (script in `docs/challenge/video-script.md`). **[owner]** records/approves narration.
 - [ ] 5.10 Article (draft in `docs/challenge/article-draft.md`). **[owner]** own "aha" and lessons; publish on Builder Center.
 - [ ] 5.11 Submission: Builder Center project, `#personal-expression`, links. **[owner]** by 8 Jan. Feature freeze 3 Jan.
+
+## Increment 7 — V1 product review (branch `feature/v1-growth`)
+
+- [x] 7.0 Audit: `/discover` missing on `origin/main` because deploys came from the CLI; preview browser audit clean.
+- [x] 7.1 P0 migration `v1_growth_discover_prefs_atomic_saves_analytics` (opt-ins, atomic save functions, funnel table).
+- [x] 7.2 P0 recoverable, idempotent trial migration with id remapping, retry and discard (`migrateSandbox`, `SandboxBridge`).
+- [x] 7.3 P0 trial without gate, contextual invitation with the agreed copy, `from=try` for email and Google, continue where you left off.
+- [x] 7.4 P1 share bar, "Create your own" and Discover link on profiles and yearbooks; image `?rev=` from what it shows.
+- [x] 7.5 P1 Discover: opt-in only, search and category filter, resource links, empty and low-user states.
+- [x] 7.6 P1 robots: per-profile indexing opt-in, preview closed, sitemap of opted-in profiles.
+- [x] 7.7 P1 funnel events, `make funnel`, privacy page and `docs/analytics.md`.
+- [x] 7.8 P1 one-field start for GitHub and blog on `/create`.
+- [x] 7.9 P2 story prompts from the owner's own items.
+- [x] 7.10 Tests: unit (migration, Discover, robots, image version, prompts), RLS (atomic saves, opt-ins, funnel), e2e (start page, trial → account, Discover opt-in, share).
+- [ ] 7.11 Deploy preview and run e2e there. Then **[owner]** review preview, push branches, merge to `develop` → `main`.
+- [ ] 7.12 **[owner]** yes to enable Google in production (add `socialProviders` to `env.production`).

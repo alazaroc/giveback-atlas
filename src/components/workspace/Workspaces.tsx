@@ -2,7 +2,9 @@
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { backend, getSessionUser, isBackendConfigured } from "@/lib/backend/browser";
+import { track } from "@/lib/analytics/client";
 import { normalizeSlug, slugError } from "@/lib/domain/slug";
+import type { Profile } from "@/lib/domain/types";
 import { AccountStore } from "@/lib/store/accountStore";
 import { SandboxStore } from "@/lib/store/sandboxStore";
 import { useIsClient } from "@/lib/useIsClient";
@@ -10,51 +12,44 @@ import { Button, Field, Notice, Skeleton, inputClass } from "../ui";
 import { WorkspaceProvider, useWorkspace } from "./WorkspaceContext";
 import { WorkspaceShell } from "./WorkspaceShell";
 
+const TRIAL_PROFILE: Profile = {
+  slug: "you",
+  displayName: "",
+  bio: "",
+  badges: [],
+  isPublished: false,
+  countVisibility: {},
+  country: null,
+  discoverable: false,
+  allowIndexing: false,
+};
+
+/** The trial starts straight away: no name gate. The name can be added later in Profile & privacy. */
 function SandboxGate({ children }: { children: React.ReactNode }) {
   const { profile, loading, store, setProfile } = useWorkspace();
-  const [name, setName] = useState("");
-  if (loading) return <Skeleton />;
-  if (profile) return <>{children}</>;
-  return (
-    <form
-      className="border-line bg-card mx-auto max-w-md space-y-4 rounded-2xl border p-6"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const p = {
-          slug: normalizeSlug(name) || "you",
-          displayName: name.trim() || "You",
-          bio: "",
-          badges: [],
-          isPublished: false,
-          countVisibility: {},
-          country: null,
-        };
-        await store.saveProfile(p);
-        setProfile(p);
-      }}
-    >
-      <h2 className="font-serif text-2xl font-semibold">Let&apos;s start</h2>
-      <p className="text-muted text-sm">No account, no email. Everything stays in this browser.</p>
-      <Field label="What should we call you?" htmlFor="sandbox-name">
-        <input
-          id="sandbox-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className={inputClass}
-          placeholder="Your name"
-          autoFocus
-        />
-      </Field>
-      <Button type="submit" variant="primary">
-        Start my catalog
-      </Button>
-    </form>
-  );
+  useEffect(() => {
+    if (loading || profile) return;
+    void store.saveProfile(TRIAL_PROFILE).then(() => {
+      setProfile(TRIAL_PROFILE);
+      track("trial_started");
+    });
+  }, [loading, profile, store, setProfile]);
+  if (loading || !profile) return <Skeleton />;
+  return <>{children}</>;
+}
+
+/** Name suggested from the trial, so signing up doesn't ask for it twice. */
+function trialName(): string {
+  try {
+    return new SandboxStore(window.localStorage).snapshot().profile?.displayName ?? "";
+  } catch {
+    return "";
+  }
 }
 
 function AccountGate({ children }: { children: React.ReactNode }) {
   const { profile, loading, error, store, reload } = useWorkspace();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(trialName);
   const [slug, setSlug] = useState("");
   const [touched, setTouched] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -132,7 +127,11 @@ export function AccountWorkspace({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isBackendConfigured()) return;
     getSessionUser()
-      .then((user) => (user ? setUserId(user.id) : router.replace(`/sign-in?next=${encodeURIComponent(pathname)}`)))
+      .then((user) => {
+        if (!user) return router.replace(`/sign-in?next=${encodeURIComponent(pathname + window.location.search)}`);
+        if (new URLSearchParams(window.location.search).get("signup") === "google") track("signup_completed", "google");
+        setUserId(user.id);
+      })
       .catch(() => setFailed(true));
   }, [router, pathname]);
 

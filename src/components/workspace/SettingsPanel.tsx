@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/analytics/client";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -39,12 +40,52 @@ export function SettingsPanel() {
   );
 }
 
+function PreferenceToggle({
+  id,
+  label,
+  hint,
+  checked,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        aria-describedby={`${id}-hint`}
+        className="mt-1 h-4 w-4"
+      />
+      <div>
+        <label htmlFor={id} className="text-sm font-semibold">
+          {label}
+        </label>
+        <p id={`${id}-hint`} className="text-muted text-sm">
+          {hint}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function SettingsForm({ profile, setMessage }: { profile: Profile; setMessage: (m: Message) => void }) {
   const { store, contributions, reload, setProfile } = useWorkspace();
   const router = useRouter();
   const [form, setForm] = useState<Profile>(profile);
   const [badgeText, setBadgeText] = useState(profile.badges.join(", "));
   const [consent, setConsent] = useState(false);
+  // Shown at once; saved in the background and restored if saving fails.
+  const [prefs, setPrefs] = useState({ discoverable: profile.discoverable, allowIndexing: profile.allowIndexing });
   const [deleteText, setDeleteText] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -78,6 +119,19 @@ function SettingsForm({ profile, setMessage }: { profile: Profile; setMessage: (
     if (next.bio.length > LIMITS.bio) throw new Error(`Keep your bio under ${LIMITS.bio} characters.`);
     await store.saveProfile(next);
     setProfile(next);
+  }
+
+  async function savePrefs(next: typeof prefs, success: string) {
+    const previous = prefs;
+    setPrefs(next);
+    try {
+      await store.saveProfile({ ...profile, ...next });
+      setProfile({ ...profile, ...next });
+      setMessage({ tone: "success", text: success });
+    } catch (e) {
+      setPrefs(previous);
+      setMessage({ tone: "error", text: (e as Error).message || COPY.genericError });
+    }
   }
 
   async function deleteAccount() {
@@ -216,12 +270,49 @@ function SettingsForm({ profile, setMessage }: { profile: Profile; setMessage: (
                 <Button
                   variant="primary"
                   disabled={!consent || busy}
-                  onClick={() => void run(() => account.setPublished(true), "Published. Share your profile link!")}
+                  onClick={() =>
+                    void run(async () => {
+                      await account.setPublished(true);
+                      track("profile_published");
+                    }, "Published. Share your profile link!")
+                  }
                 >
                   Publish my profile
                 </Button>
               </>
             )}
+          </section>
+
+          <section className="border-line bg-card space-y-4 rounded-2xl border p-5" aria-labelledby="findable">
+            <h2 id="findable" className="font-serif text-2xl font-semibold">
+              Where people can find you
+            </h2>
+            <p className="text-muted text-sm">
+              Publishing makes your profile reachable by its link. These two choices are separate, and both start off.
+            </p>
+            <PreferenceToggle
+              id="p-discoverable"
+              checked={prefs.discoverable}
+              disabled={busy}
+              label="Show me in Discover"
+              hint="Your profile and public contributions appear in the Discover directory and map, next to other people's."
+              onChange={(discoverable) =>
+                void savePrefs({ ...prefs, discoverable }, discoverable ? "You're in Discover." : "Removed from Discover.")
+              }
+            />
+            <PreferenceToggle
+              id="p-indexing"
+              checked={prefs.allowIndexing}
+              disabled={busy}
+              label="Allow search engines"
+              hint="Search engines may index your public profile and yearbooks. Off means we ask them not to."
+              onChange={(allowIndexing) =>
+                void savePrefs(
+                  { ...prefs, allowIndexing },
+                  allowIndexing ? "Search engines may index your profile." : "We'll ask search engines not to index your profile.",
+                )
+              }
+            />
           </section>
 
           <section className="border-line bg-card space-y-3 rounded-2xl border p-5" aria-labelledby="export">

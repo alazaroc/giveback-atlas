@@ -62,6 +62,8 @@ export class AccountStore implements CatalogStore {
           badges: profile.badges,
           count_visibility: profile.countVisibility,
           country: profile.country,
+          discoverable: profile.discoverable,
+          allow_indexing: profile.allowIndexing,
         })
         .eq("owner_id", this.userId),
       "save your profile",
@@ -86,24 +88,17 @@ export class AccountStore implements CatalogStore {
     return ((data ?? []) as ContributionRow[]).map(toContribution);
   }
 
+  /** One transaction (save_contribution): the row and all its links are saved together or not at all. */
   async saveContribution(contribution: Contribution): Promise<Contribution> {
-    const values = fromContribution(contribution);
-    const isNew = !contribution.id;
     const { data } = check(
-      isNew
-        ? await this.db.from("contributions").insert(values).select("id").single()
-        : await this.db.from("contributions").update(values).eq("id", contribution.id).eq("owner_id", this.userId).select("id").single(),
+      await this.db.rpc("save_contribution", {
+        p_id: contribution.id || null,
+        p_values: fromContribution(contribution),
+        p_urls: contribution.urls.map((u) => ({ url: u.url, kind: u.kind, is_canonical: u.isCanonical })),
+      }),
       "save the contribution",
     );
-    const id = (data as { id: string }).id;
-    check(await this.db.from("contribution_urls").delete().eq("contribution_id", id), "update the links");
-    check(
-      await this.db
-        .from("contribution_urls")
-        .insert(contribution.urls.map((u) => ({ contribution_id: id, url: u.url, kind: u.kind, is_canonical: u.isCanonical }))),
-      "save the links",
-    );
-    return { ...contribution, id };
+    return { ...contribution, id: data as string };
   }
 
   async deleteContribution(id: string): Promise<void> {
@@ -226,47 +221,25 @@ export class AccountStore implements CatalogStore {
     return data ? toYearbook(data as YearbookRow) : null;
   }
 
+  /** One transaction (save_yearbook): the yearbook and its ordered highlights are saved together or not at all. */
   async saveYearbook(yearbook: Yearbook): Promise<void> {
-    const values = {
-      headline: yearbook.headline.trim() || null,
-      narrative: yearbook.narrative.trim() || null,
-      acknowledgments: yearbook.acknowledgments.trim() || null,
-      favorite_contribution_id: yearbook.favoriteId,
-      count_visibility: yearbook.countVisibility,
-      linkedin_draft: yearbook.linkedinDraft || null,
-      publication_state: yearbook.publicationState,
-      revision: yearbook.revision,
-    };
-    const existing = check(
-      await this.db.from("yearbooks").select("id").eq("owner_id", this.userId).eq("year", yearbook.year).maybeSingle(),
+    check(
+      await this.db.rpc("save_yearbook", {
+        p_year: yearbook.year,
+        p_values: {
+          headline: yearbook.headline.trim() || null,
+          narrative: yearbook.narrative.trim() || null,
+          acknowledgments: yearbook.acknowledgments.trim() || null,
+          favorite_contribution_id: yearbook.favoriteId,
+          count_visibility: yearbook.countVisibility,
+          linkedin_draft: yearbook.linkedinDraft || null,
+          publication_state: yearbook.publicationState,
+          revision: yearbook.revision,
+        },
+        p_featured: yearbook.featuredIds,
+      }),
       "save your yearbook",
-    ).data as { id: string } | null;
-    const id = existing
-      ? (
-          check(await this.db.from("yearbooks").update(values).eq("id", existing.id).select("id").single(), "save your yearbook").data as {
-            id: string;
-          }
-        ).id
-      : (
-          check(
-            await this.db
-              .from("yearbooks")
-              .insert({ year: yearbook.year, ...values })
-              .select("id")
-              .single(),
-            "save your yearbook",
-          ).data as { id: string }
-        ).id;
-
-    check(await this.db.from("yearbook_features").delete().eq("yearbook_id", id), "save the featured items");
-    if (yearbook.featuredIds.length > 0) {
-      check(
-        await this.db
-          .from("yearbook_features")
-          .insert(yearbook.featuredIds.map((contribution_id, index) => ({ yearbook_id: id, contribution_id, position: index + 1 }))),
-        "save the featured items",
-      );
-    }
+    );
   }
 
   /** Everything this user owns, for the JSON export. */

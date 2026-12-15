@@ -268,7 +268,7 @@ Mocks only for external services (GitHub, DEV.to, feeds, Bedrock); never for the
 
 ## 12. Operations, cost, and free-plan constraints
 
-- **Pausing**: on the free plan the backend pauses after 7 days without use and also when monthly BCU-hours or storage are exhausted; `backend resume` brings it back. Judging runs from week of 18 Jan to week of 22 Feb. Mitigation: a GitHub Actions scheduled workflow (the repo is public, so minutes are not a concern) calls `/api/health` every 12 hours; app shows a friendly "waking up" state if the backend is paused; `docs/challenge/runbook.md` has the resume command and a pre-submission checklist. Branches count against a limit: keep only `preview` (and `production` if used).
+- **Pausing**: on the free plan the backend pauses after 7 days without use and also when monthly BCU-hours or storage are exhausted; `backend resume` brings it back. Judging runs from week of 18 Jan to week of 22 Feb. Mitigation: a GitHub Actions scheduled workflow (the repo is public, so minutes are not a concern) calls `/api/health` once a day (6-day margin before the 7-day pause); app shows a friendly "waking up" state if the backend is paused; `docs/challenge/runbook.md` has the resume command and a pre-submission checklist. Branches count against a limit: keep only `preview` (and `production` if used).
 - **Compute**: default max 1 BCU, 150 connections; server code uses a small pool via the Data API client (not a pool per request).
 - **Cost log**: a script records `aws amplifygen3 app get` (BCU-hours, storage) weekly into `docs/challenge/cost-log.md` for the article. Expected cost: free plan; Bedrock, if ever enabled, is outside it (tiny, capped).
 - **Deploy gates** (skill rules): local `npm run build` first; `deploy` (preview) after each increment; `deploy -e production` and any `--allow-destroy`, `local reset/destroy`, `backend user create/edit in production` only with your explicit yes.
@@ -303,3 +303,13 @@ Mocks only for external services (GitHub, DEV.to, feeds, Bedrock); never for the
 | 31 Dec–3 Jan | I4 Yearbook | selection, narrative, 3 images, LinkedIn draft |
 | 4–8 Jan | I5 Quality & Launch | security pass, a11y, pilot feedback, video, article, submission |
 | 9–15 Jan | Buffer | fixes, resubmission margin |
+
+## 15. V1 growth design (2026-12-15)
+
+- **Trial → account.** `src/lib/store/migrateSandbox.ts` is pure and takes any `CatalogStore`-shaped target, so it is unit tested against the browser store. `SandboxBridge` keeps progress in `localStorage` (`giveback-sandbox-migration-v1`, bound to the user id), starts by itself on `?from=try`, and clears the trial only on `complete`. `trialKeys.ts` holds the shared keys and the `/try → /dashboard` path mapping.
+- **Atomic saves.** Two plpgsql functions with `security invoker` and an empty `search_path`, so RLS policies apply to every statement and a failure rolls back the whole save. No `security definer` anywhere.
+- **Opt-ins.** `profiles.discoverable` and `profiles.allow_indexing` (default false), readable by anon on published profiles through the existing row policy, writable by the owner through column grants.
+- **Discover.** Server-rendered, reads at most 500 opted-in profiles and 1,000 of their public contributions, filters in `src/lib/discover/search.ts`. Dynamic because of `?q=`; one small query pair per visit, well inside 1 BCU.
+- **Image versions.** `cardVersion()` hashes (FNV-1a) the layouts of all three formats; it is used in `og:image` and download links.
+- **Funnel.** `analytics_events` (RLS on, no grants) written by `POST /api/events` with the service role, rate limited per IP; `scripts/funnel.sql` and `make funnel` read it. See `docs/analytics.md`.
+- **Keep-alive.** GitHub Actions once a day. Alternative considered: EventBridge Scheduler with an API destination (near-zero cost, no 60-day inactivity rule) at the price of an extra stack, connection and IAM role; revisit if the repo goes quiet for weeks.

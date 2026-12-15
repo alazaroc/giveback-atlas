@@ -52,8 +52,6 @@ test("sandbox: try everything without an account @mobile", async ({ page }) => {
   await page.route("**/api/import", (route) => route.fulfill({ json: IMPORT_FIXTURE }));
   await page.goto("/try");
   await expect(page.getByText("You're trying Giveback Yearbook without an account")).toBeVisible();
-  await page.getByLabel("What should we call you?").fill("Sam Trial");
-  await page.getByRole("button", { name: "Start my catalog" }).click();
 
   await tab(page, "Import");
   await page.getByLabel("GitHub username").fill("noa");
@@ -80,10 +78,67 @@ test("sandbox: try everything without an account @mobile", async ({ page }) => {
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("giveback-sandbox-v1") ?? "{}").contributions.length)).toBe(2);
 });
 
+test("start page: one field runs the import straight away @mobile", async ({ page }) => {
+  await page.route("**/api/import", (route) => route.fulfill({ json: IMPORT_FIXTURE }));
+  await page.goto("/create");
+  await page.getByLabel("GitHub username").fill("noa");
+  await page.getByRole("button", { name: "Find my contributions" }).click();
+  await expect(page.getByText(/Found 2 public items/)).toBeVisible();
+  await expect(page).toHaveURL(/\/try\/import$/);
+  await expect(page.getByRole("button", { name: "Accept" }).first()).toBeVisible();
+});
+
+test("trial to account: value first, sign up, everything saved, continue where you left off", async ({ page }) => {
+  const email = `e2e-trial-${Date.now()}@example.com`;
+  const slug = `e2e-t-${Date.now().toString(36)}`;
+  await page.route("**/api/import", (route) => route.fulfill({ json: IMPORT_FIXTURE }));
+
+  await page.goto("/try");
+  await expect(page.getByRole("button", { name: "Start my catalog" })).toHaveCount(0);
+  await tab(page, "Import");
+  await page.getByLabel("GitHub username").fill("noa");
+  await page.getByRole("button", { name: "Find contributions" }).click();
+  await page.getByRole("button", { name: "Accept" }).first().click();
+  await expect(page.getByText("Added to your catalog.")).toBeVisible();
+
+  // Value shown: the contextual invitation replaces the quiet note.
+  await tab(page, "Yearbook");
+  await expect(page).toHaveURL(/\/try\/yearbook$/);
+  await expect(page.getByText("Your Giveback Profile is taking shape.")).toBeVisible();
+  await page.getByRole("link", { name: "Create my free account" }).click();
+  await expect(page).toHaveURL(/\/sign-up\?from=try/);
+
+  await page.getByLabel("Name").fill("Trial Person");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(randomBytes(12).toString("base64"));
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/dashboard\?from=try/);
+
+  await page.getByLabel("Your name").fill("Trial Person");
+  await page.getByLabel("Profile address").fill(slug);
+  await page.getByRole("button", { name: "Create my private profile" }).click();
+
+  await expect(page.getByText(/Your trial is saved: 1 contributions/)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("giveback-sandbox-v1"))).toBeNull();
+  await page.getByRole("link", { name: "Continue where you left off" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/yearbook$/);
+
+  await tab(page, "Contributions");
+  await expect(page).toHaveURL(/\/dashboard\/contributions$/);
+  await expect(page.getByText("queue kit", { exact: true })).toBeVisible();
+
+  await tab(page, "Profile & privacy");
+  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page).toHaveURL(/\/\?deleted=1/);
+});
+
 test("account: sign up, publish, unpublish and delete", async ({ page, browser }) => {
+  test.setTimeout(180_000); // many pages, each compiled on first visit by the dev server
   const email = `e2e-${Date.now()}@example.com`;
   const slug = `e2e-${Date.now().toString(36)}`;
   const password = randomBytes(12).toString("base64");
+  const talk = `A public talk about retries ${slug}`;
 
   await page.goto("/sign-up");
   await page.getByLabel("Name").fill("E2E Person");
@@ -97,7 +152,7 @@ test("account: sign up, publish, unpublish and delete", async ({ page, browser }
   await expect(page.getByText("Your profile is private").first()).toBeVisible();
 
   await tab(page, "Contributions");
-  await addTalk(page, "A public talk about retries");
+  await addTalk(page, talk);
 
   const anonymous = await browser.newContext();
   const visitor = await anonymous.newPage();
@@ -110,7 +165,18 @@ test("account: sign up, publish, unpublish and delete", async ({ page, browser }
   await expect(page.getByText("Published. Share your profile link!")).toBeVisible();
 
   expect((await visitor.goto(`/u/${slug}`))?.status()).toBe(200);
-  await expect(visitor.getByText("A public talk about retries")).toBeVisible();
+  await expect(visitor.getByText(talk)).toBeVisible();
+  await expect(visitor.getByRole("button", { name: "Copy link" })).toBeVisible();
+  await expect(visitor.getByRole("link", { name: "Share on LinkedIn" })).toHaveAttribute("href", /linkedin\.com\/sharing/);
+
+  // Publishing doesn't list the profile in Discover; that's a separate opt-in.
+  await visitor.goto(`/discover?q=${slug}`);
+  await expect(visitor.getByText(talk)).toHaveCount(0);
+  await page.getByLabel("Show me in Discover").check();
+  await expect(page.getByText("You're in Discover.")).toBeVisible();
+  await visitor.goto(`/discover?q=${slug}`);
+  await expect(visitor.getByText(talk)).toBeVisible();
+  await expect(visitor.getByRole("link", { name: /Shared by E2E Person/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Unpublish my profile" }).click();
   await expect(page.getByText(/Unpublished/)).toBeVisible();

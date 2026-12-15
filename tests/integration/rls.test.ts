@@ -193,4 +193,65 @@ describe.skipIf(!endpoint)("row level security (local backend)", () => {
       .insert({ import_source_id: sourceId, external_id: "y", canonical_key: `k2-${run}`, parsed: {} });
     expect(planted.error).not.toBeNull();
   });
+  it("atomic saves run as the caller: no cross-user writes, and a failed save leaves nothing behind", async () => {
+    const values = {
+      category: "talks_workshops",
+      role: "speaker",
+      title: "Atomic talk",
+      editorial_status: "draft",
+      visibility: "visible",
+      provenance: "declared",
+      source_platform: "manual",
+      canonical_key: `url:atomic-${run}`,
+    };
+    const urls = [{ url: "https://example.com/talk", kind: "event", is_canonical: true }];
+
+    const saved = await a.db.rpc("save_contribution", { p_id: null, p_values: values, p_urls: urls });
+    expect(saved.error).toBeNull();
+    const id = saved.data as string;
+    expect((await a.db.from("contribution_urls").select("url").eq("contribution_id", id)).data).toHaveLength(1);
+
+    // A bad link aborts the whole save: the contribution keeps its old links.
+    const broken = await a.db.rpc("save_contribution", {
+      p_id: id,
+      p_values: { ...values, title: "Renamed" },
+      p_urls: [{ url: "https://example.com/x", kind: "not-a-kind", is_canonical: true }],
+    });
+    expect(broken.error).not.toBeNull();
+    const after = await a.db.from("contributions").select("title, contribution_urls(url)").eq("id", id).single();
+    expect(after.data).toMatchObject({ title: "Atomic talk", contribution_urls: [{ url: "https://example.com/talk" }] });
+
+    // Someone else's id is invisible to the caller, so the function reports it as not found.
+    const hijack = await b.db.rpc("save_contribution", { p_id: id, p_values: { ...values, title: "Hijacked" }, p_urls: urls });
+    expect(hijack.error).not.toBeNull();
+    expect(((await a.db.from("contributions").select("title").eq("id", id).single()).data as { title: string }).title).toBe("Atomic talk");
+
+    // A yearbook can't feature another user's contribution; the failed save creates no yearbook.
+    const yb = await b.db.rpc("save_yearbook", { p_year: 2030, p_values: { headline: "Borrowed" }, p_featured: [contributionId] });
+    expect(yb.error).not.toBeNull();
+    expect((await b.db.from("yearbooks").select("id").eq("year", 2030)).data).toEqual([]);
+
+    expect((await anon.rpc("save_contribution", { p_id: null, p_values: values, p_urls: urls })).error).not.toBeNull();
+    expect((await anon.rpc("save_yearbook", { p_year: 2031, p_values: {}, p_featured: [] })).error).not.toBeNull();
+  });
+
+  it("Discover and search-engine opt-ins are owner-only and public only on a published profile", async () => {
+    expect((await a.db.from("profiles").update({ discoverable: true, allow_indexing: true }).eq("owner_id", a.id)).error).toBeNull();
+    const now = new Date().toISOString();
+    await a.db.from("profiles").update({ is_published: true, consent_at: now, published_at: now }).eq("owner_id", a.id);
+    const listed = await anon.from("profiles").select("slug, discoverable, allow_indexing").eq("owner_id", a.id).single();
+    expect(listed.data).toMatchObject({ discoverable: true, allow_indexing: true });
+
+    const other = await b.db.from("profiles").update({ discoverable: false }).eq("owner_id", a.id).select("slug");
+    expect(other.data ?? []).toEqual([]);
+    expect((await anon.from("profiles").select("slug").eq("discoverable", true).eq("owner_id", b.id)).data).toEqual([]);
+  });
+
+  it("funnel events are closed to users and visitors", async () => {
+    const row = { event: "landing_visit", visitor: "abcdefghijklmnop", environment: "local" };
+    expect((await anon.from("analytics_events").insert(row)).error).not.toBeNull();
+    expect((await a.db.from("analytics_events").insert(row)).error).not.toBeNull();
+    expect((await anon.from("analytics_events").select("id")).error?.code).toBe("42501");
+    expect((await a.db.from("analytics_events").select("id")).error?.code).toBe("42501");
+  });
 });

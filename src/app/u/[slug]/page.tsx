@@ -6,7 +6,11 @@ import { CategoryChip, ContributionCard } from "@/components/ContributionCard";
 import { Icon } from "@/components/Icon";
 import { BackendPaused } from "@/components/BackendPaused";
 import { Timeline } from "@/components/Timeline";
-import { BackendUnavailableError, getPublicProfile } from "@/lib/backend/publicData";
+import { CreateYourOwn, ShareBar } from "@/components/ShareBar";
+import { BackendUnavailableError, getPublicProfile, getPublicYearbook } from "@/lib/backend/publicData";
+import { requestOrigin } from "@/lib/origin";
+import { profileRobots } from "@/lib/site";
+import { cardVersion } from "@/lib/yearbook/layout";
 import { groupByYearAndCategory, isPublicContribution, visibleCounts, yearOf } from "@/lib/domain/publication";
 import { CATEGORIES, type Category } from "@/lib/domain/types";
 
@@ -22,6 +26,15 @@ async function load(slug: string) {
   }
 }
 
+/** The latest yearbook's image, versioned by what it shows, as the profile's social card. */
+async function latestImage(slug: string, year: number | undefined): Promise<string | undefined> {
+  if (!year) return undefined;
+  const data = await getPublicYearbook(slug, year).catch(() => null);
+  if (!data) return undefined;
+  const profileUrl = `${await requestOrigin()}/u/${slug}`;
+  return `/u/${slug}/${year}/image/landscape?rev=${cardVersion({ ...data, profileUrl })}`;
+}
+
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
   const data = await load(slug);
@@ -29,12 +42,12 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const title = `${data.profile.displayName}'s Giveback Profile`;
   const description =
     data.profile.bio || `Projects, articles, talks, tools and events ${data.profile.displayName} shared with the community.`;
-  const image = data.years[0] ? `/u/${slug}/${data.years[0]}/image/landscape` : undefined;
+  const image = await latestImage(slug, data.years[0]);
   return {
     title,
     description,
     alternates: { canonical: `/u/${slug}` },
-    robots: data.isDemo ? { index: false, follow: true } : undefined,
+    robots: profileRobots(data.profile, data.isDemo),
     openGraph: { title, description, type: "profile", images: image ? [image] : undefined },
     twitter: { card: "summary_large_image", title, description, images: image ? [image] : undefined },
   };
@@ -54,6 +67,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   if (!data) notFound();
 
   const { profile, contributions, isDemo, years } = data;
+  const origin = await requestOrigin();
   const publicItems = contributions.filter(isPublicContribution);
   const allYears = [...new Set(publicItems.map(yearOf).filter((y): y is number => y !== null))].sort((a, b) => b - a);
   const year = search.year && /^\d{4}$/.test(search.year) ? Number(search.year) : undefined;
@@ -104,6 +118,9 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
             ))}
           </div>
         ) : null}
+        <div className="mt-6">
+          <ShareBar url={`${origin}/u/${slug}`} title={`${profile.displayName}'s Giveback Profile`} />
+        </div>
       </header>
 
       <section className="mt-8" aria-labelledby="timeline-heading">
@@ -220,6 +237,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
           </section>
         ))
       )}
+      <CreateYourOwn />
     </div>
   );
 }

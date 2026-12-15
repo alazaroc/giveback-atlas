@@ -2,17 +2,24 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { track } from "@/lib/analytics/client";
 import { authErrorMessage, backend, isBackendConfigured } from "@/lib/backend/browser";
 import { Button, Field, Notice, inputClass } from "./ui";
 
-function safeNext(next: string | null): string {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+function safeNext(next: string | null, fallback: string): string {
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+}
+
+function withParam(path: string, key: string, value: string): string {
+  return `${path}${path.includes("?") ? "&" : "?"}${key}=${value}`;
 }
 
 export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const router = useRouter();
   const params = useSearchParams();
   const fromTrial = params.get("from") === "try";
+  // Coming from the trial, land on the dashboard with ?from=try so the trial is saved right away.
+  const destination = safeNext(params.get("next"), fromTrial ? "/dashboard?from=try" : "/dashboard");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -32,7 +39,9 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   async function continueWithGoogle() {
     setError(null);
     setBusy(true);
-    const callbackURL = `${window.location.origin}${safeNext(params.get("next"))}`;
+    if (mode === "sign-up") track("signup_started", "google");
+    const target = mode === "sign-up" ? withParam(destination, "signup", "google") : destination;
+    const callbackURL = `${window.location.origin}${target}`;
     const { data, error: socialError } = await backend().auth.signIn.social({ provider: "google", callbackURL });
     if (socialError || !data?.url) {
       setError(authErrorMessage(socialError as { code?: string; message?: string } | null) || "Google sign-in isn't available right now.");
@@ -54,6 +63,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       return;
     }
     setBusy(true);
+    if (mode === "sign-up") track("signup_started", "email");
     try {
       const result =
         mode === "sign-up"
@@ -63,7 +73,8 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         setError(authErrorMessage(result.error as { code?: string; message?: string; status?: number }));
         return;
       }
-      router.push(safeNext(params.get("next")));
+      if (mode === "sign-up") track("signup_completed", "email");
+      router.push(destination);
       router.refresh();
     } catch (err) {
       console.error("auth request failed", err);
@@ -83,7 +94,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       </p>
       {fromTrial ? (
         <div className="mt-4">
-          <Notice tone="info">Your trial catalog stays in this browser. After you sign up, you can bring it into your account.</Notice>
+          <Notice tone="info">Your trial stays safe in this browser. As soon as you&apos;re in, we save it to your account.</Notice>
         </div>
       ) : null}
       {google ? (
@@ -147,7 +158,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         ) : (
           <>
             New here?{" "}
-            <Link href="/sign-up" className="text-accent-strong font-semibold underline">
+            <Link href={`/sign-up${fromTrial ? "?from=try" : ""}`} className="text-accent-strong font-semibold underline">
               Create an account
             </Link>{" "}
             or{" "}

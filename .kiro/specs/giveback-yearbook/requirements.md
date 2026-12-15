@@ -179,3 +179,36 @@ Story: as a visitor I understand the purpose, what counts and what does not, and
 | Images and LinkedIn text | R-YB-4–7 |
 | Publish, unpublish, export, delete | R-PRI-3–6 |
 | Challenge requirements and demo for judges | R-CH, R-DEM |
+
+## 5. V1 product review (added 2026-12-15, branch `feature/v1-growth`)
+
+Goal: more people reach value, keep it, share it and discover others, without changing the identity (six categories, no rankings, scores, commit counts or certifications), the Amplify architecture or the auth model.
+
+Phase 0 audit findings: preview and production were deployed from the working tree with the CLI while `origin/main` was still at `506848d`, so `/discover` was live but missing from the `main` reviewed externally. Fix: push `main`/`develop` and deploy only from CI. Browser audit of preview (desktop and Pixel 7, 11 routes): no console errors, no broken internal links, no horizontal overflow. Real defect found in code: the old trial bridge cleared the trial even when some saves failed, and saves deleted links before inserting new ones (not atomic).
+
+### V1-P0 (must ship)
+
+- **V1-CONV-1 Value first.** The trial starts without any gate (no name form). AC: `/try` opens the catalog directly; the name can be added in Profile & privacy; the image shows "Your name" until then.
+- **V1-CONV-2 Contextual invitation.** Once the trial has an approved, visible contribution, the workspace shows exactly: "Your Giveback Profile is taking shape. Create your free account to save it, keep adding contributions and publish your own link." with a "Create my free account" button. Before that, only a quiet note. AC: e2e `trial to account`.
+- **V1-CONV-3 Continue where you left off.** Sign-up and sign-in from the trial (email or Google) land on `/dashboard?from=try`; the trial page the visitor was on is remembered and offered after saving (`/try/yearbook` → `/dashboard/yearbook`). AC: e2e.
+- **V1-MIG-1 Safe migration.** The trial moves into the account with all links, profile details, pending candidates and yearbooks (headline, narrative, thanks, favorite, highlights, numbers), with ids remapped. AC: unit `migrateSandbox`.
+- **V1-MIG-2 Recoverable and idempotent.** Progress is saved after every step; contributions are matched by canonical key; a retry never duplicates; an account yearbook edited after sign-up is never overwritten. The trial is cleared only when everything was saved; failures are listed with a "Try again" button and "Discard trial". AC: unit tests for partial failure, retry, lost progress and edited yearbook.
+- **V1-MIG-3 Atomic saves.** A contribution with its links and a yearbook with its highlights are saved in one transaction (`save_contribution`, `save_yearbook`, `SECURITY INVOKER`, execute for `authenticated` only). AC: RLS test shows a bad link leaves the old row intact, another user's id fails, a yearbook can't feature someone else's item, anon can't call them.
+- **V1-ENV-1 Environments.** Google redirect URIs are per backend (`<backend>/auth/callback/google`), so preview and production never share sessions or data. Google is on in preview; production needs the owner's yes.
+
+### V1-P1 (ship before the freeze)
+
+- **V1-SHARE-1** Profile and yearbook pages offer native share (where available), copy link and LinkedIn share, plus a discreet "Create your own" and a Discover link. AC: e2e checks the buttons and the LinkedIn URL.
+- **V1-SHARE-2** Social images use `?rev=<hash of what the image shows>`, so a shared link shows the current image after any visible change (title, highlights, name, numbers) and keeps the cache otherwise. AC: unit `cardVersion`.
+- **V1-DISC-1 Separate opt-ins.** Publishing makes a profile reachable by link only. "Show me in Discover" and "Allow search engines" are separate, default off, owner-only. AC: RLS test; e2e shows a published profile is absent from Discover until opted in.
+- **V1-DISC-2 Search.** Discover searches people (name, bio) and contributions (title, description) by words in any order, filters by category, links to the original resources, orders by recency (never popularity). AC: unit `searchDiscover`.
+- **V1-DISC-3 Low-user states.** Empty directory shows the map, an explanation and the example profile; fewer than six people adds a note and the example card; no results offer a way back. Demo data is always labelled.
+- **V1-SEO-1** Profiles and yearbooks are `noindex, follow` unless the owner allowed indexing, it isn't the demo and the environment is production. `sitemap.xml` lists only opted-in profiles; preview `robots.txt` disallows everything and its sitemap is empty. AC: unit `profileRobots`, `environmentOf`.
+- **V1-ANA-1 Privacy-light funnel.** Ten steps (see `docs/analytics.md`) with a random browser id, no PII or content, Do Not Track / GPC respected, service-role insert, no user grants. AC: RLS test; local run records each step.
+- **V1-UX-1 Direct start.** `/create` has one-field forms for GitHub and blog that open the trial import already running. AC: e2e on desktop and mobile.
+
+### V1-P2 (after the freeze, if useful)
+
+- **V1-UX-2** Story prompts under an empty narrative, built from the owner's own items, never generated text or numbers (done). A model-based helper stays out: cost outside the plan and it would write for the owner.
+- **V1-UX-3** Topic tags on contributions (schema change) if search by words proves insufficient in the pilot.
+- **V1-ANA-2** A weekly funnel snapshot in `docs/challenge/cost-log.md` for the article.

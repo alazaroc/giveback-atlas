@@ -31,8 +31,11 @@ Year-in-review tools count things. This one collects **resources someone else ca
 - **My Giveback Profile**: a permanent, searchable catalog of everything you approved, grouped by year and category, with a month-by-month timeline. Filters live in the URL, so any view is shareable.
 - **My Year of Giving Back**: pick a favorite and a few highlights, write your story and thank-yous, optionally show plain counts, then download an image (1200×627, 1080×1080 or 1080×1350, with a QR code) and copy an editable LinkedIn post.
 - **Imports that suggest, never decide**: public GitHub (your own repositories and pull requests merged into other people's projects), DEV and any RSS/Atom feed. Crossposts merge into one contribution; certification posts and cancelled talks get a gentle warning.
-- **Discover**: a world map of published profiles, lit by the countries people chose to share.
-- **Private by default**: publishing needs explicit consent; unpublish, export (JSON, Markdown) or delete your account any time.
+- **Discover**: an opt-in directory and world map. Search people and contributions by topic and category, newest first, and open the original resources.
+- **Value first, account second**: try everything without an account; when something is approved, save it with email or Google and continue where you left off. The trial moves into the account safely and can be retried without duplicates.
+- **Share**: native share, copy link and LinkedIn on every profile and yearbook; social cards update when what the image shows changes.
+- **Private by default**: publishing needs explicit consent; appearing in Discover and search-engine indexing are separate opt-ins; unpublish, export (JSON, Markdown) or delete your account any time.
+- **Privacy-light funnel**: a handful of anonymous step counts in our own database ([docs/analytics.md](docs/analytics.md)), no third-party analytics.
 
 ## How it works
 

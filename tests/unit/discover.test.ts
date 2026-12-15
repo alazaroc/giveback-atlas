@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { parseDiscoverQuery, searchDiscover, type DiscoverItem, type DiscoverPerson } from "@/lib/discover/search";
+
+const people: DiscoverPerson[] = [
+  { ownerId: "a", slug: "ana", displayName: "Ana Ruiz", bio: "Serverless meetups in Valencia", country: "ES" },
+  { ownerId: "b", slug: "ben", displayName: "Ben Okafor", bio: "", country: null },
+];
+
+function item(id: string, ownerId: string, overrides: Partial<DiscoverItem> = {}): DiscoverItem {
+  return {
+    id,
+    ownerId,
+    category: "articles_resources",
+    role: "author",
+    title: `Item ${id}`,
+    description: "",
+    firstPublishedAt: "2026-01-01",
+    lastUpdatedAt: null,
+    editorialStatus: "approved",
+    visibility: "visible",
+    provenance: "url_sourced",
+    verified: false,
+    sourcePlatform: "web",
+    canonicalKey: `url:${id}`,
+    urls: [{ url: `https://example.com/${id}`, kind: "article", isCanonical: true }],
+    ...overrides,
+  };
+}
+
+const items = [
+  item("1", "a", { title: "Event-driven patterns", firstPublishedAt: "2026-03-01" }),
+  item("2", "b", { title: "CLI for queues", category: "open_source_projects", firstPublishedAt: "2026-05-01" }),
+  item("3", "b", { title: "Secret draft about queues", editorialStatus: "draft" }),
+  item("4", "z", { title: "Someone not in Discover" }),
+];
+
+describe("parseDiscoverQuery", () => {
+  it("normalizes the text and ignores unknown categories", () => {
+    expect(parseDiscoverQuery({ q: "  Serverless ", category: "mentoring" })).toEqual({ q: "serverless", category: null });
+    expect(parseDiscoverQuery({ q: "x".repeat(300) }).q).toHaveLength(100);
+    expect(parseDiscoverQuery({ category: "shared_apps" }).category).toBe("shared_apps");
+  });
+});
+
+describe("searchDiscover", () => {
+  it("lists everyone and only public items of listed people, newest first", () => {
+    const result = searchDiscover(people, items, { q: "", category: null });
+    expect(result.people.map((p) => p.slug)).toEqual(["ana", "ben"]);
+    expect(result.items.map((c) => c.id)).toEqual(["2", "1"]);
+    expect(result.categories).toEqual(["open_source_projects", "articles_resources"]);
+  });
+
+  it("finds people by bio and by their contributions, never by drafts", () => {
+    expect(searchDiscover(people, items, { q: "valencia", category: null }).people.map((p) => p.slug)).toEqual(["ana"]);
+    const queues = searchDiscover(people, items, { q: "queues", category: null });
+    expect(queues.items.map((c) => c.id)).toEqual(["2"]);
+    expect(queues.people.map((p) => p.slug)).toEqual(["ben"]);
+  });
+
+  it("with a category keeps only people who shared something in it", () => {
+    const result = searchDiscover(people, items, { q: "", category: "open_source_projects" });
+    expect(result.people.map((p) => p.slug)).toEqual(["ben"]);
+    expect(result.items.map((c) => c.id)).toEqual(["2"]);
+  });
+
+  it("matches every word, in any order", () => {
+    expect(searchDiscover(people, items, { q: "patterns event", category: null }).items.map((c) => c.id)).toEqual(["1"]);
+    expect(searchDiscover(people, items, { q: "patterns rust", category: null }).items).toEqual([]);
+  });
+});

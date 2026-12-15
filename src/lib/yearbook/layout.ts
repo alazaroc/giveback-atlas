@@ -73,3 +73,23 @@ export function layoutCard(input: CardInput, format: ImageFormat): CardLayout {
     footerUrl: input.profileUrl.replace(/^https?:\/\//, ""),
   };
 }
+
+/** 32-bit FNV-1a, enough to tell versions of a small text apart (not a security hash). */
+function fnv1a(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+/**
+ * A short version of what the image shows, for `?rev=`. It changes whenever anything drawn changes
+ * (name, headline, highlights, their titles, visible numbers), so social networks fetch a fresh image
+ * instead of a cached old one. It does not change for edits the image doesn't show.
+ */
+export function cardVersion(input: CardInput): string {
+  const formats = Object.keys(IMAGE_FORMATS) as ImageFormat[];
+  return fnv1a(JSON.stringify(formats.map((format) => layoutCard(input, format))));
+}

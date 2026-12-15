@@ -7,20 +7,36 @@ export const metadata: Metadata = {
   description: "Start with GitHub, a blog, or just a few links. You decide what becomes public.",
 };
 
-const STARTS: { icon: IconName; title: string; body: string; href: string; cta: string }[] = [
+interface Start {
+  icon: IconName;
+  title: string;
+  body: string;
+  cta: string;
+  /** A one-field form that opens the trial import with this source already running. */
+  importType?: "github" | "rss";
+  label?: string;
+  placeholder?: string;
+  href?: string;
+}
+
+const STARTS: Start[] = [
   {
     icon: "code",
     title: "Start with GitHub",
     body: "Your public repositories and pull requests merged into other people's projects. No commit counts, no stars, nothing private.",
-    href: "/try/import",
-    cta: "Use my GitHub username",
+    importType: "github",
+    label: "GitHub username",
+    placeholder: "your-username",
+    cta: "Find my contributions",
   },
   {
     icon: "book",
-    title: "Start with a blog or DEV",
-    body: "Articles from DEV or any blog with an RSS or Atom feed. Crossposts become one contribution with all its links.",
-    href: "/try/import",
-    cta: "Use my blog",
+    title: "Start with your blog",
+    body: "Articles from any blog with an RSS or Atom feed. DEV works too from the import page. Crossposts become one contribution with all its links.",
+    importType: "rss",
+    label: "Blog or feed address",
+    placeholder: "https://your-blog.dev",
+    cta: "Find my articles",
   },
   {
     icon: "link",
@@ -30,6 +46,9 @@ const STARTS: { icon: IconName; title: string; body: string; href: string; cta: 
     cta: "Add contributions by hand",
   },
 ];
+
+const buttonClass =
+  "bg-accent hover:bg-accent-strong mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 font-semibold text-white";
 
 export default function CreatePage() {
   return (
@@ -46,12 +65,27 @@ export default function CreatePage() {
             </span>
             <h2 className="mt-4 text-xl font-semibold">{start.title}</h2>
             <p className="text-ink/85 mt-2 flex-1 text-sm">{start.body}</p>
-            <Link
-              href={start.href}
-              className="bg-accent hover:bg-accent-strong mt-5 inline-flex min-h-11 items-center justify-center rounded-xl px-4 font-semibold text-white"
-            >
-              {start.cta}
-            </Link>
+            {start.importType ? (
+              <form action="/try/import" method="get" className="mt-5">
+                <input type="hidden" name="type" value={start.importType} />
+                <label htmlFor={`start-${start.importType}`} className="text-sm font-semibold">
+                  {start.label}
+                </label>
+                <input
+                  id={`start-${start.importType}`}
+                  name="input"
+                  required
+                  placeholder={start.placeholder}
+                  autoComplete="off"
+                  className="border-line bg-paper focus:border-ink mt-1 min-h-11 w-full rounded-lg border px-3"
+                />
+                <button className={buttonClass}>{start.cta}</button>
+              </form>
+            ) : (
+              <Link href={start.href!} className={`${buttonClass} mt-5`}>
+                {start.cta}
+              </Link>
+            )}
           </li>
         ))}
       </ul>

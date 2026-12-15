@@ -35,6 +35,7 @@ export function SourceLinks({ contribution }: { contribution: Pick<Contribution,
             href={u.url}
             target={u.url.startsWith("/") ? undefined : "_blank"}
             rel="noopener noreferrer nofollow ugc"
+            data-resource={u.kind}
             className="border-line bg-card text-ink hover:border-accent hover:text-accent-strong inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium"
           >
             <Icon name={URL_KIND_ICONS[u.kind]} />

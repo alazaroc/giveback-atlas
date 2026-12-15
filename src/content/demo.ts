@@ -14,6 +14,8 @@ export const DEMO_PROFILE: Profile = {
   isPublished: true,
   countVisibility: { articles_resources: true, talks_workshops: true, community_events: true },
   country: null,
+  discoverable: false,
+  allowIndexing: false,
 };
 
 type DemoInput = Omit<Contribution, "editorialStatus" | "visibility" | "provenance" | "verified" | "canonicalKey" | "urls"> & {

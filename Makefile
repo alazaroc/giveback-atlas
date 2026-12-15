@@ -13,7 +13,7 @@ AMPLIFY_ENV = $(if $(filter prod production,$(ENV)),production,preview)
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev build test test-integration test-e2e lint lint-fix fix format quality-check validate \
-        deploy deploy-test deploy-prod migration lint-db usage release clean
+        deploy deploy-test deploy-prod migration lint-db usage funnel release clean
 
 # release (empty BUMP → interactive; BUMP=patch|minor|major → non-interactive)
 BUMP ?=
@@ -101,6 +101,10 @@ deploy-prod:
 ## usage: show backend compute and storage used this month (free-plan limits)
 usage:
 	$(AMPLIFY) app get --app $(PROJECT)
+
+## funnel: anonymous funnel, distinct browsers per step, last 30 days (ENV=test | prod)
+funnel:
+	$(AMPLIFY) db query --env $(AMPLIFY_ENV) --file scripts/funnel.sql
 
 # ── Release ──────────────────────────────────────────────────────────────────
 ## release: validate + bump version + commit + tag + push + GitHub Release draft (notes from commit messages)

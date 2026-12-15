@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_CONTRIBUTIONS, DEMO_PROFILE, DEMO_YEARBOOK } from "@/content/demo";
 import { buildLinkedInDraft } from "@/lib/yearbook/linkedin";
-import { IMAGE_FORMATS, layoutCard, type ImageFormat } from "@/lib/yearbook/layout";
+import { IMAGE_FORMATS, cardVersion, layoutCard, type ImageFormat } from "@/lib/yearbook/layout";
+import { storyPrompts } from "@/lib/yearbook/prompts";
 import { catalogToMarkdown } from "@/lib/export/markdown";
 import { reviewHints } from "@/lib/domain/hints";
 import type { Contribution } from "@/lib/domain/types";
@@ -44,6 +45,26 @@ describe("LinkedIn draft", () => {
     expect(buildLinkedInDraft({ profile: DEMO_PROFILE, yearbook: DEMO_YEARBOOK, contributions: changed, profileUrl })).not.toContain(
       "queue-kit",
     );
+  });
+});
+
+describe("image version (?rev=)", () => {
+  const input = { profile: DEMO_PROFILE, yearbook: DEMO_YEARBOOK, contributions, profileUrl };
+
+  it("is stable for the same content", () => {
+    expect(cardVersion(input)).toBe(cardVersion({ ...input, contributions: [...contributions] }));
+  });
+
+  it("changes when a highlighted title or the name changes", () => {
+    const favoriteId = DEMO_YEARBOOK.favoriteId!;
+    const renamed = contributions.map((c) => (c.id === favoriteId ? { ...c, title: `${c.title} (updated)` } : c));
+    expect(cardVersion({ ...input, contributions: renamed })).not.toBe(cardVersion(input));
+    expect(cardVersion({ ...input, profile: { displayName: "Someone else" } })).not.toBe(cardVersion(input));
+  });
+
+  it("ignores edits the image doesn't show", () => {
+    const edited = contributions.map((c) => ({ ...c, description: "changed" }));
+    expect(cardVersion({ ...input, contributions: edited })).toBe(cardVersion(input));
   });
 });
 
@@ -113,5 +134,21 @@ describe("timeline", () => {
     expect(rows[0].months[2].map((c) => c.id)).toEqual(["a", "b"]);
     expect(rows[0].yearOnly.map((c) => c.id)).toEqual(["c"]);
     expect(rows[0].months[4]).toEqual([]);
+  });
+});
+
+describe("story prompts", () => {
+  const approved = contributions.filter((c) => c.editorialStatus === "approved");
+
+  it("asks about the owner's own favorite and items, never with numbers", () => {
+    const favorite = approved[0];
+    const prompts = storyPrompts(approved, favorite.id);
+    expect(prompts).toHaveLength(3);
+    expect(prompts[0]).toContain(favorite.title);
+    for (const p of prompts) expect(p).not.toMatch(/\d/);
+  });
+
+  it("falls back to general questions for an empty year", () => {
+    expect(storyPrompts([], null)).toHaveLength(3);
   });
 });

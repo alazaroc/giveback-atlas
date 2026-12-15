@@ -139,18 +139,31 @@ export const FOOTER = {
 export const DISCOVER = {
   eyebrow: "Discover",
   heading: "People who give back, around the world",
-  lead: "Every highlighted country has someone who published their Giveback Profile. Find people near you, read what they shared, and maybe join their next event.",
-  caption: "Countries light up when someone there publishes a profile and chooses to show their country.",
-  empty: "No published profiles yet. Be the first to light up your country.",
+  lead: "Find people who chose to be listed here, read what they shared and open the original projects, articles, talks and events.",
+  caption: "Countries light up when someone listed here chooses to show their country.",
+  empty: "Nobody has joined Discover yet. Be the first to light up your country.",
+  emptyBody:
+    "Discover is new and only lists people who opt in. Meanwhile, see how a profile looks with the example below, or create yours.",
+  noResults: "Nothing matches this search yet.",
+  noResultsBody: "Try another word or category. Discover only lists people who opted in, so it grows as more people join.",
+  fewPeople: "Discover is new. These are the first people who chose to be listed. Every listing is opt-in.",
+  searchLabel: "Search people and contributions",
+  searchPlaceholder: "Search a topic, e.g. serverless, accessibility, meetup",
+  contributionsHeading: "Contributions",
+  peopleHeading: "People",
+  exampleLabel: "Example profile with demo data",
   notShared: "Country not shared",
   ctaHeading: "Put your country on the map",
-  ctaBody: "Publish your profile and choose to show your country. It's optional, and you can change it any time.",
+  ctaBody: 'Create your profile, publish it, and turn on "Show me in Discover" in Profile & privacy. Showing your country is optional too.',
 } as const;
 
 export const COPY = {
   demoBadge: "Demo data",
   demoBanner: "This is a fictional profile with demo data, so you can explore how a Giveback Profile works.",
   sandboxBanner: "You're trying Giveback Yearbook without an account. Everything stays in this browser until you sign up.",
+  saveTrialCta:
+    "Your Giveback Profile is taking shape. Create your free account to save it, keep adding contributions and publish your own link.",
+  saveTrialButton: "Create my free account",
   emptyCatalog: "Nothing here yet. Add your first contribution or import candidates from GitHub, DEV or a blog.",
   emptyFiltered: "No contributions match these filters.",
   reviewBeforePosting: "Read it before you post it. Edit anything; every link here comes from your catalog.",

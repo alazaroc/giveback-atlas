@@ -1,4 +1,6 @@
 "use client";
+import { track } from "@/lib/analytics/client";
+import { storyPrompts } from "@/lib/yearbook/prompts";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORY_LABELS, COPY } from "@/content/en";
@@ -17,7 +19,7 @@ import { useWorkspace } from "./WorkspaceContext";
 const CURRENT_YEAR = new Date().getFullYear();
 
 export function YearbookEditor() {
-  const { store, profile, contributions, loading } = useWorkspace();
+  const { store, basePath, profile, contributions, loading } = useWorkspace();
   const years = useMemo(() => {
     const found = new Set(contributions.map(yearOf).filter((y): y is number => y !== null));
     found.add(CURRENT_YEAR);
@@ -117,6 +119,7 @@ export function YearbookEditor() {
       });
       if (!response.ok) throw new Error(await response.text());
       const blob = await response.blob();
+      track("yearbook_previewed", format);
       setImageUrl((old) => {
         if (old) URL.revokeObjectURL(old);
         return URL.createObjectURL(blob);
@@ -247,6 +250,16 @@ export function YearbookEditor() {
             className={inputClass}
           />
           <Counter value={yearbook.narrative} max={LIMITS.narrative} />
+          {!yearbook.narrative.trim() ? (
+            <div className="text-muted mt-2 text-sm">
+              <p>Not sure how to start? Answer one of these in your own words:</p>
+              <ul className="mt-1 list-inside list-disc">
+                {storyPrompts(eligible, yearbook.favoriteId).map((prompt) => (
+                  <li key={prompt}>{prompt}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </Field>
         <Field label="Thank you" htmlFor="yb-thanks" hint="People and communities who made it possible.">
           <textarea
@@ -278,7 +291,13 @@ export function YearbookEditor() {
           <Button variant="primary" onClick={() => void save()}>
             Save
           </Button>
-          <Button onClick={() => setShowPreview((v) => !v)} aria-expanded={showPreview}>
+          <Button
+            onClick={() => {
+              if (!showPreview) track("yearbook_previewed", store.kind);
+              setShowPreview((v) => !v);
+            }}
+            aria-expanded={showPreview}
+          >
             {showPreview ? "Hide preview" : "Preview the yearbook page"}
           </Button>
         </div>
@@ -293,6 +312,15 @@ export function YearbookEditor() {
         <h2 id="share-image" className="font-serif text-2xl font-semibold">
           3. Create your image
         </h2>
+        {!profile?.displayName ? (
+          <p className="text-muted text-sm">
+            Your image shows &quot;Your name&quot; for now.{" "}
+            <Link href={`${basePath}/settings`} className="text-accent-strong font-semibold underline">
+              Add your name
+            </Link>{" "}
+            to put it on the image.
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-2">
           {(Object.keys(IMAGE_FORMATS) as ImageFormat[]).map((f) => (
             <label

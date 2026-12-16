@@ -154,7 +154,7 @@ export const DISCOVER = {
   exampleLabel: "Example profile with demo data",
   notShared: "Country not shared",
   ctaHeading: "Put your country on the map",
-  ctaBody: 'Create your profile, publish it, and turn on "Show me in Discover" in Profile & privacy. Showing your country is optional too.',
+  ctaBody: "Create your profile and publish it. Listing you in Discover is offered when you publish, and showing your country is optional.",
 } as const;
 
 export const COPY = {

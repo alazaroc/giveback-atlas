@@ -34,7 +34,7 @@ Year-in-review tools count things. This one collects **resources someone else ca
 - **Discover**: an opt-in directory and world map. Search people and contributions by topic and category, newest first, and open the original resources.
 - **Value first, account second**: try everything without an account; when something is approved, save it with email or Google and continue where you left off. The trial moves into the account safely and can be retried without duplicates.
 - **Share**: native share, copy link and LinkedIn on every profile and yearbook; social cards update when what the image shows changes.
-- **Private by default**: publishing needs explicit consent; appearing in Discover and search-engine indexing are separate opt-ins; unpublish, export (JSON, Markdown) or delete your account any time.
+- **Private by default**: publishing needs explicit consent; appearing in Discover and search-engine indexing are separate choices, offered pre-selected when you publish; unpublish, export (JSON, Markdown) or delete your account any time.
 - **Privacy-light funnel**: a handful of anonymous step counts in our own database ([docs/analytics.md](docs/analytics.md)), no third-party analytics.
 
 ## How it works

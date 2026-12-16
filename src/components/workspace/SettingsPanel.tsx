@@ -84,6 +84,8 @@ function SettingsForm({ profile, setMessage }: { profile: Profile; setMessage: (
   const [form, setForm] = useState<Profile>(profile);
   const [badgeText, setBadgeText] = useState(profile.badges.join(", "));
   const [consent, setConsent] = useState(false);
+  // Offered pre-selected when publishing, because the point of publishing is to be found and shared.
+  const [shareOnPublish, setShareOnPublish] = useState({ discoverable: true, allowIndexing: true });
   // Shown at once; saved in the background and restored if saving fails.
   const [prefs, setPrefs] = useState({ discoverable: profile.discoverable, allowIndexing: profile.allowIndexing });
   const [deleteText, setDeleteText] = useState("");
@@ -267,12 +269,30 @@ function SettingsForm({ profile, setMessage }: { profile: Profile; setMessage: (
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />I want to
                   publish this information, and I can unpublish or delete it at any time.
                 </label>
+                <PreferenceToggle
+                  id="publish-discoverable"
+                  checked={shareOnPublish.discoverable}
+                  disabled={busy}
+                  label="Also list me in Discover"
+                  hint="Others can find you by searching and on the map. You can turn this off at any time."
+                  onChange={(discoverable) => setShareOnPublish({ ...shareOnPublish, discoverable })}
+                />
+                <PreferenceToggle
+                  id="publish-indexing"
+                  checked={shareOnPublish.allowIndexing}
+                  disabled={busy}
+                  label="Also allow search engines"
+                  hint="Google and others may show your profile in results. You can turn this off at any time."
+                  onChange={(allowIndexing) => setShareOnPublish({ ...shareOnPublish, allowIndexing })}
+                />
                 <Button
                   variant="primary"
                   disabled={!consent || busy}
                   onClick={() =>
                     void run(async () => {
+                      await store.saveProfile({ ...profile, ...shareOnPublish });
                       await account.setPublished(true);
+                      setPrefs(shareOnPublish);
                       track("profile_published");
                     }, "Published. Share your profile link!")
                   }
@@ -288,7 +308,8 @@ function SettingsForm({ profile, setMessage }: { profile: Profile; setMessage: (
               Where people can find you
             </h2>
             <p className="text-muted text-sm">
-              Publishing makes your profile reachable by its link. These two choices are separate, and both start off.
+              Publishing makes your profile reachable by its link. These two choices are separate from publishing, and you can change them
+              at any time.
             </p>
             <PreferenceToggle
               id="p-discoverable"

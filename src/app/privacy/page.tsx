@@ -26,7 +26,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     body: [
       "Your name, bio and affiliations, your country if you chose to share it (it appears on the Discover map), your approved and visible contributions with their links, the yearbooks you publish and only the numbers you choose to show.",
       "Your email address is never shown.",
-      "Publishing makes your profile reachable by its link. Two more choices are separate and start off: appearing in Discover, and letting search engines index your profile. Until you turn indexing on, we ask search engines not to index your pages.",
+      "Publishing makes your profile reachable by its link. Two more choices are separate: appearing in Discover, and letting search engines index your profile. When you publish they are offered pre-selected, and you can untick them before publishing or change them later. Until indexing is on, we ask search engines not to index your pages.",
     ],
   },
   {

@@ -160,6 +160,10 @@ test("account: sign up, publish, unpublish and delete", async ({ page, browser }
 
   await tab(page, "Profile & privacy");
   await expect(page.getByRole("button", { name: "Publish my profile" })).toBeDisabled();
+  // Publishing offers Discover and search engines pre-selected; here we opt out to prove they are separate.
+  await expect(page.getByLabel("Also list me in Discover")).toBeChecked();
+  await page.getByLabel("Also list me in Discover").uncheck();
+  await page.getByLabel("Also allow search engines").uncheck();
   await page.getByLabel(/I want to publish this information/).check();
   await page.getByRole("button", { name: "Publish my profile" }).click();
   await expect(page.getByText("Published. Share your profile link!")).toBeVisible();

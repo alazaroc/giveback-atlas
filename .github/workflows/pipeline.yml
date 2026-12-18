@@ -1,15 +1,17 @@
 name: CI/CD Pipeline
 
 on:
-  push:
-    branches: [main, develop]
-    # Skip CI/CD when a push touches ONLY docs. Mixed commits still run.
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - "LICENSE"
-  pull_request:
-    branches: [main, develop]
+  # TEMPORARILY DISABLED until 2027-01-01 to spend zero Actions minutes (manual runs only).
+  # Restore on 1 January:
+  # push:
+  #   branches: [main, develop]
+  #   # Skip CI/CD when a push touches ONLY docs. Mixed commits still run.
+  #   paths-ignore:
+  #     - "**/*.md"
+  #     - "docs/**"
+  #     - "LICENSE"
+  # pull_request:
+  #   branches: [main, develop]
   workflow_dispatch:
     inputs:
       environment:

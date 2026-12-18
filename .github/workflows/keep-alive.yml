@@ -3,8 +3,9 @@ name: Keep backend awake
 # The free Amplify plan pauses a backend after 7 idle days. Once a day leaves a 6-day margin
 # if a run fails or GitHub delays scheduled jobs. Each call wakes the database for ~5 minutes.
 on:
-  schedule:
-    - cron: "17 6 * * *"
+  # TEMPORARILY DISABLED until 2027-01-01 to spend zero Actions minutes. Restore on 1 January:
+  # schedule:
+  #   - cron: "17 6 * * *"
   workflow_dispatch:
 
 permissions: {}

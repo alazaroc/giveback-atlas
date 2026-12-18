@@ -73,7 +73,7 @@ export async function POST(request: Request) {
         countVisibility: Object.fromEntries(CATEGORIES.map((c) => [c, counts[c] === true])),
       },
       contributions: items,
-      profileUrl: toPlainText(body.profileUrl, 120) || "giveback yearbook",
+      profileUrl: toPlainText(body.profileUrl, 120) || "Giveback Atlas",
     },
     body.format,
   );

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccountStore } from "@/lib/store/accountStore";
-import { emptyProgress, migrateSandbox, type MigrationProgress, type MigrationReport } from "@/lib/store/migrateSandbox";
+import { emptyProgress, migrateSandbox, trialItemCount, type MigrationProgress, type MigrationReport } from "@/lib/store/migrateSandbox";
 import { SandboxStore } from "@/lib/store/sandboxStore";
 import { MIGRATION_PROGRESS_KEY as PROGRESS_KEY, RESUME_KEY, toDashboardPath } from "@/lib/store/trialKeys";
 import { Button, Notice } from "../ui";
@@ -28,7 +28,7 @@ function resumePath(): string {
 export function SandboxBridge({ onDone }: { onDone: () => Promise<void> }) {
   const { store } = useWorkspace();
   const [sandbox] = useState(() => (typeof window === "undefined" ? null : new SandboxStore(window.localStorage)));
-  const [count, setCount] = useState(() => sandbox?.snapshot().contributions.length ?? 0);
+  const [count, setCount] = useState(() => (sandbox ? trialItemCount(sandbox.snapshot()) : 0));
   const [running, setRunning] = useState(false);
   const [report, setReport] = useState<MigrationReport | null>(null);
   const started = useRef(false);
@@ -86,7 +86,7 @@ export function SandboxBridge({ onDone }: { onDone: () => Promise<void> }) {
       <p className="text-sage text-sm">
         {running
           ? "Saving your trial to your account…"
-          : `You have ${count} contributions from your trial in this browser. Save them to your account to keep them.`}
+          : `You have ${count} ${count === 1 ? "item" : "items"} from your trial in this browser (contributions, candidates, profile details or yearbook). Save them to your account to keep them.`}
       </p>
       {report && !report.complete ? (
         <Notice tone="warning">

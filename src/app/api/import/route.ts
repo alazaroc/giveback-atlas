@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentUser, isBackendConfigured } from "@/lib/backend/server";
 import { readCache, writeCache } from "@/lib/import/cache";
+import { parseSinceYear } from "@/lib/import/period";
 import { cacheKey, isImportType, runImport } from "@/lib/import/run";
 import { IMPORT_CAPS, ImportError } from "@/lib/import/types";
 import { RateLimiter, clientIp } from "@/lib/rateLimit";
@@ -13,7 +14,7 @@ const userLimiter = new RateLimiter(30, 10 * 60 * 1000);
  * the browser saves candidates through the Data API as the user, so RLS applies (or keeps them locally in the sandbox).
  */
 export async function POST(request: Request) {
-  let body: { type?: unknown; input?: unknown };
+  let body: { type?: unknown; input?: unknown; sinceYear?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -21,6 +22,11 @@ export async function POST(request: Request) {
   }
   if (!isImportType(body.type) || typeof body.input !== "string") {
     return NextResponse.json({ error: { code: "invalid_input", message: "Send a type and a username or address." } }, { status: 400 });
+  }
+
+  const since = body.sinceYear === undefined ? null : parseSinceYear(body.sinceYear, new Date().getFullYear());
+  if (since === undefined) {
+    return NextResponse.json({ error: { code: "invalid_input", message: "Pick a valid period." } }, { status: 400 });
   }
 
   const user = isBackendConfigured() ? await currentUser().catch(() => null) : null;
@@ -39,10 +45,10 @@ export async function POST(request: Request) {
   }
 
   const maxItems = user ? IMPORT_CAPS.maxItems : IMPORT_CAPS.anonymousMaxItems;
-  const key = `${cacheKey(body.type, body.input)}:${maxItems}`;
+  const key = `${cacheKey(body.type, body.input, since)}:${maxItems}`;
   try {
     const cached = isBackendConfigured() ? await readCache(key) : null;
-    const result = cached ?? (await runImport(body.type, body.input, maxItems));
+    const result = cached ?? (await runImport(body.type, body.input, maxItems, since));
     if (!cached && isBackendConfigured()) await writeCache(key, result);
     return NextResponse.json({ ...result, cached: !!cached });
   } catch (error) {

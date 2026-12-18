@@ -25,7 +25,7 @@ permissions:
 env:
   # Amplify Gen 3 is not available in eu-south-2.
   AWS_REGION: "eu-west-1"
-  AMPLIFY_APP: "giveback-yearbook"
+  AMPLIFY_APP: "giveback-atlas"
   CI: true
 
 concurrency:
@@ -67,6 +67,23 @@ jobs:
         run: npm test
 
   # ─────────────────────────────────────────────────────────────
+  # Dependency audit (non-blocking: not in any deploy job's `needs`)
+  # ─────────────────────────────────────────────────────────────
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+  # ─────────────────────────────────────────────────────────────
   # CI · Stage 2: Build (pull requests only; Amplify builds on deploy)
   # ─────────────────────────────────────────────────────────────
   build:
@@ -93,7 +110,10 @@ jobs:
     name: Deploy (test)
     runs-on: ubuntu-latest
     needs: [lint, test]
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/develop') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'test')
+    # Paused until 1 January (no GitHub Actions minutes left): deploy from this PC with `make deploy-test` / `make deploy-prod`.
+    # Original condition, to restore on 1 January:
+    #   if: (github.event_name == 'push' && github.ref == 'refs/heads/develop') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'test')
+    if: false
     environment:
       name: test
     env:
@@ -125,7 +145,10 @@ jobs:
     name: Deploy (prod)
     runs-on: ubuntu-latest
     needs: [lint, test]
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'prod' && github.ref == 'refs/heads/main')
+    # Paused until 1 January (no GitHub Actions minutes left): deploy from this PC with `make deploy-test` / `make deploy-prod`.
+    # Original condition, to restore on 1 January:
+    #   if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'prod' && github.ref == 'refs/heads/main')
+    if: false
     environment:
       name: prod
     env:

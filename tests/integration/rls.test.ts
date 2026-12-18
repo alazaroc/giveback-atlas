@@ -247,6 +247,15 @@ describe.skipIf(!endpoint)("row level security (local backend)", () => {
     expect((await anon.from("profiles").select("slug").eq("discoverable", true).eq("owner_id", b.id)).data).toEqual([]);
   });
 
+  it("only the owner changes the photo version, and anyone can read it on a published profile", async () => {
+    expect((await a.db.from("profiles").update({ avatar_version: 1 }).eq("owner_id", a.id)).error).toBeNull();
+    const other = await b.db.from("profiles").update({ avatar_version: 9 }).eq("owner_id", a.id).select("slug");
+    expect(other.data ?? []).toEqual([]);
+    expect((await anon.from("profiles").update({ avatar_version: 9 }).eq("owner_id", a.id)).error).not.toBeNull();
+    const read = await anon.from("profiles").select("avatar_version").eq("owner_id", a.id).single();
+    expect(read.data).toMatchObject({ avatar_version: 1 });
+  });
+
   it("funnel events are closed to users and visitors", async () => {
     const row = { event: "landing_visit", visitor: "abcdefghijklmnop", environment: "local" };
     expect((await anon.from("analytics_events").insert(row)).error).not.toBeNull();

@@ -14,6 +14,7 @@ export interface ProfileRow {
   country: string | null;
   discoverable?: boolean;
   allow_indexing?: boolean;
+  avatar_version?: number;
 }
 
 export interface UrlRow {
@@ -64,7 +65,7 @@ export const YEARBOOK_SELECT =
   "id, year, headline, narrative, acknowledgments, favorite_contribution_id, count_visibility, linkedin_draft, publication_state, revision, yearbook_features(contribution_id, position)";
 
 export const PUBLIC_PROFILE_SELECT =
-  "owner_id, slug, display_name, bio, badges, is_published, count_visibility, country, discoverable, allow_indexing";
+  "owner_id, slug, display_name, bio, badges, is_published, count_visibility, country, discoverable, allow_indexing, avatar_version";
 
 function precisionOf(value: string | null): DatePrecision {
   return value?.length === 4 ? "year" : value?.length === 7 ? "month" : "day";
@@ -92,6 +93,7 @@ export function toProfile(row: ProfileRow): Profile {
     country: row.country ?? null,
     discoverable: row.discoverable ?? false,
     allowIndexing: row.allow_indexing ?? false,
+    avatarVersion: row.avatar_version ?? 0,
   };
 }
 

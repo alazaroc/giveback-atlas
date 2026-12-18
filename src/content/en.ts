@@ -5,10 +5,10 @@ import type { Category, Role, UrlKind } from "../lib/domain/types";
  * A Spanish catalog can be added later with the same shape.
  */
 export const BRAND = {
-  name: "Giveback Yearbook",
+  name: "Giveback Atlas",
   tagline: "Celebrate what you shared. Inspire others to give back.",
   profileName: "Giveback Profile",
-  yearbookName: "Year of Giving Back",
+  yearbookName: "My Year of Giving Back",
 } as const;
 
 export const CATEGORY_LABELS: Record<Category, string> = {
@@ -75,7 +75,7 @@ export const HOME = {
       cta: "See a sample profile",
     },
     yearbook: {
-      title: "Your Year of Giving Back",
+      title: "My Year of Giving Back",
       body: "Choose what mattered most. Tell your story, thank the people who made it possible, optionally include numbers, and create a shareable image and post.",
       cta: "Preview a yearbook",
     },
@@ -131,7 +131,7 @@ export const FOOTER = {
     { href: "/privacy", label: "Privacy" },
     { href: "/u/demo", label: "Explore example" },
     { href: "/discover", label: "Discover people" },
-    { href: "https://github.com/alazaroc/giveback-yearbook", label: "GitHub" },
+    { href: "https://github.com/alazaroc/giveback-atlas", label: "GitHub" },
   ],
   privacyNote: "Your draft stays private. You choose which contributions and details are published. You can unpublish or remove them.",
 } as const;
@@ -160,7 +160,7 @@ export const DISCOVER = {
 export const COPY = {
   demoBadge: "Demo data",
   demoBanner: "This is a fictional profile with demo data, so you can explore how a Giveback Profile works.",
-  sandboxBanner: "You're trying Giveback Yearbook without an account. Everything stays in this browser until you sign up.",
+  sandboxBanner: "You're trying Giveback Atlas without an account. Everything stays in this browser until you sign up.",
   saveTrialCta:
     "Your Giveback Profile is taking shape. Create your free account to save it, keep adding contributions and publish your own link.",
   saveTrialButton: "Create my free account",

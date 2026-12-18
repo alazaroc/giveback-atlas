@@ -1,4 +1,4 @@
-# Giveback Yearbook — Tasks
+# Giveback Atlas — Tasks
 
 Status as of 2026-12-14. Requirements in `requirements.md`, design in `design.md`. **[owner]** = needs Alejandro.
 
@@ -27,7 +27,7 @@ Status as of 2026-12-14. Requirements in `requirements.md`, design in `design.md
 - [x] 1.15 Demo profile and yearbook (static synthetic data, works without the database).
 - [x] 1.16 `/try` sandbox (localStorage) and `/create`.
 - [x] 1.17 `/api/health`, `/privacy`, `/about`, security headers.
-- [x] 1.18 First preview deploy: https://preview-hq5u--giveback-yearbook.amplify.app (1m 05s, 2 migrations).
+- [x] 1.18 First preview deploy: https://preview-hqxa--giveback-atlas.amplify.app (1m 05s, 2 migrations).
 
 ## Increment 2 — Catalog ✅
 
@@ -85,7 +85,7 @@ Status as of 2026-12-14. Requirements in `requirements.md`, design in `design.md
 - [x] 5.5 Keep-alive workflow and runbook (`docs/deployment.md`). **[owner]** set repo variable `HEALTH_URLS`.
 - [ ] 5.6 Pilot with 5–10 community members. **[owner]**
 - [x] 5.7 README, architecture diagram, docs, challenge folder.
-- [x] 5.8 Production deploy: https://giveback-yearbook.amplify.app (4 migrations, `db lint` clean, `SITE_URL` set).
+- [x] 5.8 Production deploy: https://giveback-atlas.amplify.app (4 migrations, `db lint` clean, `SITE_URL` set).
 - [x] 5.8b CI/CD deploys: `infra/github-deploy-policy.json` attached to the shared GitHub role (2026-12-15). Pending: first green run in Actions after the push.
 - [ ] 5.9 Video (script in `docs/challenge/video-script.md`). **[owner]** records/approves narration.
 - [ ] 5.10 Article (draft in `docs/challenge/article-draft.md`). **[owner]** own "aha" and lessons; publish on Builder Center.

@@ -15,6 +15,12 @@ export function Logo() {
   );
 }
 
+const LINKS = [
+  { href: "/u/demo", label: "Example" },
+  { href: "/discover", label: "Discover" },
+  { href: "/try", label: "Try it" },
+] as const;
+
 export function SiteHeader() {
   return (
     <header className="border-line/80 bg-paper/90 sticky top-0 z-30 border-b backdrop-blur">
@@ -34,6 +40,17 @@ export function SiteHeader() {
           </Link>
           <AccountLink />
         </div>
+      </nav>
+      <nav aria-label="Main (mobile)" className="border-line/60 border-t sm:hidden">
+        <ul className="mx-auto flex max-w-6xl justify-around px-2 text-sm font-medium">
+          {LINKS.map((link) => (
+            <li key={link.href}>
+              <Link href={link.href} className="text-ink hover:text-accent-strong inline-flex min-h-11 items-center px-3">
+                {link.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </nav>
     </header>
   );

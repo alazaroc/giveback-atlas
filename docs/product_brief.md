@@ -1,4 +1,4 @@
-# Giveback Yearbook — product brief and MVP backlog
+# Giveback Atlas — product brief and MVP backlog
 
 **Version:** 0.1, 2026-12-13. **Purpose:** a public, link-rich catalog of community contributions and a yearly shareable narrative. No leaderboard, personal success score, or certification metric.
 

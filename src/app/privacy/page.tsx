@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Privacy",
-  description: "What Giveback Yearbook stores, what becomes public and how to remove it.",
+  description: "What Giveback Atlas stores, what becomes public and how to remove it.",
 };
 
 const SECTIONS: { title: string; body: string[] }[] = [

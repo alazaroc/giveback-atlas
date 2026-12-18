@@ -1,5 +1,5 @@
 {
-  "title": "Giveback Yearbook — AWS architecture",
+  "title": "Giveback Atlas — AWS architecture",
   "subtitle": "Logical view · one AWS Amplify Gen 3 app (amplify.jsonc + migrations/)",
   "region": "Region eu-west-1 (Ireland)",
   "cloud": [200, 80, 900, 420],

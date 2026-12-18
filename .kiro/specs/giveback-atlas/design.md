@@ -1,4 +1,4 @@
-# Giveback Yearbook — Design
+# Giveback Atlas — Design
 
 > Implemented. The current, code-verified description is in `docs/architecture/overview.md`; this file keeps the original reasoning and risks.
 

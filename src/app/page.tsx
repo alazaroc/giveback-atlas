@@ -13,7 +13,7 @@ export default function HomePage() {
   return (
     <>
       <section className="paper-grain border-line overflow-x-clip border-b">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-6 sm:px-6 md:py-10 lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-10">
           <div>
             <p className="text-accent-strong text-sm font-semibold tracking-wider uppercase">{HOME.hero.eyebrow}</p>
             <h1 className="text-ink mt-4 font-serif text-4xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">

@@ -1,6 +1,6 @@
 # Architecture
 
-![Giveback Yearbook architecture](architecture.png)
+![Giveback Atlas architecture](architecture.png)
 
 Source: [architecture.drawio](architecture.drawio), generated from [spec.json](spec.json) with the `aws-diagram-style` generator.
 

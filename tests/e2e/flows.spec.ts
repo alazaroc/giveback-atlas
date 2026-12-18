@@ -51,17 +51,17 @@ async function addTalk(page: Page, title: string) {
 test("sandbox: try everything without an account @mobile", async ({ page }) => {
   await page.route("**/api/import", (route) => route.fulfill({ json: IMPORT_FIXTURE }));
   await page.goto("/try");
-  await expect(page.getByText("You're trying Giveback Yearbook without an account")).toBeVisible();
+  await expect(page.getByText("You're trying Giveback Atlas without an account")).toBeVisible();
 
   await tab(page, "Import");
   await page.getByLabel("GitHub username").fill("noa");
   await page.getByRole("button", { name: "Find contributions" }).click();
-  await expect(page.getByText(/Found 2 public items; 2 are new/)).toBeVisible();
+  await expect(page.getByText(/found 2, 2 new to review/)).toBeVisible();
   await expect(page.getByText(/looks certification-related/)).toBeVisible();
   await page.getByRole("button", { name: "Accept" }).first().click();
   await expect(page.getByText("Added to your catalog.")).toBeVisible();
   await page.getByRole("button", { name: "Not a contribution" }).click();
-  await expect(page.getByText("Nothing to review")).toBeVisible();
+  await expect(page.getByText("All reviewed")).toBeVisible();
 
   await tab(page, "Contributions");
   await addTalk(page, "Talk: what I learned shipping small tools");
@@ -78,12 +78,46 @@ test("sandbox: try everything without an account @mobile", async ({ page }) => {
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("giveback-sandbox-v1") ?? "{}").contributions.length)).toBe(2);
 });
 
+test("review: decide later keeps a candidate, and a skipped one can come back @mobile", async ({ page }) => {
+  await page.route("**/api/import", (route) => route.fulfill({ json: IMPORT_FIXTURE }));
+  await page.goto("/try/import");
+  await page.getByLabel("GitHub username").fill("noa");
+  await page.getByRole("button", { name: "Find contributions" }).click();
+  await expect(page.getByText(/found 2, 2 new to review/)).toBeVisible();
+  await expect(page.getByText("from blog.example.com")).toBeVisible();
+
+  await page.getByRole("button", { name: "Decide later" }).first().click();
+  await page.getByRole("button", { name: "Not a contribution" }).first().click();
+  await expect(page.getByText("Nothing to review yet")).toBeVisible();
+
+  await page.getByRole("button", { name: /1 to decide later/ }).click();
+  await page.getByRole("button", { name: "Review now" }).click();
+  await expect(page.getByRole("button", { name: "Accept", exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: /1 skipped/ }).click();
+  await page.getByRole("button", { name: "Bring it back" }).click();
+  await expect(page.getByRole("button", { name: "Accept", exact: true })).toHaveCount(2);
+});
+
+test("header links reach Example, Discover and Try it on a phone @mobile", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.locator("nav[aria-label^='Main']:visible");
+  for (const [name, url] of [
+    ["Discover", /\/discover/],
+    ["Try it", /\/try/],
+    ["Example", /\/u\/demo/],
+  ] as const) {
+    await nav.getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(url);
+  }
+});
+
 test("start page: one field runs the import straight away @mobile", async ({ page }) => {
   await page.route("**/api/import", (route) => route.fulfill({ json: IMPORT_FIXTURE }));
   await page.goto("/create");
   await page.getByLabel("GitHub username").fill("noa");
   await page.getByRole("button", { name: "Find my contributions" }).click();
-  await expect(page.getByText(/Found 2 public items/)).toBeVisible();
+  await expect(page.getByText(/found 2, 2 new to review/)).toBeVisible();
   await expect(page).toHaveURL(/\/try\/import$/);
   await expect(page.getByRole("button", { name: "Accept" }).first()).toBeVisible();
 });

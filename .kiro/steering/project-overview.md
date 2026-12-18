@@ -2,7 +2,7 @@
 inclusion: always
 ---
 
-# Giveback Yearbook
+# Giveback Atlas
 
 Public catalog and yearly yearbook of community contributions. Built for the AWS Amplify Your Ideas competition (#personal-expression).
 

@@ -15,6 +15,7 @@ export const DEMO_PROFILE: Profile = {
   countVisibility: { articles_resources: true, talks_workshops: true, community_events: true },
   country: null,
   discoverable: false,
+  avatarVersion: 0,
   allowIndexing: false,
 };
 

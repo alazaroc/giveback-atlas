@@ -152,3 +152,11 @@ describe("story prompts", () => {
     expect(storyPrompts([], null)).toHaveLength(3);
   });
 });
+
+describe("posts without a published profile", () => {
+  it("never invents a profile link", () => {
+    const draft = buildLinkedInDraft({ profile: DEMO_PROFILE, yearbook: DEMO_YEARBOOK, contributions: [], profileUrl: null });
+    expect(draft).not.toContain("/u/");
+    expect(draft).not.toContain("Everything with its original link");
+  });
+});

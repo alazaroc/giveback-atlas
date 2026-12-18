@@ -1,6 +1,7 @@
 import { importDevto } from "./devto";
 import { importGithub } from "./github";
 import { importRss } from "./rss";
+import { isWithinPeriod, type SinceYear } from "./period";
 import { ImportError, type ImportResult, type ImportType } from "./types";
 
 export const IMPORT_TYPES: ImportType[] = ["github", "devto", "rss"];
@@ -9,7 +10,18 @@ export function isImportType(value: unknown): value is ImportType {
   return typeof value === "string" && (IMPORT_TYPES as string[]).includes(value);
 }
 
-export function runImport(type: ImportType, input: string, maxItems: number): Promise<ImportResult> {
+/** Upstream pages are small (100 repositories, 50 pull requests, one feed), so filter by period before capping. */
+const UPSTREAM_CAP = 300;
+
+export async function runImport(type: ImportType, input: string, maxItems: number, since: SinceYear = null): Promise<ImportResult> {
+  const result = await fetchAll(type, input, UPSTREAM_CAP);
+  const inPeriod = result.items.filter((item) => isWithinPeriod(item, since));
+  const dropped = result.items.length - inPeriod.length;
+  const notes = dropped > 0 ? [...result.notes, `${dropped} older items were left out. Pick a longer period to see them.`] : result.notes;
+  return { items: inPeriod.slice(0, maxItems), partial: inPeriod.length > maxItems, notes };
+}
+
+function fetchAll(type: ImportType, input: string, maxItems: number): Promise<ImportResult> {
   if (typeof input !== "string" || input.trim().length === 0 || input.length > 500) {
     return Promise.reject(new ImportError("invalid_input", "Enter a username or address."));
   }
@@ -24,6 +36,6 @@ export function runImport(type: ImportType, input: string, maxItems: number): Pr
 }
 
 /** Key for caching public upstream results; normalized so case and spacing don't bypass the cache. */
-export function cacheKey(type: ImportType, input: string): string {
-  return `${type}:${input.trim().toLowerCase().replace(/\/+$/, "")}`.slice(0, 600);
+export function cacheKey(type: ImportType, input: string, since: SinceYear = null): string {
+  return `${type}:${since ?? "all"}:${input.trim().toLowerCase().replace(/\/+$/, "")}`.slice(0, 600);
 }

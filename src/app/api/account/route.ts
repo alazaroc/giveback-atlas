@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authAdmin } from "@/lib/backend/admin";
+import { deleteAvatar, isAvatarStorageConfigured } from "@/lib/backend/avatarStorage";
 import { currentUser, userClient } from "@/lib/backend/server";
 
 /**
@@ -13,6 +14,16 @@ export async function DELETE(request: Request) {
   }
   const user = await currentUser().catch(() => null);
   if (!user) return NextResponse.json({ error: "Sign in again to delete your account." }, { status: 401 });
+
+  // The photo goes first: if it can't be removed the account stays, so nothing is left behind without an owner.
+  if (isAvatarStorageConfigured()) {
+    try {
+      await deleteAvatar(user.id);
+    } catch (error) {
+      console.error("avatar deletion failed", (error as Error).message);
+      return NextResponse.json({ error: "We couldn't delete your photo. Nothing else was removed; please try again." }, { status: 500 });
+    }
+  }
 
   const db = userClient(user.token);
   for (const table of ["yearbooks", "contributions", "import_sources", "profiles"] as const) {

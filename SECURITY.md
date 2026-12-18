@@ -4,7 +4,7 @@
 
 If you discover a security vulnerability, please report it privately — **do not open a public issue**.
 
-Use GitHub's [private vulnerability reporting](https://github.com/alazaroc/giveback-yearbook/security/advisories/new) (Security → Report a vulnerability), or contact the maintainer directly.
+Use GitHub's [private vulnerability reporting](https://github.com/alazaroc/giveback-atlas/security/advisories/new) (Security → Report a vulnerability), or contact the maintainer directly.
 
 Please include:
 

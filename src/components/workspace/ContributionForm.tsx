@@ -3,6 +3,7 @@ import { useId, useMemo, useState } from "react";
 import { CATEGORY_DESCRIPTIONS, CATEGORY_LABELS, ROLE_LABELS, URL_KIND_LABELS } from "@/content/en";
 import { CATEGORY_RULES } from "@/lib/domain/categories";
 import { canonicalKey } from "@/lib/dedupe/canonical";
+import { DuplicateCompare } from "./DuplicateCompare";
 import { findDuplicates, type DuplicateMatch } from "@/lib/dedupe/duplicates";
 import { reviewHints } from "@/lib/domain/hints";
 import { hasErrors, validateContribution, type FieldErrors } from "@/lib/domain/validate";
@@ -137,8 +138,6 @@ export function ContributionForm({
       setSaving(false);
     }
   }
-
-  const byId = new Map(existing.map((c) => [c.id, c]));
 
   return (
     <form
@@ -335,21 +334,20 @@ export function ContributionForm({
       {duplicates.length > 0 ? (
         <div className="border-accent/40 bg-accent-soft/40 space-y-3 rounded-xl border p-4" role="alert">
           <p className="font-semibold">This might already be in your catalog:</p>
-          <ul className="space-y-2 text-sm">
-            {duplicates.map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{byId.get(d.id)?.title}</span>
-                <span className="text-muted">({d.detail})</span>
-                {onMergeInto ? (
-                  <Button variant="secondary" onClick={() => void onMergeInto(d.id, draft)}>
-                    Add these links to it
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <DuplicateCompare
+            incoming={draft}
+            matches={duplicates}
+            existing={existing}
+            renderActions={(target) =>
+              onMergeInto ? (
+                <Button variant="secondary" onClick={() => void onMergeInto(target.id, draft)}>
+                  Add these links to the existing one
+                </Button>
+              ) : null
+            }
+          />
           <Button variant="ghost" onClick={() => void submit(true)}>
-            It&apos;s different, save anyway
+            It&apos;s a different one, save it too
           </Button>
         </div>
       ) : null}

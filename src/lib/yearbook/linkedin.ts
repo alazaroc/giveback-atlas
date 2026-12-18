@@ -8,7 +8,8 @@ export interface PostInput {
   profile: Pick<Profile, "displayName" | "slug">;
   yearbook: Pick<Yearbook, "year" | "acknowledgments" | "countVisibility" | "featuredIds" | "favoriteId">;
   contributions: Contribution[];
-  profileUrl: string;
+  /** The published profile address. Without one the post has no profile link: it is never invented. */
+  profileUrl: string | null;
 }
 
 /** Every number and link in the draft comes from approved data; nothing is generated or inferred. */
@@ -48,7 +49,8 @@ export function buildLinkedInDraft({ yearbook, contributions, profileUrl }: Post
   const thanks = yearbook.acknowledgments.trim();
   if (thanks) lines.push("", `Thank you: ${thanks}`);
 
-  lines.push("", `Everything with its original link: ${profileUrl}`, "", "What did you give back this year? I'd love to read it.");
+  if (profileUrl) lines.push("", `Everything with its original link: ${profileUrl}`);
+  lines.push("", "What did you give back this year? I'd love to read it.");
   return lines.join("\n");
 }
 

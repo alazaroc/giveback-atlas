@@ -25,6 +25,8 @@ export interface SessionUser {
   id: string;
   email?: string;
   name?: string;
+  /** The photo of the sign-in provider (Google), if any. */
+  image?: string | null;
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {

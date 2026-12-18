@@ -39,4 +39,4 @@ The agent read the skill's references before each step and followed its rules (l
 
 - [ ] Terminal with `aws agent-toolkit get-skill-metadata --skill-name aws-amplify`.
 - [ ] Kiro session showing the agent loading `aws-amplify` references.
-- [ ] Amplify console: app `giveback-yearbook`, environments and backend.
+- [ ] Amplify console: app `giveback-atlas`, environments and backend.

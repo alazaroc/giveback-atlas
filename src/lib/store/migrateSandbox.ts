@@ -72,6 +72,20 @@ function hasContent(y: Yearbook): boolean {
   return !!(y.headline || y.narrative || y.acknowledgments || y.favoriteId || y.featuredIds.length);
 }
 
+function hasProfileDetails(profile: SandboxSnapshot["profile"]): boolean {
+  return !!profile && !!(profile.bio || profile.badges.length || Object.keys(profile.countVisibility).length);
+}
+
+/** Everything in the trial worth saving, even before any contribution is approved (profile details, a yearbook draft, candidates). */
+export function trialItemCount(sandbox: SandboxSnapshot): number {
+  return (
+    sandbox.contributions.length +
+    sandbox.candidates.filter((c) => c.reviewState === "pending" || c.reviewState === "later").length +
+    sandbox.yearbooks.filter(hasContent).length +
+    (hasProfileDetails(sandbox.profile) ? 1 : 0)
+  );
+}
+
 /**
  * Moves the sandbox into an account. Idempotent: contributions already in the account (same canonical key)
  * are matched instead of duplicated; yearbook references are remapped to the account's ids; progress is
@@ -137,7 +151,7 @@ export async function migrateSandbox(
   // 3. Candidates still waiting for review, grouped by source. The account ignores ones it already has.
   if (!progress.candidatesDone) {
     try {
-      const pending = sandbox.candidates.filter((c) => c.reviewState === "pending");
+      const pending = sandbox.candidates.filter((c) => c.reviewState === "pending" || c.reviewState === "later");
       const groups = new Map<ImportType, ImportedItem[]>();
       for (const c of pending) {
         const type = IMPORT_TYPES[c.sourcePlatform];

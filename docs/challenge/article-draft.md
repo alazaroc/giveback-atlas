@@ -1,8 +1,8 @@
-# Giveback Yearbook: a year in review that refuses to count
+# Giveback Atlas: a year in review that refuses to count
 
 > Draft for AWS Builder Center. Category: **#personal-expression**. Replace the `[TODO]` items before publishing; every number must be re-measured on submission day.
 
-Links: [live app](https://preview-hq5u--giveback-yearbook.amplify.app) · [code](https://github.com/alazaroc/giveback-yearbook) · [demo video] [TODO]
+Links: [live app](https://preview-hqxa--giveback-atlas.amplify.app) · [code](https://github.com/alazaroc/giveback-atlas) · [demo video] [TODO]
 
 ## The problem
 
@@ -12,7 +12,7 @@ I wanted a place to collect what I gave back, with a link anyone can follow, and
 
 ## What I built
 
-Giveback Yearbook has two experiences that share one catalog:
+Giveback Atlas has two experiences that share one catalog:
 
 - **My Giveback Profile**: a permanent, searchable list of everything I approved, grouped by year and category (open-source projects, collaborations, shared tools, articles, talks and community events). Each item has my role, dates and the original links.
 - **My Year of Giving Back**: I pick a favorite and a few highlights, write a short story and thank the people involved, optionally show plain counts per category, and get an image in three sizes plus an editable LinkedIn post.
@@ -47,4 +47,4 @@ The app is on the free Amplify Basic plan (USD 0 per month), which includes host
 
 ## Try it
 
-Open the [demo profile](https://preview-hq5u--giveback-yearbook.amplify.app/u/demo), then build your own year at [/try](https://preview-hq5u--giveback-yearbook.amplify.app/try). What did you give back this year?
+Open the [demo profile](https://preview-hqxa--giveback-atlas.amplify.app/u/demo), then build your own year at [/try](https://preview-hqxa--giveback-atlas.amplify.app/try). What did you give back this year?

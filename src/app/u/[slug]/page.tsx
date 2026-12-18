@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Avatar } from "@/components/Avatar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CATEGORY_LABELS, COPY } from "@/content/en";
@@ -94,7 +95,10 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
 
       <header className="border-line border-b pb-8">
         <p className="text-accent-strong text-sm font-semibold tracking-wider uppercase">Giveback Profile</p>
-        <h1 className="mt-2 font-serif text-4xl font-semibold sm:text-5xl">{profile.displayName}</h1>
+        <div className="mt-2 flex items-center gap-4">
+          <Avatar name={profile.displayName} slug={profile.slug} version={profile.avatarVersion} size="lg" />
+          <h1 className="font-serif text-4xl font-semibold sm:text-5xl">{profile.displayName}</h1>
+        </div>
         {profile.bio ? <p className="text-ink/85 mt-4 max-w-2xl text-lg">{profile.bio}</p> : null}
         {profile.badges.length > 0 ? (
           <ul className="mt-4 flex flex-wrap gap-2" aria-label="Affiliations">

@@ -1,10 +1,10 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Giveback Yearbook — Makefile
+# Giveback Atlas — Makefile
 # Wrappers over npm scripts and the Amplify Gen 3 CLI (aws amplifygen3).
 # Environments follow the standard of the other repos: ENV=test (Amplify "preview") | ENV=prod (Amplify "production").
 # Overridable: make deploy ENV=prod PROFILE=webs REGION=eu-west-1
 # ─────────────────────────────────────────────────────────────────────────────
-PROJECT := giveback-yearbook
+PROJECT := giveback-atlas
 PROFILE ?= webs
 REGION  ?= eu-west-1
 ENV     ?= test
@@ -13,14 +13,14 @@ AMPLIFY_ENV = $(if $(filter prod production,$(ENV)),production,preview)
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev build test test-integration test-e2e lint lint-fix fix format quality-check validate \
-        deploy deploy-test deploy-prod migration lint-db usage funnel release clean
+        deploy deploy-test deploy-prod e2e migration lint-db usage funnel release clean
 
 # release (empty BUMP → interactive; BUMP=patch|minor|major → non-interactive)
 BUMP ?=
 
 ## help: show this help
 help:
-	@echo "Giveback Yearbook — available commands:"
+	@echo "Giveback Atlas — available commands:"
 	@echo ""
 	@grep -E '^## ' $(MAKEFILE_LIST) | sed -E 's/^## /  /'
 
@@ -90,12 +90,18 @@ deploy: validate build
 	fi
 	$(AMPLIFY) deploy --env $(AMPLIFY_ENV)
 
-## deploy-test: deploy to the test environment (Amplify preview)
+## deploy-test: deploy to the test environment (Amplify preview), then run the E2E suite against it
 deploy-test:
 	$(MAKE) deploy ENV=test
+	$(MAKE) e2e
 
-## deploy-prod: deploy to production (asks for confirmation)
-deploy-prod:
+## e2e: Playwright (desktop + mobile) against the deployed test environment. Override with E2E_URL=https://...
+e2e:
+	@url="$${E2E_URL:-$$($(AMPLIFY) app get --app $(PROJECT) --output json | python3 -c 'import json,sys; print(next(e["url"] for e in json.load(sys.stdin)["Environments"] if e["name"]=="preview"))')}"; \
+	echo "E2E against $$url"; E2E_BASE_URL="$$url" npx playwright test
+
+## deploy-prod: deploy to production (asks for confirmation). Runs the E2E suite against test (preview) first
+deploy-prod: e2e
 	$(MAKE) deploy ENV=prod
 
 ## usage: show backend compute and storage used this month (free-plan limits)

@@ -1,14 +1,14 @@
 <div align="center">
 
-# Giveback Yearbook
+# Giveback Atlas
 
 **Celebrate what you shared. Inspire others to give back.** Gather the projects, articles, talks, tools and events you gave to your community, give each one a link people can follow, and turn your year into a story worth sharing.
 
 There is **no score for generosity**: no rankings, streaks, commit or follower counts.
 
-🌐 [Live app](https://giveback-yearbook.amplify.app) · 👀 [Demo profile](https://giveback-yearbook.amplify.app/u/demo) · 🧪 [Try it without an account](https://giveback-yearbook.amplify.app/try) · 🗺️ [Discover people](https://giveback-yearbook.amplify.app/discover)
+🌐 [Live app](https://giveback-atlas.amplify.app) · 👀 [Demo profile](https://giveback-atlas.amplify.app/u/demo) · 🧪 [Try it without an account](https://giveback-atlas.amplify.app/try) · 🗺️ [Discover people](https://giveback-atlas.amplify.app/discover)
 
-[![CI/CD Pipeline](https://github.com/alazaroc/giveback-yearbook/actions/workflows/pipeline.yml/badge.svg)](https://github.com/alazaroc/giveback-yearbook/actions/workflows/pipeline.yml)
+[![CI/CD Pipeline](https://github.com/alazaroc/giveback-atlas/actions/workflows/pipeline.yml/badge.svg)](https://github.com/alazaroc/giveback-atlas/actions/workflows/pipeline.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Node](https://img.shields.io/badge/node-%E2%89%A524-brightgreen)
 ![AWS Amplify Gen 3](https://img.shields.io/badge/AWS-Amplify%20Gen%203-FF9900?logo=awsamplify&logoColor=white)
@@ -20,7 +20,7 @@ There is **no score for generosity**: no rankings, streaks, commit or follower c
 
 ## Try it
 
-No install and no account. **[Open the demo profile](https://giveback-yearbook.amplify.app/u/demo)** to see what a finished profile and yearbook look like, then **[build your own year in the sandbox](https://giveback-yearbook.amplify.app/try)**: everything stays in your browser until you sign up and choose to publish.
+No install and no account. **[Open the demo profile](https://giveback-atlas.amplify.app/u/demo)** to see what a finished profile and yearbook look like, then **[build your own year in the sandbox](https://giveback-atlas.amplify.app/try)**: everything stays in your browser until you sign up and choose to publish.
 
 If you find the idea useful, ⭐ starring the repo helps others discover it.
 
@@ -53,7 +53,7 @@ Year-in-review tools count things. This one collects **resources someone else ca
 
 One Amplify app: Next.js 16 hosted on Amplify, with Amplify's **managed PostgreSQL 17, sign-in and Data API**, all on the free Basic plan. The whole backend is [`amplify.jsonc`](amplify.jsonc) plus SQL [`migrations/`](migrations).
 
-![Giveback Yearbook architecture on AWS Amplify Gen 3](docs/architecture/architecture.png)
+![Giveback Atlas architecture on AWS Amplify Gen 3](docs/architecture/architecture.png)
 
 - **Authorization in the database**: row level security on every table. Visitors read only approved, visible items of published profiles; users read and write only their own rows.
 - **Safe importers**: only public `https` URLs, DNS checked and pinned, private and metadata addresses refused, every redirect re-checked, time and size capped.
@@ -67,7 +67,7 @@ More: [architecture and decisions](docs/architecture/overview.md).
 Requirements: Node 24+ (CI uses 26), Docker or Finch, AWS CLI v2 with `aws amplifygen3`, and the Amplify skill for your coding agent (`aws agent-toolkit add-skill --skill-name aws-amplify`).
 
 ```bash
-git clone https://github.com/alazaroc/giveback-yearbook.git && cd giveback-yearbook
+git clone https://github.com/alazaroc/giveback-atlas.git && cd giveback-atlas
 make install    # npm ci
 make dev        # local PostgreSQL + auth + Data API in Docker, Next.js on http://localhost:3000
 make validate   # lint, typecheck, format check, unit tests
@@ -76,7 +76,7 @@ make deploy-test   # deploy from your PC to the test environment (Amplify "previ
 
 Branches deploy through [GitHub Actions](.github/workflows/pipeline.yml): `develop` → test (Amplify `preview`), `main` → prod (Amplify `production`). Details: [development](docs/development.md) · [deployment](docs/deployment.md).
 
-## What Giveback Yearbook is not
+## What Giveback Atlas is not
 
 - **Not a scoreboard**: no rankings, streaks, impact scores, star, commit or follower counts.
 - **Not a CV**: certifications, courses, job titles and challenge participation as such are out.
@@ -85,15 +85,15 @@ Branches deploy through [GitHub Actions](.github/workflows/pipeline.yml): `devel
 
 ## Documentation
 
-| Document                                                         | What it covers                                       |
-| ---------------------------------------------------------------- | ---------------------------------------------------- |
-| [docs/architecture/overview.md](docs/architecture/overview.md)   | Architecture, data model, security and decisions     |
-| [docs/development.md](docs/development.md)                       | Local development, tests and project layout          |
-| [docs/deployment.md](docs/deployment.md)                         | Environments, CI/CD, variables, costs and operations |
-| [docs/product_brief.md](docs/product_brief.md)                   | Product brief and MVP scope                          |
-| [docs/home_content.md](docs/home_content.md)                     | Editorial direction and home copy                    |
-| [docs/challenge/](docs/challenge/)                               | AWS Amplify Your Ideas submission material           |
-| [.kiro/specs/giveback-yearbook/](.kiro/specs/giveback-yearbook/) | Requirements, design and tasks (Kiro spec)           |
+| Document                                                       | What it covers                                       |
+| -------------------------------------------------------------- | ---------------------------------------------------- |
+| [docs/architecture/overview.md](docs/architecture/overview.md) | Architecture, data model, security and decisions     |
+| [docs/development.md](docs/development.md)                     | Local development, tests and project layout          |
+| [docs/deployment.md](docs/deployment.md)                       | Environments, CI/CD, variables, costs and operations |
+| [docs/product_brief.md](docs/product_brief.md)                 | Product brief and MVP scope                          |
+| [docs/home_content.md](docs/home_content.md)                   | Editorial direction and home copy                    |
+| [docs/challenge/](docs/challenge/)                             | AWS Amplify Your Ideas submission material           |
+| [.kiro/specs/giveback-atlas/](.kiro/specs/giveback-atlas/)     | Requirements, design and tasks (Kiro spec)           |
 
 ## License
 

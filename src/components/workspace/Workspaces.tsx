@@ -21,6 +21,7 @@ const TRIAL_PROFILE: Profile = {
   countVisibility: {},
   country: null,
   discoverable: false,
+  avatarVersion: 0,
   allowIndexing: false,
 };
 

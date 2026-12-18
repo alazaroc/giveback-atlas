@@ -17,7 +17,7 @@ What would you like to happen?
 
 The product celebrates what people shared with their communities, with links others can follow.
 How does this fit? (Note: scores, rankings, streaks or activity counts are out of scope — see the
-[README](../../README.md#what-giveback-yearbook-is-not).)
+[README](../../README.md#what-giveback-atlas-is-not).)
 
 ## Alternatives considered
 

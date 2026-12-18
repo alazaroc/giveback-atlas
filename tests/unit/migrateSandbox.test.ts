@@ -45,6 +45,7 @@ const profile: Profile = {
   country: null,
   discoverable: false,
   allowIndexing: false,
+  avatarVersion: 0,
 };
 
 const candidate: Candidate = {

@@ -6,8 +6,8 @@
       "Effect": "Allow",
       "Action": ["amplifygen3:Get*", "amplifygen3:List*", "amplifygen3:CreateDeployment"],
       "Resource": [
-        "arn:aws:amplifygen3:eu-west-1:000345487168:app/giveback-yearbook",
-        "arn:aws:amplifygen3:eu-west-1:000345487168:app/giveback-yearbook/*"
+        "arn:aws:amplifygen3:eu-west-1:000345487168:app/giveback-atlas",
+        "arn:aws:amplifygen3:eu-west-1:000345487168:app/giveback-atlas/*"
       ]
     },
     {
@@ -20,7 +20,7 @@
       "Sid": "PassOnlyThisAppsEnvironmentRoles",
       "Effect": "Allow",
       "Action": "iam:PassRole",
-      "Resource": "arn:aws:iam::000345487168:role/Amplify-giveback-yearbook-*"
+      "Resource": "arn:aws:iam::000345487168:role/Amplify-giveback-atlas-*"
     }
   ]
 }

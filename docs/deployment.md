@@ -4,10 +4,10 @@ The app runs on AWS Amplify Gen 3, account profile `webs`, region `eu-west-1` (A
 
 Environments use the same names as the other repos (`test` / `prod`); in Amplify they are `preview` and `production`. Each has its own database, users and URL, and both are included in the free Basic plan (up to 2 environments per app).
 
-| Repo name | Amplify environment | URL                                                                                                | Deployed by                              |
-| --------- | ------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `test`    | `preview`           | [preview-hq5u--giveback-yearbook.amplify.app](https://preview-hq5u--giveback-yearbook.amplify.app) | push to `develop`, or `make deploy-test` |
-| `prod`    | `production`        | [giveback-yearbook.amplify.app](https://giveback-yearbook.amplify.app)                             | push to `main`, or `make deploy-prod`    |
+| Repo name | Amplify environment | URL                                                                                          | Deployed by                              |
+| --------- | ------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `test`    | `preview`           | [preview-hqxa--giveback-atlas.amplify.app](https://preview-hqxa--giveback-atlas.amplify.app) | push to `develop`, or `make deploy-test` |
+| `prod`    | `production`        | [giveback-atlas.amplify.app](https://giveback-atlas.amplify.app)                             | push to `main`, or `make deploy-prod`    |
 
 ## Deploy from your PC
 
@@ -19,9 +19,9 @@ make deploy-prod   # same for production; asks for confirmation first
 A deploy uploads the working tree (minus `.gitignore` paths), applies pending migrations, then Amplify builds and publishes it. Check the result:
 
 ```bash
-curl -s https://giveback-yearbook.amplify.app/api/health      # {"ok":true,"backend":"ok"}
+curl -s https://giveback-atlas.amplify.app/api/health      # {"ok":true,"backend":"ok"}
 make lint-db ENV=prod
-E2E_BASE_URL=https://preview-hq5u--giveback-yearbook.amplify.app make test-e2e
+E2E_BASE_URL=https://preview-hqxa--giveback-atlas.amplify.app make test-e2e
 ```
 
 Run the full e2e suite only against `test`: it signs up and deletes a throwaway user. Against `prod`, run only `tests/e2e/public.spec.ts`.
@@ -43,28 +43,35 @@ GitHub repository variables: `AWS_ROLE_FOR_GITHUB_DEPLOYMENTS` (role ARN) and `H
 
 ## Google sign-in
 
-`test` offers "Continue with Google"; `prod` gets it once its callback URL is in the Google client (then add the `socialProviders` block to `env.production` in `amplify.jsonc` and deploy). The local stack offers email only, so it needs no secret. It reuses the Google OAuth client of the shared PlayingAWS user pool:
+Both environments offer "Continue with Google". The local stack offers email only, so it needs no secret. Giveback Atlas has its own Google OAuth client, stored in SSM Parameter Store (`eu-south-2`, profile `webs`) and copied into each environment as BACKEND variables:
 
-- The client ID is public and lives in `amplify.jsonc` (`env.<env>.backend.auth.socialProviders.google`).
-- The client secret is a BACKEND secret per environment, copied from SSM without printing it:
+| SSM parameter                               | Type         | Amplify variable       |
+| ------------------------------------------- | ------------ | ---------------------- |
+| `/giveback-atlas/prod/google-client-id`     | String       | `GOOGLE_CLIENT_ID`     |
+| `/giveback-atlas/prod/google-client-secret` | SecureString | `GOOGLE_CLIENT_SECRET` |
 
-  ```bash
-  aws ssm get-parameter --name /playingaws-auth/prod/google-client-secret --with-decryption \
-    --query Parameter.Value --output text --profile webs --region eu-south-2 \
-    | aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env <env> --profile webs --region eu-west-1
-  ```
+```bash
+for env in preview production; do
+  aws ssm get-parameter --name /giveback-atlas/prod/google-client-id --query Parameter.Value --output text --profile webs --region eu-south-2 \
+    | aws amplifygen3 var set GOOGLE_CLIENT_ID --secret --scope BACKEND --env $env --profile webs --region eu-west-1
+  aws ssm get-parameter --name /giveback-atlas/prod/google-client-secret --with-decryption --query Parameter.Value --output text --profile webs --region eu-south-2 \
+    | aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env $env --profile webs --region eu-west-1
+done
+```
+
+Amplify only resolves `${env:…}` in the auth config from SENSITIVE variables, so the client ID is set with `--secret` too, even though it isn't secret. Redeploy each environment afterwards.
 
 - The Google client must list each backend's callback as an authorized redirect URI:
-  - `https://giveback-yearbook.backend.amplify.app/auth/callback/google` (prod)
-  - `https://source-upload-f7beff--giveback-yearbook.backend.amplify.app/auth/callback/google` (test)
+  - `https://giveback-atlas.backend.amplify.app/auth/callback/google` (prod)
+  - `https://source-upload-6cb92f--giveback-atlas.backend.amplify.app/auth/callback/google` (test)
 
 ## Variables
 
-| Name                   | Scope                     | Purpose                                                                                                                                                                             |
-| ---------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SITE_URL`             | all                       | Absolute origin for metadata and images: `aws amplifygen3 var set SITE_URL https://… --env <env>`                                                                                   |
-| `GOOGLE_CLIENT_SECRET` | backend, secret           | Google sign-in (see above)                                                                                                                                                          |
-| `GITHUB_TOKEN`         | runtime, secret, optional | Fine-grained token with **no repository access** (public data only) to raise GitHub's rate limit: `printf %s "$TOKEN" \| aws amplifygen3 var set GITHUB_TOKEN --secret --env <env>` |
+| Name                                       | Scope                           | Purpose                                                                                                                                                                             |
+| ------------------------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SITE_URL`                                 | all                             | Absolute origin for metadata and images: `aws amplifygen3 var set SITE_URL https://… --env <env>`                                                                                   |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | backend, secret (the ID is not) | Google sign-in (see above)                                                                                                                                                          |
+| `GITHUB_TOKEN`                             | runtime, secret, optional       | Fine-grained token with **no repository access** (public data only) to raise GitHub's rate limit: `printf %s "$TOKEN" \| aws amplifygen3 var set GITHUB_TOKEN --secret --env <env>` |
 
 `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY` are injected by Amplify on every deployment.
 
@@ -90,8 +97,8 @@ On Basic, a backend unused for 7 days is paused and requests don't wake it. The 
 If it is paused anyway:
 
 ```bash
-aws amplifygen3 backend resume --app giveback-yearbook --profile webs --region eu-west-1
-aws amplifygen3 app get --app giveback-yearbook --profile webs --region eu-west-1   # wait for READY
+aws amplifygen3 backend resume --app giveback-atlas --profile webs --region eu-west-1
+aws amplifygen3 app get --app giveback-atlas --profile webs --region eu-west-1   # wait for READY
 ```
 
 The demo profile (`/u/demo`) and the sandbox (`/try`) don't depend on the database, so they keep working while the backend is paused.
@@ -99,3 +106,11 @@ The demo profile (`/u/demo`) and the sandbox (`/try`) don't depend on the databa
 ## Tags
 
 Amplify Gen 3 apps don't accept tags through the tagging API yet (`Unrecognized service or resource type for tagging`). The two environment IAM roles are tagged with `environment`, `project`, `iac`, `repository`, `type` and `version`.
+
+## Release gate (manual deploys)
+
+`make deploy-test` validates, deploys to preview and runs the Playwright suite (desktop and Pixel 7) against it. `make deploy-prod` runs that suite against preview again before it asks to deploy production. Use `make e2e E2E_URL=https://…` to point it elsewhere. The suite creates and deletes its own test accounts.
+
+## Profile photos
+
+One private S3 bucket (`giveback-atlas-avatars-<account>`) holds every user's photo as `avatars/<user id>.webp`. `scripts/setup-avatar-bucket.sh` creates it (public access blocked, encryption on) and connects it to both environments through the Amplify S3 integration, which supplies `BUCKET_NAME` and `BUCKET_REGION` after the next deploy. The browser crops and shrinks the photo to a 256 px WebP; `PUT /api/avatar` checks and stores it, and `GET /api/avatar/<slug>` serves it only for published profiles. Account deletion removes the photo first.

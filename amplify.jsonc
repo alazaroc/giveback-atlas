@@ -1,16 +1,22 @@
 // Root backend.auth is what the local stack reads (email + password only, no secrets needed).
 // Deployed environments add Google sign-in (production once its callback URL is in the Google client); the client secret is a BACKEND secret set with
-// `aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env <env>`. The client ID is public.
+// `aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env <env>`, and the client ID the same way (Amplify only reads SENSITIVE variables here) (both come from SSM, see docs/deployment.md).
 {
-  "name": "giveback-yearbook",
+  "name": "giveback-atlas",
   "env": {
     "production": {
       "backend": {
         "auth": {
-          "appName": "Giveback Yearbook",
+          "appName": "Giveback Atlas",
           "emailAndPassword": {
             "enabled": true,
             "minPasswordLength": 10
+          },
+          "socialProviders": {
+            "google": {
+              "clientId": "${env:GOOGLE_CLIENT_ID}",
+              "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+            }
           }
         }
       }
@@ -18,14 +24,14 @@
     "preview": {
       "backend": {
         "auth": {
-          "appName": "Giveback Yearbook",
+          "appName": "Giveback Atlas",
           "emailAndPassword": {
             "enabled": true,
             "minPasswordLength": 10
           },
           "socialProviders": {
             "google": {
-              "clientId": "784230865552-qro6i35jm34uccoq24vole75gtlnud87.apps.googleusercontent.com",
+              "clientId": "${env:GOOGLE_CLIENT_ID}",
               "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
             }
           }
@@ -40,7 +46,7 @@
   },
   "backend": {
     "auth": {
-      "appName": "Giveback Yearbook",
+      "appName": "Giveback Atlas",
       "emailAndPassword": {
         "enabled": true,
         "minPasswordLength": 10

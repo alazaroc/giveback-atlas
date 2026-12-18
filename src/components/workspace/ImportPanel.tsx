@@ -7,11 +7,14 @@ import { reviewHints } from "@/lib/domain/hints";
 import { CATEGORY_RULES } from "@/lib/domain/categories";
 import { validateContribution } from "@/lib/domain/validate";
 import { CATEGORIES, type Candidate, type Category, type Contribution } from "@/lib/domain/types";
+import { splitEntries } from "@/lib/import/entries";
 import type { ImportResult, ImportType } from "@/lib/import/types";
 import { AccountStore } from "@/lib/store/accountStore";
 import { CategoryChip, SourceLinks } from "../ContributionCard";
 import { Button, EmptyState, Field, Notice, inputClass } from "../ui";
 import { ContributionForm } from "./ContributionForm";
+import { DuplicateCompare } from "./DuplicateCompare";
+import Link from "next/link";
 import { useWorkspace } from "./WorkspaceContext";
 
 const SOURCES: { type: ImportType; label: string; placeholder: string; hint: string }[] = [
@@ -23,15 +26,15 @@ const SOURCES: { type: ImportType; label: string; placeholder: string; hint: str
   },
   {
     type: "devto",
-    label: "DEV",
+    label: "DEV Community (dev.to)",
     placeholder: "your-username",
-    hint: "Your published DEV articles. Crossposts keep the original article as the main link.",
+    hint: "Your published articles on dev.to. Crossposts keep the original article as the main link.",
   },
   {
     type: "rss",
-    label: "Blog (RSS/Atom)",
+    label: "Blog or feed (RSS/Atom)",
     placeholder: "https://yourblog.com",
-    hint: "Your blog address or its feed. We look for the feed and read titles, dates and summaries.",
+    hint: "Any blog or feed: your own site, Medium, Hashnode, Substack, a YouTube channel feed. We look for the feed and read titles, dates and summaries.",
   },
 ];
 
@@ -58,7 +61,30 @@ function toContribution(candidate: Candidate, category: Category): Contribution 
 type Source = Awaited<ReturnType<AccountStore["listImportSources"]>>[number];
 
 const IMPORT_TYPES: ImportType[] = ["github", "devto", "rss"];
-const MAX_INPUT = 300;
+const MAX_INPUT = 600;
+const PAGE_SIZE = 20;
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+/** Where a candidate came from: the profile for GitHub and DEV, the site for a blog (several feeds stay distinguishable). */
+function originLabel(c: Candidate): string {
+  const link = c.urls.find((u) => u.isCanonical) ?? c.urls[0];
+  if (c.sourcePlatform === "rss") return `from ${link ? hostOf(link.url) : "a feed"}`;
+  return c.sourcePlatform === "devto" ? "from dev.to" : "from GitHub";
+}
+
+function dateLabel(c: Candidate): string | null {
+  const created = c.firstPublishedAt?.slice(0, 4);
+  const updated = c.lastUpdatedAt?.slice(0, 4);
+  if (created && updated && created !== updated) return `created ${created} · active ${updated}`;
+  return c.firstPublishedAt;
+}
 
 /** `?type=github&input=noa` from the start page runs that import straight away. */
 function importFromQuery(search: string): { type: ImportType; input: string } | null {
@@ -69,7 +95,7 @@ function importFromQuery(search: string): { type: ImportType; input: string } | 
 }
 
 export function ImportPanel() {
-  const { store, contributions, reload } = useWorkspace();
+  const { store, contributions, reload, basePath } = useWorkspace();
   // The workspace renders only in the browser, so `window` is available here.
   const [prefill] = useState(() => (typeof window === "undefined" ? null : importFromQuery(window.location.search)));
   const [type, setType] = useState<ImportType>(prefill?.type ?? "github");
@@ -82,6 +108,18 @@ export function ImportPanel() {
   const [editing, setEditing] = useState<Candidate | null>(null);
   const [showRejected, setShowRejected] = useState(false);
   const [sources, setSources] = useState<Source[]>([]);
+  const thisYear = new Date().getFullYear();
+  const [since, setSince] = useState<number | null>(thisYear);
+  const [shown, setShown] = useState(PAGE_SIZE);
+  const [showLater, setShowLater] = useState(false);
+  const [toast, setToast] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Feedback for review actions appears where the reader is looking, not at the top of the page. */
+  const showToast = (value: { tone: "success" | "error"; text: string }) => {
+    setToast(value);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 5000);
+  };
 
   const loadCandidates = useCallback(async () => {
     setCandidates(await store.listCandidates());
@@ -111,18 +149,13 @@ export function ImportPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefill]);
 
-  async function runImport(t = type, value = input) {
-    if (!value.trim()) {
-      setResult({ tone: "error", text: "Enter a username or address first." });
-      return;
-    }
-    setBusy(true);
-    setResult(null);
+  /** Reads one username or address. Returns a short outcome line for the summary. */
+  async function importOne(t: ImportType, value: string): Promise<{ ok: boolean; text: string }> {
     try {
       const response = await fetch("/api/import", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ type: t, input: value.trim() }),
+        body: JSON.stringify({ type: t, input: value, sinceYear: since }),
       });
       const body = (await response.json()) as ImportResult & { error?: { code: string; message: string; retryAfterSeconds?: number } };
       if (!response.ok || body.error) {
@@ -130,32 +163,50 @@ export function ImportPanel() {
         if (store instanceof AccountStore)
           await store.recordImportError(
             t,
-            value.trim(),
+            value,
             body.error?.code === "rate_limited" ? "rate_limited" : "error",
             body.error?.message ?? "",
           );
-        setResult({ tone: "error", text: `${body.error?.message ?? COPY.genericError}${wait}`, retry: true });
-        return;
+        return { ok: false, text: `${value}: ${body.error?.message ?? COPY.genericError}${wait}` };
       }
-      const added = await store.addCandidates(t, value.trim(), body.items);
+      const added = await store.addCandidates(t, value, body.items);
       if (body.items.length) track("import_completed", t);
       const notes = body.notes.length ? ` ${body.notes.join(" ")}` : "";
-      setResult({
-        tone: body.items.length ? "success" : "info",
+      return {
+        ok: true,
         text: body.items.length
-          ? `Found ${body.items.length} public items; ${added} are new candidates to review.${body.partial ? " We stopped at the limit; you can add the rest by hand." : ""}${notes}`
-          : `We didn't find public contributions there.${notes}`,
-      });
-      await loadCandidates();
+          ? `${value}: found ${body.items.length}, ${added} new to review.${body.partial ? " We stopped at the limit; narrow the period or add the rest by hand." : ""}${notes}`
+          : `${value}: nothing public found${since ? ` since ${since}` : ""}.${notes}`,
+      };
     } catch (e) {
       console.error("import request failed", e);
-      setResult({ tone: "error", text: "We couldn't reach the importer. Check your connection and try again.", retry: true });
-    } finally {
-      setBusy(false);
+      return { ok: false, text: `${value}: we couldn't reach the importer. Check your connection.` };
     }
   }
 
+  async function runImport(t = type, value = input) {
+    const entries = splitEntries(value);
+    if (entries.length === 0) {
+      setResult({ tone: "error", text: "Enter a username or address first." });
+      return;
+    }
+    setBusy(true);
+    setResult(null);
+    const outcomes: { ok: boolean; text: string }[] = [];
+    for (const entry of entries) outcomes.push(await importOne(t, entry));
+    await loadCandidates().catch((e: Error) => console.error("reload candidates", e));
+    setShown(PAGE_SIZE);
+    const failed = outcomes.some((o) => !o.ok);
+    setResult({
+      tone: failed ? "error" : outcomes.some((o) => /found [1-9]/.test(o.text)) ? "success" : "info",
+      text: outcomes.map((o) => o.text).join(" "),
+      retry: failed,
+    });
+    setBusy(false);
+  }
+
   const pending = candidates.filter((c) => c.reviewState === "pending");
+  const later = candidates.filter((c) => c.reviewState === "later");
   const rejected = candidates.filter((c) => c.reviewState === "rejected");
   const duplicatesOf = useMemo(() => {
     const map = new Map<string, ReturnType<typeof findDuplicates>>();
@@ -179,9 +230,9 @@ export function ImportPanel() {
     try {
       await action();
       await Promise.all([reload(), loadCandidates()]);
-      setResult({ tone: "success", text });
+      showToast({ tone: "success", text });
     } catch (e) {
-      setResult({ tone: "error", text: (e as Error).message || COPY.genericError });
+      showToast({ tone: "error", text: (e as Error).message || COPY.genericError });
     }
   }
 
@@ -220,21 +271,43 @@ export function ImportPanel() {
               </button>
             ))}
           </div>
-          <Field label={type === "rss" ? "Blog or feed address" : `${source.label} username`} htmlFor="import-input" hint={source.hint}>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                id="import-input"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={source.placeholder}
-                className={inputClass}
-                autoComplete="off"
-              />
-              <Button type="submit" variant="primary" disabled={busy} className="sm:w-48">
-                {busy ? "Looking…" : "Find contributions"}
-              </Button>
-            </div>
+          <Field
+            label={type === "rss" ? "Blog or feed addresses" : `${source.label} usernames`}
+            htmlFor="import-input"
+            hint={`${source.hint} You can add several, separated by spaces or new lines.`}
+          >
+            <textarea
+              id="import-input"
+              value={input}
+              rows={2}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={source.placeholder}
+              className={inputClass}
+              autoComplete="off"
+              spellCheck={false}
+            />
           </Field>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <Field
+              label="How far back"
+              htmlFor="import-since"
+              hint="Starting with this year keeps the review short. You can widen it later."
+            >
+              <select
+                id="import-since"
+                value={since ?? "all"}
+                onChange={(e) => setSince(e.target.value === "all" ? null : Number(e.target.value))}
+                className={inputClass}
+              >
+                <option value={thisYear}>This year ({thisYear})</option>
+                <option value={thisYear - 2}>Last 3 years (since {thisYear - 2})</option>
+                <option value="all">Everything</option>
+              </select>
+            </Field>
+            <Button type="submit" variant="primary" disabled={busy} className="sm:w-48">
+              {busy ? "Looking…" : "Find contributions"}
+            </Button>
+          </div>
         </form>
         {result ? (
           <div className="mt-4 space-y-2">
@@ -253,7 +326,7 @@ export function ImportPanel() {
             <ul className="divide-line border-line mt-2 divide-y rounded-xl border">
               {sources.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
-                  <span className="font-semibold">{SOURCES.find((x) => x.type === s.type)?.label}</span>
+                  <span className="font-semibold">{SOURCES.find((x) => x.type === s.type)?.label.split(" (")[0]}</span>
                   <span className="text-muted truncate">{s.username_or_url}</span>
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs ${s.status === "ok" ? "bg-sage-soft text-sage" : s.status === "error" || s.status === "rate_limited" ? "bg-danger-soft text-danger" : "bg-paper-2"}`}
@@ -281,7 +354,7 @@ export function ImportPanel() {
             await store.setCandidateState(editing.id, "accepted");
             setEditing(null);
             await Promise.all([reload(), loadCandidates()]);
-            setResult({ tone: "success", text: "Added to your catalog." });
+            showToast({ tone: "success", text: "Added to your catalog." });
           }}
         />
       ) : null}
@@ -311,11 +384,23 @@ export function ImportPanel() {
 
         {pending.length === 0 ? (
           <div className="mt-4">
-            <EmptyState title="Nothing to review">Import from a source above, or add contributions by hand.</EmptyState>
+            {contributions.length > 0 ? (
+              <EmptyState title="All reviewed">
+                <span className="block">Everything you found is decided. Next, choose your highlights and write your story.</span>
+                <Link
+                  href={`${basePath}/yearbook`}
+                  className="bg-accent hover:bg-accent-strong mt-3 inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold text-white"
+                >
+                  Next: create your yearbook
+                </Link>
+              </EmptyState>
+            ) : (
+              <EmptyState title="Nothing to review yet">Find your contributions above, or add them by hand.</EmptyState>
+            )}
           </div>
         ) : (
           <ul className="mt-4 space-y-4">
-            {pending.map((c) => {
+            {pending.slice(0, shown).map((c) => {
               const dupes = duplicatesOf.get(c.id) ?? [];
               const category = categoryOf(c);
               const hints = reviewHints({ ...c, category });
@@ -323,10 +408,8 @@ export function ImportPanel() {
                 <li key={c.id} className="border-line bg-card rounded-2xl border p-4">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <CategoryChip category={category} />
-                    {c.firstPublishedAt ? <span className="text-muted">{c.firstPublishedAt}</span> : null}
-                    <span className="text-muted text-xs">
-                      from {c.sourcePlatform === "devto" ? "DEV" : c.sourcePlatform === "rss" ? "your feed" : "GitHub"}
-                    </span>
+                    {dateLabel(c) ? <span className="text-muted">{dateLabel(c)}</span> : null}
+                    <span className="text-muted text-xs">{originLabel(c)}</span>
                     <span className="text-muted text-xs">{c.verified ? "· verified" : "· not verified"}</span>
                   </div>
                   <h3 className="mt-2 font-serif text-lg font-semibold">{c.title}</h3>
@@ -356,30 +439,25 @@ export function ImportPanel() {
                     </div>
                   ))}
                   {dupes.length ? (
-                    <div className="bg-accent-soft/50 mt-3 rounded-xl p-3 text-sm">
-                      <p className="font-semibold">Possible duplicate</p>
-                      {dupes.map((d) => {
-                        const target = contributions.find((x) => x.id === d.id);
-                        return (
-                          <div key={d.id} className="mt-1 flex flex-wrap items-center gap-2">
-                            <span>
-                              {target?.title} <span className="text-muted">({d.detail})</span>
-                            </span>
-                            {target ? (
-                              <Button
-                                onClick={() =>
-                                  void act(async () => {
-                                    await store.saveContribution({ ...target, urls: mergeUrls(target.urls, c.urls) });
-                                    await store.setCandidateState(c.id, "merged");
-                                  }, "Links merged into the existing contribution.")
-                                }
-                              >
-                                Merge links into it
-                              </Button>
-                            ) : null}
-                          </div>
-                        );
-                      })}
+                    <div className="bg-accent-soft/50 mt-3 space-y-2 rounded-xl p-3 text-sm">
+                      <p className="font-semibold">Possible duplicate. Compare them, then decide:</p>
+                      <DuplicateCompare
+                        incoming={{ ...c, category }}
+                        matches={dupes}
+                        existing={contributions}
+                        renderActions={(target) => (
+                          <Button
+                            onClick={() =>
+                              void act(async () => {
+                                await store.saveContribution({ ...target, urls: mergeUrls(target.urls, c.urls) });
+                                await store.setCandidateState(c.id, "merged");
+                              }, "Links merged into the existing contribution.")
+                            }
+                          >
+                            Same thing: merge the links
+                          </Button>
+                        )}
+                      />
                     </div>
                   ) : null}
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -389,7 +467,17 @@ export function ImportPanel() {
                     <Button onClick={() => setEditing(c)}>Edit, then accept</Button>
                     <Button
                       variant="ghost"
-                      onClick={() => void act(() => store.setCandidateState(c.id, "rejected"), "Skipped. It won't be suggested again.")}
+                      onClick={() =>
+                        void act(() => store.setCandidateState(c.id, "later"), "Saved for later. Find it under “Decide later”.")
+                      }
+                    >
+                      Decide later
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      onClick={() =>
+                        void act(() => store.setCandidateState(c.id, "rejected"), "Skipped. You can bring it back from “Skipped”.")
+                      }
                     >
                       Not a contribution
                     </Button>
@@ -399,11 +487,41 @@ export function ImportPanel() {
             })}
           </ul>
         )}
+        {pending.length > shown ? (
+          <div className="mt-4">
+            <Button onClick={() => setShown((n) => n + PAGE_SIZE)}>
+              Show {Math.min(PAGE_SIZE, pending.length - shown)} more ({pending.length - shown} left)
+            </Button>
+          </div>
+        ) : null}
+
+        {later.length > 0 ? (
+          <div className="mt-6">
+            <Button variant="ghost" onClick={() => setShowLater((v) => !v)} aria-expanded={showLater}>
+              {showLater ? "Hide" : "Show"} {later.length} to decide later
+            </Button>
+            {showLater ? (
+              <ul className="mt-2 space-y-2">
+                {later.map((c) => (
+                  <li key={c.id} className="border-line bg-card flex flex-wrap items-center gap-3 rounded-xl border px-3 py-2 text-sm">
+                    <span className="min-w-0 flex-1 break-words">{c.title}</span>
+                    <Button
+                      variant="ghost"
+                      onClick={() => void act(() => store.setCandidateState(c.id, "pending"), "Back in the review list.")}
+                    >
+                      Review now
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
 
         {rejected.length > 0 ? (
           <div className="mt-6">
             <Button variant="ghost" onClick={() => setShowRejected((v) => !v)} aria-expanded={showRejected}>
-              {showRejected ? "Hide" : "Show"} {rejected.length} skipped
+              {showRejected ? "Hide" : "Show"} {rejected.length} skipped (you can bring them back)
             </Button>
             {showRejected ? (
               <ul className="mt-2 space-y-2">
@@ -414,7 +532,7 @@ export function ImportPanel() {
                       variant="ghost"
                       onClick={() => void act(() => store.setCandidateState(c.id, "pending"), "Back in the review list.")}
                     >
-                      Review again
+                      Bring it back
                     </Button>
                   </li>
                 ))}
@@ -423,6 +541,14 @@ export function ImportPanel() {
           </div>
         ) : null}
       </section>
+      {toast ? (
+        <div
+          role="status"
+          className={`fixed inset-x-4 bottom-4 z-40 mx-auto max-w-md rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${toast.tone === "success" ? "border-sage/30 bg-sage-soft text-sage" : "border-danger/30 bg-danger-soft text-danger"}`}
+        >
+          {toast.text}
+        </div>
+      ) : null}
     </div>
   );
 }

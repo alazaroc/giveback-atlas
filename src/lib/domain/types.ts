@@ -57,6 +57,8 @@ export interface Profile {
   discoverable: boolean;
   /** Opt-in to let search engines index the profile. */
   allowIndexing: boolean;
+  /** 0 = no photo; each change increments it, so the photo URL changes with it. */
+  avatarVersion: number;
 }
 
 export interface Yearbook {
@@ -85,7 +87,7 @@ export interface Candidate {
   firstPublishedAt: string | null;
   lastUpdatedAt: string | null;
   verified: boolean;
-  reviewState: "pending" | "accepted" | "rejected" | "merged";
+  reviewState: "pending" | "later" | "accepted" | "rejected" | "merged";
 }
 
 export const MAX_FEATURED = 12;

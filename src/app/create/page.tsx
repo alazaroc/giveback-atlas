@@ -32,7 +32,7 @@ const STARTS: Start[] = [
   {
     icon: "book",
     title: "Start with your blog",
-    body: "Articles from any blog with an RSS or Atom feed. DEV works too from the import page. Crossposts become one contribution with all its links.",
+    body: "Articles from any blog with an RSS or Atom feed: your own site, Medium, Hashnode, Substack. Crossposts become one contribution with all its links.",
     importType: "rss",
     label: "Blog or feed address",
     placeholder: "https://your-blog.dev",
@@ -89,7 +89,12 @@ export default function CreatePage() {
           </li>
         ))}
       </ul>
-      <p className="text-muted mt-10 text-center text-sm">
+      <p className="text-muted mx-auto mt-8 max-w-2xl text-center text-sm">
+        Start with one and add the rest from the Import tab: GitHub, dev.to and as many blogs as you like all end up in the same catalog. We
+        only read public pages, which is why there is no LinkedIn import: LinkedIn doesn&apos;t offer one. Add LinkedIn posts, talks and
+        events by hand with their link.
+      </p>
+      <p className="text-muted mt-6 text-center text-sm">
         Ready to keep it?{" "}
         <Link href="/sign-up" className="text-accent-strong font-semibold underline">
           Create an account

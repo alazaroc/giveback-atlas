@@ -9,7 +9,7 @@ export const FETCH_LIMITS = {
   maxRedirects: 3,
 } as const;
 
-const USER_AGENT = "GivebackYearbook/1.0 (+https://github.com/alazaroc/giveback-yearbook)";
+const USER_AGENT = "GivebackYearbook/1.0 (+https://github.com/alazaroc/giveback-atlas)";
 
 export type FetchErrorCode =
   | "invalid_url"

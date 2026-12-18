@@ -1,4 +1,4 @@
-# Giveback Yearbook — Home page content & editorial direction
+# Giveback Atlas — Home page content & editorial direction
 
 **Version:** 1.0 — 2026-12-13
 **Status:** Approved direction / draft copy. Adapt wording for layout and accessibility, but preserve meaning and exclusions.
@@ -7,7 +7,7 @@
 
 ## Brand
 
-- Product: **Giveback Yearbook**
+- Product: **Giveback Atlas**
 - Core proposition: **Celebrate what you shared. Inspire others to give back.**
 - Annual experience: **My Year of Giving Back**
 - Evergreen experience: **My Giveback Profile**

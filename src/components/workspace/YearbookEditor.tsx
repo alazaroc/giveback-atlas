@@ -53,7 +53,8 @@ export function YearbookEditor() {
     () => sortByDateDesc(contributions.filter((c) => isPublicContribution(c) && yearOf(c) === year)),
     [contributions, year],
   );
-  const profileUrl = profile && store.kind === "account" ? `${origin}/u/${profile.slug}` : `${origin}/u/your-name`;
+  // Only a published profile has a real address; before that the card and the post carry no link or QR.
+  const profileUrl = profile && store.kind === "account" && profile.isPublished ? `${origin}/u/${profile.slug}` : null;
   const linkable = useMemo(
     () => contributions.map((c) => ({ ...c, urls: c.urls.map((u) => ({ ...u, url: absoluteUrl(origin, u.url) })) })),
     [contributions, origin],
@@ -110,7 +111,7 @@ export function YearbookEditor() {
           displayName: profile?.displayName ?? "",
           year,
           headline: yearbook.headline,
-          profileUrl: profileUrl.replace(/^https?:\/\//, ""),
+          profileUrl: profileUrl ? profileUrl.replace(/^https?:\/\//, "") : "",
           favoriteId: yearbook.favoriteId,
           featuredIds: yearbook.featuredIds,
           countVisibility: yearbook.countVisibility,
@@ -136,7 +137,7 @@ export function YearbookEditor() {
   if (!profile && store.kind === "account") return <Notice tone="info">Create your profile first.</Notice>;
 
   const draftText = yearbook.linkedinDraft;
-  const allowedText = [profileUrl, ...linkable.flatMap((c) => c.urls.map((u) => u.url))].join(" ");
+  const allowedText = [profileUrl ?? "", ...linkable.flatMap((c) => c.urls.map((u) => u.url))].join(" ");
   const strangeLinks = draftText ? unverifiedClaims(draftText, allowedText) : [];
 
   return (
@@ -335,6 +336,12 @@ export function YearbookEditor() {
             {rendering ? "Creating…" : "Create image"}
           </Button>
         </div>
+        {profileUrl ? null : (
+          <Notice tone="info">
+            Your profile isn&apos;t published yet, so the image has no link or QR code and the post has no profile link. Publish it, then
+            create the final image.
+          </Notice>
+        )}
         {imageUrl ? (
           <div className="space-y-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}

@@ -5,8 +5,8 @@ describe("environmentOf", () => {
   it("tells local, preview and production apart", () => {
     expect(environmentOf(undefined)).toBe("local");
     expect(environmentOf("http://localhost:3000")).toBe("local");
-    expect(environmentOf("https://preview-hq5u--giveback-yearbook.amplify.app")).toBe("preview");
-    expect(environmentOf("https://giveback-yearbook.amplify.app")).toBe("production");
+    expect(environmentOf("https://preview-hqxa--giveback-atlas.amplify.app")).toBe("preview");
+    expect(environmentOf("https://giveback-atlas.amplify.app")).toBe("production");
   });
 });
 

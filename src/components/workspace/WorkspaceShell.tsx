@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics/client";
 import { backend } from "@/lib/backend/browser";
 import { isPublicContribution } from "@/lib/domain/publication";
@@ -75,6 +75,81 @@ function TrialBanner({ hasValue }: { hasValue: boolean }) {
   );
 }
 
+interface Step {
+  label: string;
+  done: boolean;
+  href: string;
+  action: string;
+}
+
+/** The path from nothing to a published yearbook, with the one next thing to do. Tabs stay for free navigation. */
+function Steps({
+  store,
+  basePath,
+  contributions,
+  published,
+}: {
+  store: ReturnType<typeof useWorkspace>["store"];
+  basePath: string;
+  contributions: Contribution[];
+  published: boolean;
+}) {
+  const [pending, setPending] = useState(0);
+  const [yearbookStarted, setYearbookStarted] = useState(false);
+  const year = new Date().getFullYear();
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([store.listCandidates(), store.getYearbook(year)])
+      .then(([candidates, yearbook]) => {
+        if (cancelled) return;
+        setPending(candidates.filter((c) => c.reviewState === "pending").length);
+        setYearbookStarted(!!yearbook && !!(yearbook.headline || yearbook.narrative || yearbook.featuredIds.length));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [store, year, contributions]);
+
+  const steps: Step[] = [
+    { label: "Find or add contributions", done: contributions.length > 0, href: `${basePath}/import`, action: "Find your contributions" },
+    {
+      label: "Review what you found",
+      done: contributions.length > 0 && pending === 0,
+      href: `${basePath}/import`,
+      action: `Review ${pending} candidates`,
+    },
+    { label: `Create your ${year} yearbook`, done: yearbookStarted, href: `${basePath}/yearbook`, action: "Create your yearbook" },
+    { label: "Publish your link", done: published, href: `${basePath}/settings`, action: "Publish your profile" },
+  ];
+  const current = steps.findIndex((s) => !s.done);
+  if (current === -1) return null;
+  return (
+    <section aria-label="Your next steps" className="border-line bg-card mt-6 rounded-2xl border p-4">
+      <ol className="grid gap-2 sm:grid-cols-4">
+        {steps.map((step, i) => (
+          <li
+            key={step.label}
+            aria-current={i === current ? "step" : undefined}
+            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${i === current ? "bg-accent-soft text-accent-strong font-semibold" : step.done ? "text-sage" : "text-muted"}`}
+          >
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-xs">
+              {step.done ? "✓" : i + 1}
+            </span>
+            {step.label}
+          </li>
+        ))}
+      </ol>
+      <Link
+        href={steps[current].href}
+        className="bg-accent hover:bg-accent-strong mt-3 inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold text-white"
+      >
+        {steps[current].action} →
+      </Link>
+    </section>
+  );
+}
+
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const { basePath, store, profile, contributions, loading } = useWorkspace();
   const pathname = usePathname();
@@ -120,6 +195,12 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           </div>
         ) : null}
       </div>
+      <Steps
+        store={store}
+        basePath={basePath}
+        contributions={contributions}
+        published={store.kind === "account" && !!profile?.isPublished}
+      />
       <nav aria-label="Workspace" className="border-line -mx-4 mt-6 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0">
         <ul className="flex min-w-max gap-1">
           {TABS.map((tab) => (

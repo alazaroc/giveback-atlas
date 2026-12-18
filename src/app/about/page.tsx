@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND } from "@/content/en";
 
-export const metadata: Metadata = { title: "About", description: "Why Giveback Yearbook exists and how it is built." };
+export const metadata: Metadata = { title: "About", description: "Why Giveback Atlas exists and how it is built." };
 
 export default function AboutPage() {
   return (
@@ -29,7 +29,7 @@ export default function AboutPage() {
       <p className="text-ink/85 mt-4">
         The code is open source under the MIT license on{" "}
         <a
-          href="https://github.com/alazaroc/giveback-yearbook"
+          href="https://github.com/alazaroc/giveback-atlas"
           className="text-accent-strong font-semibold underline"
           rel="noopener noreferrer"
         >

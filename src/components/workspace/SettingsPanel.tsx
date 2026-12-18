@@ -12,6 +12,7 @@ import { catalogToMarkdown } from "@/lib/export/markdown";
 import { COUNTRY_CODES, COUNTRY_NAMES } from "@/lib/geo/countries.generated";
 import { AccountStore } from "@/lib/store/accountStore";
 import { Button, Counter, Field, Notice, Skeleton, inputClass } from "../ui";
+import { AvatarEditor } from "./AvatarEditor";
 import { useWorkspace } from "./WorkspaceContext";
 
 function download(name: string, type: string, content: string) {
@@ -156,6 +157,15 @@ function SettingsForm({ profile, setMessage }: { profile: Profile; setMessage: (
         <h2 id="about-you" className="font-serif text-2xl font-semibold">
           About you
         </h2>
+        {account ? (
+          <AvatarEditor
+            name={form.displayName}
+            slug={profile.slug}
+            version={profile.avatarVersion}
+            onChange={(avatarVersion) => setProfile({ ...profile, avatarVersion })}
+            setMessage={setMessage}
+          />
+        ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name" htmlFor="p-name">
             <input

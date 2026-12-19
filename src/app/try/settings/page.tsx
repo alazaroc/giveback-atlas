@@ -1,6 +1,6 @@
 "use client";
-import { SettingsPanel } from "@/components/workspace/SettingsPanel";
+import { TrialSaveStep } from "@/components/workspace/TrialSaveStep";
 
 export default function Page() {
-  return <SettingsPanel />;
+  return <TrialSaveStep />;
 }

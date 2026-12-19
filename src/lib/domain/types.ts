@@ -90,7 +90,8 @@ export interface Candidate {
   reviewState: "pending" | "later" | "accepted" | "rejected" | "merged";
 }
 
-export const MAX_FEATURED = 12;
+/** Highlights in a yearbook: a few, with one favorite. The database allows up to 12. */
+export const MAX_FEATURED = 3;
 export const LIMITS = {
   title: 160,
   description: 600,

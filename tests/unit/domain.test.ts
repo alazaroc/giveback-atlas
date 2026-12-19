@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validateContribution, type ContributionDraft } from "@/lib/domain/validate";
 import { normalizeSlug, slugError } from "@/lib/domain/slug";
-import { groupByYearAndCategory, visibleCounts } from "@/lib/domain/publication";
+import { belongsToYear, groupByYearAndCategory, highlightIds, latestYearOf, visibleCounts } from "@/lib/domain/publication";
 import { CATEGORIES, type Contribution } from "@/lib/domain/types";
 import { CATEGORY_LABELS } from "@/content/en";
 
@@ -137,5 +137,58 @@ describe("counts and grouping", () => {
     const groups = groupByYearAndCategory([...items, contribution({ id: "z", firstPublishedAt: null })]);
     expect(groups.map((g) => g.year)).toEqual([2026, 2025, null]);
     expect(groups[0].categories.map((c) => c.category)).toEqual(["articles_resources", "community_events"]);
+  });
+});
+
+describe("yearbook years and default highlights", () => {
+  const base = {
+    category: "open_source_projects" as const,
+    role: "creator" as const,
+    description: "",
+    editorialStatus: "approved" as const,
+    visibility: "visible" as const,
+    provenance: "discovered" as const,
+    verified: false,
+    canonicalKey: "",
+    urls: [],
+  };
+  const repo = {
+    ...base,
+    id: "r",
+    title: "old repo",
+    firstPublishedAt: "2022-01-01",
+    lastUpdatedAt: "2026-04-01",
+    sourcePlatform: "github" as const,
+  };
+  const post = {
+    ...base,
+    id: "p",
+    title: "old post",
+    firstPublishedAt: "2023-01-01",
+    lastUpdatedAt: "2026-04-01",
+    sourcePlatform: "rss" as const,
+  };
+  const fresh = (id: string, date: string) => ({
+    ...base,
+    id,
+    title: id,
+    firstPublishedAt: date,
+    lastUpdatedAt: null,
+    sourcePlatform: "manual" as const,
+  });
+
+  it("puts a maintained repository in its latest year, but an edited post in the year it came out", () => {
+    expect(latestYearOf(repo)).toBe(2026);
+    expect(belongsToYear(repo, 2022)).toBe(true);
+    expect(latestYearOf(post)).toBe(2023);
+    expect(belongsToYear(post, 2026)).toBe(false);
+  });
+
+  it("uses the owner's picks, or else the latest three of the year", () => {
+    const items = [repo, post, fresh("a", "2026-01-01"), fresh("b", "2026-06-01"), fresh("c", "2026-03-01")];
+    const empty = { year: 2026, featuredIds: [], favoriteId: null };
+    expect(highlightIds(empty, items)).toEqual(["b", "c", "a"]);
+    expect(highlightIds({ ...empty, year: 2023 }, items)).toEqual(["p"]);
+    expect(highlightIds({ ...empty, featuredIds: ["a"] }, items)).toEqual(["a"]);
   });
 });

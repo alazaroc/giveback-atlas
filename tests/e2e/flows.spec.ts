@@ -48,43 +48,86 @@ async function addTalk(page: Page, title: string) {
   await expect(page.getByText("Saved.")).toBeVisible();
 }
 
-test("sandbox: try everything without an account @mobile", async ({ page }) => {
-  await page.route("**/api/import", (route) => route.fulfill({ json: IMPORT_FIXTURE }));
+const steps = (page: Page, name: string) =>
+  page
+    .getByRole("navigation", { name: "Steps" })
+    .getByRole("link", { name: new RegExp(name) })
+    .click();
+
+/** Step 1 with a GitHub username and a blog at once: one button searches both. */
+async function searchPlaces(page: Page) {
+  await page.getByLabel("GitHub username").fill("noa");
+  await page.getByLabel("Blog or profile address 1").fill("blog.example.com");
+  await page.getByRole("button", { name: "Find my contributions" }).click();
+  await expect(page.getByText("What we found")).toBeVisible();
+}
+
+test("sandbox: four steps without an account @mobile", async ({ page }) => {
+  const calls: string[] = [];
+  await page.route("**/api/import", async (route) => {
+    calls.push(JSON.parse(route.request().postData() ?? "{}").type);
+    await route.fulfill({ json: IMPORT_FIXTURE });
+  });
   await page.goto("/try");
   await expect(page.getByText("You're trying Giveback Atlas without an account")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Workspace" })).toHaveCount(0);
 
-  await tab(page, "Import");
-  await page.getByLabel("GitHub username").fill("noa");
-  await page.getByRole("button", { name: "Find contributions" }).click();
-  await expect(page.getByText(/found 2, 2 new to review/)).toBeVisible();
+  await page.getByRole("radio", { name: "Everything" }).check({ force: true });
+  await expect(page.getByText(/Going further back can bring hundreds/)).toBeVisible();
+  await page.getByRole("radio", { name: /This year|Since/ }).check({ force: true });
+
+  await searchPlaces(page);
+  expect(calls.sort()).toEqual(["github", "rss"]);
+  await page.getByRole("link", { name: /Review 2 contributions/ }).click();
+  await expect(page).toHaveURL(/\/try\/review$/);
+
   await expect(page.getByText(/looks certification-related/)).toBeVisible();
-  await page.getByRole("button", { name: "Accept" }).first().click();
+  await expect(page.getByText("from blog.example.com")).toBeVisible();
+  await page.getByRole("button", { name: "Accept", exact: true }).first().click();
   await expect(page.getByText("Added to your catalog.")).toBeVisible();
   await page.getByRole("button", { name: "Not a contribution" }).click();
   await expect(page.getByText("All reviewed")).toBeVisible();
-
-  await tab(page, "Contributions");
   await addTalk(page, "Talk: what I learned shipping small tools");
 
-  await tab(page, "Yearbook");
-  await page.getByLabel("Year", { exact: true }).selectOption(String(new Date().getFullYear()));
+  await steps(page, "Your 20");
+  // Highlights and story are optional: the preview already shows the year's latest contributions.
+  await page.getByRole("button", { name: "Preview the yearbook page" }).click();
+  await expect(page.getByRole("heading", { name: /Talk: what I learned/ })).toBeVisible();
+  await page.getByLabel("Your name on the image").fill("Noa");
+  await page.getByRole("button", { name: "Use this name" }).click();
+  await expect(page.getByLabel("Your name on the image")).toHaveCount(0);
   await page.getByRole("checkbox", { name: /Talk: what I learned/ }).check();
   await page.getByRole("radio", { name: "Favorite" }).check();
   await page.getByLabel("Headline").fill("Small tools, shared");
   await page.getByRole("button", { name: "Create image" }).click();
   await expect(page.getByRole("img", { name: /yearbook image/ })).toBeVisible();
-  await page.getByRole("button", { name: "Draft my post" }).click();
-  await expect(page.getByRole("textbox", { name: "LinkedIn post" })).toHaveValue(/https:\/\/meetup\.example\.com\/talk/);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("giveback-sandbox-v1") ?? "{}").contributions.length)).toBe(2);
+
+  // Going back to step 1 keeps what was typed.
+  await steps(page, "Your places");
+  await expect(page.getByLabel("GitHub username")).toHaveValue("noa");
+  await expect(page.getByLabel("Blog or profile address 1")).toHaveValue("blog.example.com");
+});
+
+test("step 1 refuses a platform home page before searching @mobile", async ({ page }) => {
+  let called = false;
+  await page.route("**/api/import", (route) => {
+    called = true;
+    return route.fulfill({ json: IMPORT_FIXTURE });
+  });
+  await page.goto("/try");
+  await page.getByLabel("Blog or profile address 1").fill("dev.to");
+  await page.getByRole("button", { name: "Find my contributions" }).click();
+  await expect(page.getByText(/Paste your own profile/)).toBeVisible();
+  expect(called).toBe(false);
 });
 
 test("review: decide later keeps a candidate, and a skipped one can come back @mobile", async ({ page }) => {
   await page.route("**/api/import", (route) => route.fulfill({ json: IMPORT_FIXTURE }));
-  await page.goto("/try/import");
+  await page.goto("/try");
   await page.getByLabel("GitHub username").fill("noa");
-  await page.getByRole("button", { name: "Find contributions" }).click();
-  await expect(page.getByText(/found 2, 2 new to review/)).toBeVisible();
-  await expect(page.getByText("from blog.example.com")).toBeVisible();
+  await page.getByRole("button", { name: "Find my contributions" }).click();
+  await page.getByRole("link", { name: /Review 2 contributions/ }).click();
 
   await page.getByRole("button", { name: "Decide later" }).first().click();
   await page.getByRole("button", { name: "Not a contribution" }).first().click();
@@ -112,14 +155,10 @@ test("header links reach Example, Discover and Try it on a phone @mobile", async
   }
 });
 
-test("start page: one field runs the import straight away @mobile", async ({ page }) => {
-  await page.route("**/api/import", (route) => route.fulfill({ json: IMPORT_FIXTURE }));
+test("the old start page leads to step 1", async ({ page }) => {
   await page.goto("/create");
-  await page.getByLabel("GitHub username").fill("noa");
-  await page.getByRole("button", { name: "Find my contributions" }).click();
-  await expect(page.getByText(/found 2, 2 new to review/)).toBeVisible();
-  await expect(page).toHaveURL(/\/try\/import$/);
-  await expect(page.getByRole("button", { name: "Accept" }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/try$/);
+  await expect(page.getByRole("heading", { name: "Where do you share your work?" })).toBeVisible();
 });
 
 test("trial to account: value first, sign up, everything saved, continue where you left off", async ({ page }) => {
@@ -128,15 +167,14 @@ test("trial to account: value first, sign up, everything saved, continue where y
   await page.route("**/api/import", (route) => route.fulfill({ json: IMPORT_FIXTURE }));
 
   await page.goto("/try");
-  await expect(page.getByRole("button", { name: "Start my catalog" })).toHaveCount(0);
-  await tab(page, "Import");
   await page.getByLabel("GitHub username").fill("noa");
-  await page.getByRole("button", { name: "Find contributions" }).click();
-  await page.getByRole("button", { name: "Accept" }).first().click();
+  await page.getByRole("button", { name: "Find my contributions" }).click();
+  await page.getByRole("link", { name: /Review 2 contributions/ }).click();
+  await page.getByRole("button", { name: "Accept", exact: true }).first().click();
   await expect(page.getByText("Added to your catalog.")).toBeVisible();
 
   // Value shown: the contextual invitation replaces the quiet note.
-  await tab(page, "Yearbook");
+  await steps(page, "Your 20");
   await expect(page).toHaveURL(/\/try\/yearbook$/);
   await expect(page.getByText("Your Giveback Profile is taking shape.")).toBeVisible();
   await page.getByRole("link", { name: "Create my free account" }).click();
@@ -150,7 +188,7 @@ test("trial to account: value first, sign up, everything saved, continue where y
 
   await page.getByLabel("Your name").fill("Trial Person");
   await page.getByLabel("Profile address").fill(slug);
-  await page.getByRole("button", { name: "Create my private profile" }).click();
+  await page.getByRole("button", { name: "Create and publish my profile" }).click();
 
   await expect(page.getByText(/Your trial is saved: 1 contributions/)).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("giveback-sandbox-v1"))).toBeNull();
@@ -182,7 +220,7 @@ test("account: sign up, publish, unpublish and delete", async ({ page, browser }
 
   await page.getByLabel("Your name").fill("E2E Person");
   await page.getByLabel("Profile address").fill(slug);
-  await page.getByRole("button", { name: "Create my private profile" }).click();
+  await page.getByRole("button", { name: "Create my profile" }).click();
   await expect(page.getByText("Your profile is private").first()).toBeVisible();
 
   await tab(page, "Contributions");
@@ -194,11 +232,12 @@ test("account: sign up, publish, unpublish and delete", async ({ page, browser }
 
   await tab(page, "Profile & privacy");
   await expect(page.getByRole("button", { name: "Publish my profile" })).toBeDisabled();
-  // Publishing offers Discover and search engines pre-selected; here we opt out to prove they are separate.
+  // Discover and search engines are offered only once you choose to publish, pre-selected; here we opt out.
+  await expect(page.getByLabel("Also list me in Discover")).toHaveCount(0);
+  await page.getByLabel(/I want to publish this information/).check();
   await expect(page.getByLabel("Also list me in Discover")).toBeChecked();
   await page.getByLabel("Also list me in Discover").uncheck();
   await page.getByLabel("Also allow search engines").uncheck();
-  await page.getByLabel(/I want to publish this information/).check();
   await page.getByRole("button", { name: "Publish my profile" }).click();
   await expect(page.getByText("Published. Share your profile link!")).toBeVisible();
 

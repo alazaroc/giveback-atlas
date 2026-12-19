@@ -1,10 +1,19 @@
 "use client";
+import { givingYear } from "@/lib/import/sources";
 import { track } from "@/lib/analytics/client";
 import { storyPrompts } from "@/lib/yearbook/prompts";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORY_LABELS, COPY } from "@/content/en";
-import { isPublicContribution, sortByDateDesc, visibleCounts, yearOf } from "@/lib/domain/publication";
+import {
+  DEFAULT_HIGHLIGHTS,
+  belongsToYear,
+  isPublicContribution,
+  latestYearOf,
+  primaryUrl,
+  sortByDateDesc,
+  visibleCounts,
+} from "@/lib/domain/publication";
 import { CATEGORIES, LIMITS, MAX_FEATURED, type Yearbook } from "@/lib/domain/types";
 import { emptyYearbook } from "@/lib/store/types";
 import { buildLinkedInDraft, unverifiedClaims } from "@/lib/yearbook/linkedin";
@@ -16,12 +25,18 @@ import { YearbookView } from "../YearbookView";
 import { Button, Counter, EmptyState, Field, Notice, Skeleton, inputClass } from "../ui";
 import { useWorkspace } from "./WorkspaceContext";
 
-const CURRENT_YEAR = new Date().getFullYear();
+const CURRENT_YEAR = givingYear();
 
 export function YearbookEditor() {
-  const { store, basePath, profile, contributions, loading } = useWorkspace();
+  const { store, profile, setProfile, contributions, loading } = useWorkspace();
+  const [nameDraft, setNameDraft] = useState("");
   const years = useMemo(() => {
-    const found = new Set(contributions.map(yearOf).filter((y): y is number => y !== null));
+    const found = new Set(
+      contributions
+        .filter(isPublicContribution)
+        .map(latestYearOf)
+        .filter((y): y is number => y !== null),
+    );
     found.add(CURRENT_YEAR);
     return [...found].sort((a, b) => b - a);
   }, [contributions]);
@@ -50,7 +65,7 @@ export function YearbookEditor() {
   }, [store, year]);
 
   const eligible = useMemo(
-    () => sortByDateDesc(contributions.filter((c) => isPublicContribution(c) && yearOf(c) === year)),
+    () => sortByDateDesc(contributions.filter((c) => isPublicContribution(c) && belongsToYear(c, year))),
     [contributions, year],
   );
   // Only a published profile has a real address; before that the card and the post carry no link or QR.
@@ -65,7 +80,7 @@ export function YearbookEditor() {
   function toggleFeatured(id: string) {
     const selected = yearbook.featuredIds.includes(id);
     if (!selected && yearbook.featuredIds.length >= MAX_FEATURED) {
-      setMessage({ tone: "warning", text: `Choose up to ${MAX_FEATURED} highlights. Your full profile still shows everything.` });
+      setMessage({ tone: "warning", text: `Pick up to ${MAX_FEATURED} highlights. Your profile still shows everything else.` });
       return;
     }
     const featuredIds = selected ? yearbook.featuredIds.filter((f) => f !== id) : [...yearbook.featuredIds, id];
@@ -115,7 +130,14 @@ export function YearbookEditor() {
           favoriteId: yearbook.favoriteId,
           featuredIds: yearbook.featuredIds,
           countVisibility: yearbook.countVisibility,
-          items: eligible.map((c) => ({ id: c.id, title: c.title, category: c.category, firstPublishedAt: c.firstPublishedAt })),
+          items: eligible.map((c) => ({
+            id: c.id,
+            title: c.title,
+            category: c.category,
+            firstPublishedAt: c.firstPublishedAt,
+            lastUpdatedAt: c.lastUpdatedAt,
+            sourcePlatform: c.sourcePlatform,
+          })),
         }),
       });
       if (!response.ok) throw new Error(await response.text());
@@ -143,21 +165,27 @@ export function YearbookEditor() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="text-sm font-semibold" htmlFor="yb-year">
-          Year
-        </label>
-        <select
-          id="yb-year"
-          value={year}
-          onChange={(e) => setYear(Number(e.target.value))}
-          className="border-line min-h-10 rounded-lg border bg-white px-3"
-        >
-          {years.map((y) => (
-            <option key={y} value={y}>
-              {y}
-            </option>
-          ))}
-        </select>
+        {years.length > 1 ? (
+          <>
+            <label className="text-sm font-semibold" htmlFor="yb-year">
+              Year
+            </label>
+            <select
+              id="yb-year"
+              value={year}
+              onChange={(e) => setYear(Number(e.target.value))}
+              className="border-line min-h-10 cursor-pointer rounded-lg border bg-white px-3"
+            >
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </>
+        ) : (
+          <h2 className="font-serif text-2xl font-semibold">My Year of Giving Back {year}</h2>
+        )}
         <span
           className={`rounded-full px-2 py-0.5 text-xs font-semibold ${yearbook.publicationState === "published" ? "bg-sage-soft text-sage" : "bg-paper-2"}`}
         >
@@ -169,16 +197,14 @@ export function YearbookEditor() {
 
       <section className="border-line bg-card rounded-2xl border p-5" aria-labelledby="pick">
         <h2 id="pick" className="font-serif text-2xl font-semibold">
-          1. Choose what mattered most
+          1. Pick your highlights <span className="text-muted text-base font-normal">(optional)</span>
         </h2>
         <p className="text-muted mt-1 text-sm">
-          Pick up to {MAX_FEATURED} highlights and one favorite. Only approved, visible contributions from {year} appear here.
+          Up to {MAX_FEATURED}, and mark one as your favorite. If you skip this, your yearbook shows your latest {DEFAULT_HIGHLIGHTS}.
         </p>
         {eligible.length === 0 ? (
           <div className="mt-4">
-            <EmptyState title={`No approved contributions from ${year} yet`}>
-              Add or approve some in Contributions, or pick another year.
-            </EmptyState>
+            <EmptyState title={`No approved contributions from ${year} yet`}>Add or accept some first, or pick another year.</EmptyState>
           </div>
         ) : (
           <ul className="divide-line border-line mt-4 divide-y rounded-xl border">
@@ -194,6 +220,17 @@ export function YearbookEditor() {
                       <CategoryChip category={c.category} />
                     </span>
                   </label>
+                  {primaryUrl(c) ? (
+                    <a
+                      href={primaryUrl(c)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent-strong text-sm font-semibold hover:underline"
+                      aria-label={`Open ${c.title} (opens in a new tab)`}
+                    >
+                      Open ↗
+                    </a>
+                  ) : null}
                   {selected ? (
                     <div className="flex items-center gap-1">
                       <label className="flex items-center gap-1 text-sm">
@@ -227,8 +264,9 @@ export function YearbookEditor() {
 
       <section className="border-line bg-card space-y-4 rounded-2xl border p-5" aria-labelledby="story">
         <h2 id="story" className="font-serif text-2xl font-semibold">
-          2. Tell your story
+          2. In your words <span className="text-muted text-base font-normal">(optional)</span>
         </h2>
+        <p className="text-muted text-sm">Everything here is optional. Without it, your yearbook still shows what you shared.</p>
         <Field
           label="Headline"
           htmlFor="yb-headline"
@@ -272,9 +310,9 @@ export function YearbookEditor() {
           />
           <Counter value={yearbook.acknowledgments} max={LIMITS.acknowledgments} />
         </Field>
-        <fieldset>
-          <legend className="text-sm font-semibold">Numbers (optional, off by default)</legend>
-          <p className="text-muted text-xs">Show a plain count for a category. No totals, no charts, no rankings.</p>
+        <details className="text-sm">
+          <summary className="cursor-pointer font-semibold">Show numbers (off by default)</summary>
+          <p className="text-muted mt-1 text-xs">Show a plain count for a category. No totals, no charts, no rankings.</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {CATEGORIES.filter((c) => (counts[c] ?? 0) > 0).map((c) => (
               <label key={c} className="flex items-center gap-2 text-sm">
@@ -287,7 +325,7 @@ export function YearbookEditor() {
               </label>
             ))}
           </div>
-        </fieldset>
+        </details>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" onClick={() => void save()}>
             Save
@@ -313,14 +351,32 @@ export function YearbookEditor() {
         <h2 id="share-image" className="font-serif text-2xl font-semibold">
           3. Create your image
         </h2>
-        {!profile?.displayName ? (
-          <p className="text-muted text-sm">
-            Your image shows &quot;Your name&quot; for now.{" "}
-            <Link href={`${basePath}/settings`} className="text-accent-strong font-semibold underline">
-              Add your name
-            </Link>{" "}
-            to put it on the image.
-          </p>
+        {profile && !profile.displayName ? (
+          <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const displayName = nameDraft.trim();
+              if (!displayName) return;
+              const next = { ...profile, displayName };
+              void store
+                .saveProfile(next)
+                .then(() => setProfile(next))
+                .catch((err: Error) => setMessage({ tone: "error", text: err.message || COPY.genericError }));
+            }}
+          >
+            <Field label="Your name on the image" htmlFor="yb-name">
+              <input
+                id="yb-name"
+                value={nameDraft}
+                onChange={(e) => setNameDraft(e.target.value)}
+                className={inputClass}
+                maxLength={LIMITS.displayName}
+                autoComplete="name"
+              />
+            </Field>
+            <Button type="submit">Use this name</Button>
+          </form>
         ) : null}
         <div className="flex flex-wrap items-center gap-2">
           {(Object.keys(IMAGE_FORMATS) as ImageFormat[]).map((f) => (

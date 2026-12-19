@@ -14,6 +14,10 @@
   --sage-soft: #dceae1;
   --danger: #a12a2a;
   --danger-soft: #f7dede;
+  /* Contribution status backgrounds in the owner's catalog. */
+  --amber: #7a5410;
+  --amber-soft: #f8edcb;
+  --stone-soft: #ecebe8;
 
   --cat-open_source_projects: #35614e;
   --cat-open_source_projects-soft: #dceae1;
@@ -43,6 +47,9 @@
   --color-sage-soft: var(--sage-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-stone-soft: var(--stone-soft);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
 }

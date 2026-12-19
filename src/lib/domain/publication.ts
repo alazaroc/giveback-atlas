@@ -1,4 +1,4 @@
-import { CATEGORIES, type Category, type Contribution, type CountVisibility } from "./types";
+import { CATEGORIES, type Category, type Contribution, type CountVisibility, type Yearbook } from "./types";
 
 /** A contribution the owner approved and did not hide. Publication of the profile is checked separately. */
 export function isPublicContribution(c: Pick<Contribution, "editorialStatus" | "visibility">): boolean {
@@ -7,6 +7,48 @@ export function isPublicContribution(c: Pick<Contribution, "editorialStatus" | "
 
 export function yearOf(c: Pick<Contribution, "firstPublishedAt">): number | null {
   return c.firstPublishedAt ? Number(c.firstPublishedAt.slice(0, 4)) : null;
+}
+
+type Dated = Pick<Contribution, "firstPublishedAt" | "lastUpdatedAt" | "sourcePlatform">;
+
+/**
+ * The years a contribution belongs to: the year it was first published and, for code on GitHub that people keep
+ * maintaining, the year of its latest activity. An article edited later still belongs to the year it came out.
+ */
+export function yearsOf(c: Dated): number[] {
+  const first = yearOf(c);
+  const last = c.sourcePlatform === "github" && c.lastUpdatedAt ? Number(c.lastUpdatedAt.slice(0, 4)) : null;
+  return [...new Set([first, last].filter((y): y is number => Number.isInteger(y)))];
+}
+
+export function belongsToYear(c: Dated, year: number): boolean {
+  return yearsOf(c).includes(year);
+}
+
+/** The most recent year a contribution belongs to: where the profile and the yearbook year picker place it. */
+export function latestYearOf(c: Dated): number | null {
+  const years = yearsOf(c);
+  return years.length ? Math.max(...years) : null;
+}
+
+/** The date that places a contribution in time: its latest activity for maintained code, else when it came out. */
+export function activityDate(c: Dated): string | null {
+  const last = c.sourcePlatform === "github" ? c.lastUpdatedAt : null;
+  return last && (!c.firstPublishedAt || last > c.firstPublishedAt) ? last : c.firstPublishedAt;
+}
+
+/** Highlights shown when the owner picked none: the latest few of that year, so nothing looks empty. */
+export const DEFAULT_HIGHLIGHTS = 3;
+
+/**
+ * The highlights to show for a yearbook: the owner's picks or, if there are none, the year's most recent
+ * public contributions. Picking stays optional.
+ */
+export function highlightIds(yearbook: Pick<Yearbook, "year" | "featuredIds" | "favoriteId">, contributions: Contribution[]): string[] {
+  if (yearbook.featuredIds.length || yearbook.favoriteId) return yearbook.featuredIds;
+  return sortByDateDesc(contributions.filter((c) => isPublicContribution(c) && belongsToYear(c, yearbook.year)))
+    .slice(0, DEFAULT_HIGHLIGHTS)
+    .map((c) => c.id);
 }
 
 /**
@@ -22,7 +64,7 @@ export function visibleCounts(
   for (const category of CATEGORIES) {
     if (!visibility[category]) continue;
     result[category] = contributions.filter(
-      (c) => c.category === category && isPublicContribution(c) && (year === undefined || yearOf(c) === year),
+      (c) => c.category === category && isPublicContribution(c) && (year === undefined || belongsToYear(c, year)),
     ).length;
   }
   return result;
@@ -40,11 +82,12 @@ export interface YearGroup {
   categories: { category: Category; items: Contribution[] }[];
 }
 
-/** Groups contributions by year (newest first, undated last) and then by category in taxonomy order. */
+/** Groups contributions by their latest year (newest first, undated last) and then by category in taxonomy order. */
 export function groupByYearAndCategory(contributions: Contribution[]): YearGroup[] {
   const years = new Map<number | null, Contribution[]>();
-  for (const c of sortByDateDesc(contributions)) {
-    const year = yearOf(c);
+  const byActivity = [...contributions].sort((a, b) => (activityDate(b) ?? "").localeCompare(activityDate(a) ?? ""));
+  for (const c of byActivity) {
+    const year = latestYearOf(c);
     years.set(year, [...(years.get(year) ?? []), c]);
   }
   const ordered = [...years.keys()].sort((a, b) => (a === null ? 1 : b === null ? -1 : b - a));

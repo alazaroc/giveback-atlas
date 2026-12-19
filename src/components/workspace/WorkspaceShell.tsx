@@ -8,6 +8,7 @@ import { isPublicContribution } from "@/lib/domain/publication";
 import type { Contribution } from "@/lib/domain/types";
 import { RESUME_KEY } from "@/lib/store/trialKeys";
 import { COPY } from "@/content/en";
+import { givingYear } from "@/lib/import/sources";
 import { useWorkspace } from "./WorkspaceContext";
 
 const TABS = [
@@ -77,76 +78,68 @@ function TrialBanner({ hasValue }: { hasValue: boolean }) {
 
 interface Step {
   label: string;
-  done: boolean;
   href: string;
-  action: string;
+  done: boolean;
 }
 
-/** The path from nothing to a published yearbook, with the one next thing to do. Tabs stay for free navigation. */
-function Steps({
-  store,
-  basePath,
-  contributions,
-  published,
-}: {
-  store: ReturnType<typeof useWorkspace>["store"];
-  basePath: string;
-  contributions: Contribution[];
-  published: boolean;
-}) {
-  const [pending, setPending] = useState(0);
-  const [yearbookStarted, setYearbookStarted] = useState(false);
-  const year = new Date().getFullYear();
+/**
+ * The trial is four steps, and the steps ARE the navigation: no account tabs while trying.
+ * The highlighted step is the page you are on; a tick marks what is already done.
+ */
+function TrialSteps({ store, contributions }: { store: ReturnType<typeof useWorkspace>["store"]; contributions: Contribution[] }) {
+  const pathname = usePathname();
+  const [counts, setCounts] = useState({ candidates: 0, pending: 0, yearbook: false });
+  const year = givingYear();
   useEffect(() => {
     let cancelled = false;
     Promise.all([store.listCandidates(), store.getYearbook(year)])
       .then(([candidates, yearbook]) => {
         if (cancelled) return;
-        setPending(candidates.filter((c) => c.reviewState === "pending").length);
-        setYearbookStarted(!!yearbook && !!(yearbook.headline || yearbook.narrative || yearbook.featuredIds.length));
+        setCounts({
+          candidates: candidates.length,
+          pending: candidates.filter((c) => c.reviewState === "pending").length,
+          yearbook: !!yearbook && !!(yearbook.headline || yearbook.narrative || yearbook.featuredIds.length),
+        });
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [store, year, contributions]);
+  }, [store, year, contributions, pathname]);
 
   const steps: Step[] = [
-    { label: "Find or add contributions", done: contributions.length > 0, href: `${basePath}/import`, action: "Find your contributions" },
-    {
-      label: "Review what you found",
-      done: contributions.length > 0 && pending === 0,
-      href: `${basePath}/import`,
-      action: `Review ${pending} candidates`,
-    },
-    { label: `Create your ${year} yearbook`, done: yearbookStarted, href: `${basePath}/yearbook`, action: "Create your yearbook" },
-    { label: "Publish your link", done: published, href: `${basePath}/settings`, action: "Publish your profile" },
+    { label: "Your places", href: "/try", done: counts.candidates > 0 || contributions.length > 0 },
+    { label: "Review and add", href: "/try/review", done: contributions.length > 0 && counts.pending === 0 },
+    { label: `Your ${year}`, href: "/try/yearbook", done: counts.yearbook },
+    { label: "Save and publish", href: "/try/settings", done: false },
   ];
-  const current = steps.findIndex((s) => !s.done);
-  if (current === -1) return null;
   return (
-    <section aria-label="Your next steps" className="border-line bg-card mt-6 rounded-2xl border p-4">
-      <ol className="grid gap-2 sm:grid-cols-4">
-        {steps.map((step, i) => (
-          <li
-            key={step.label}
-            aria-current={i === current ? "step" : undefined}
-            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${i === current ? "bg-accent-soft text-accent-strong font-semibold" : step.done ? "text-sage" : "text-muted"}`}
-          >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-xs">
-              {step.done ? "✓" : i + 1}
-            </span>
-            {step.label}
-          </li>
-        ))}
+    <nav aria-label="Steps" className="mt-6">
+      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {steps.map((step, i) => {
+          const current = pathname === step.href;
+          return (
+            <li key={step.href}>
+              <Link
+                href={step.href}
+                aria-current={current ? "step" : undefined}
+                className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold ${
+                  current ? "border-accent bg-accent-soft text-accent-strong" : "border-line bg-card hover:border-ink text-ink/80"
+                }`}
+              >
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${step.done ? "bg-sage text-white" : "border border-current"}`}
+                  aria-label={step.done ? "done" : undefined}
+                >
+                  {step.done ? "✓" : i + 1}
+                </span>
+                {step.label}
+              </Link>
+            </li>
+          );
+        })}
       </ol>
-      <Link
-        href={steps[current].href}
-        className="bg-accent hover:bg-accent-strong mt-3 inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold text-white"
-      >
-        {steps[current].action} →
-      </Link>
-    </section>
+    </nav>
   );
 }
 
@@ -167,7 +160,11 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             {store.kind === "sandbox" ? "Try it" : "Your workspace"}
           </p>
           <h1 className="font-serif text-3xl font-semibold">
-            {profile?.displayName ? `${profile.displayName}'s catalog` : "Your catalog"}
+            {store.kind === "sandbox"
+              ? "Your Giveback Profile"
+              : profile?.displayName
+                ? `${profile.displayName}'s catalog`
+                : "Your catalog"}
           </h1>
         </div>
         {store.kind === "account" ? (
@@ -195,29 +192,27 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           </div>
         ) : null}
       </div>
-      <Steps
-        store={store}
-        basePath={basePath}
-        contributions={contributions}
-        published={store.kind === "account" && !!profile?.isPublished}
-      />
-      <nav aria-label="Workspace" className="border-line -mx-4 mt-6 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0">
-        <ul className="flex min-w-max gap-1">
-          {TABS.map((tab) => (
-            <li key={tab.path}>
-              <Link
-                href={`${basePath}${tab.path}`}
-                aria-current={isActive(tab.path) ? "page" : undefined}
-                className={`inline-block border-b-2 px-3 py-3 text-sm font-semibold ${
-                  isActive(tab.path) ? "border-accent text-ink" : "text-muted hover:text-ink border-transparent"
-                }`}
-              >
-                {tab.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {store.kind === "sandbox" ? (
+        <TrialSteps store={store} contributions={contributions} />
+      ) : (
+        <nav aria-label="Workspace" className="border-line -mx-4 mt-6 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0">
+          <ul className="flex min-w-max gap-1">
+            {TABS.map((tab) => (
+              <li key={tab.path}>
+                <Link
+                  href={`${basePath}${tab.path}`}
+                  aria-current={isActive(tab.path) ? "page" : undefined}
+                  className={`inline-block border-b-2 px-3 py-3 text-sm font-semibold ${
+                    isActive(tab.path) ? "border-accent text-ink" : "text-muted hover:text-ink border-transparent"
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       <div className="pt-6">{children}</div>
     </div>
   );

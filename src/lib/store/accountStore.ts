@@ -70,9 +70,11 @@ export class AccountStore implements CatalogStore {
     );
   }
 
-  async setPublished(published: boolean): Promise<void> {
+  /** Publishing records consent; the owner's Discover and search-engine choices go in the same update. */
+  async setPublished(published: boolean, share?: { discoverable: boolean; allowIndexing: boolean }): Promise<void> {
     const now = new Date().toISOString();
-    const values = published ? { is_published: true, published_at: now, consent_at: now } : { is_published: false };
+    const shareValues = share ? { discoverable: share.discoverable, allow_indexing: share.allowIndexing } : {};
+    const values = published ? { is_published: true, published_at: now, consent_at: now, ...shareValues } : { is_published: false };
     check(await this.db.from("profiles").update(values).eq("owner_id", this.userId), published ? "publish" : "unpublish");
   }
 

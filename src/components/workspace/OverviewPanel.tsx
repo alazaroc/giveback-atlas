@@ -2,10 +2,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { isPublicContribution } from "@/lib/domain/publication";
+import { givingYear } from "@/lib/import/sources";
 import type { Candidate } from "@/lib/domain/types";
 import { Notice, Skeleton } from "../ui";
 import { SandboxBridge } from "./SandboxBridge";
 import { useWorkspace } from "./WorkspaceContext";
+
+const primary = "bg-accent hover:bg-accent-strong inline-flex rounded-lg px-3 py-2 font-semibold text-white";
+const secondary = "border-line hover:border-ink inline-flex rounded-lg border px-3 py-2 font-semibold";
 
 function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: React.ReactNode }) {
   return (
@@ -43,39 +47,46 @@ export function OverviewPanel() {
   const publicCount = contributions.filter(isPublicContribution).length;
   const drafts = contributions.filter((c) => c.editorialStatus === "draft").length;
   const pending = candidates.filter((c) => c.reviewState === "pending").length;
+  const year = givingYear();
 
   return (
     <div className="space-y-6">
       <SandboxBridge onDone={reload} />
       <ol className="grid gap-4">
-        <Step n={1} title="Collect" done={contributions.length > 0}>
-          {contributions.length > 0
-            ? `${contributions.length} contributions in your catalog.`
-            : "Import from GitHub, DEV or your blog, or add something by hand."}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Link href={`${basePath}/import`} className="bg-accent hover:bg-accent-strong rounded-lg px-3 py-2 font-semibold text-white">
-              Import
-            </Link>
-            <Link href={`${basePath}/contributions`} className="border-line hover:border-ink rounded-lg border px-3 py-2 font-semibold">
-              Add by hand
+        <Step n={1} title="Find your contributions" done={contributions.length > 0}>
+          {contributions.length > 0 ? `${contributions.length} contributions in your catalog.` : "Search GitHub and your blogs in one go."}
+          <div className="mt-3">
+            <Link href={`${basePath}/import`} className={contributions.length ? secondary : primary}>
+              Search your places
             </Link>
           </div>
         </Step>
-        <Step n={2} title="Curate" done={contributions.length > 0 && drafts === 0 && pending === 0}>
-          {pending > 0 ? `${pending} imported candidates are waiting for review. ` : ""}
+        <Step n={2} title="Review and add" done={contributions.length > 0 && pending === 0}>
+          {pending > 0 ? `${pending} found contributions are waiting for you. ` : ""}
           {drafts > 0 ? `${drafts} drafts are not public yet. ` : ""}
-          {publicCount > 0 ? `${publicCount} approved and visible.` : "Approve what you want people to discover."}
-        </Step>
-        <Step n={3} title="Share" done={!!profile?.isPublished}>
-          {store.kind === "sandbox" ? (
-            <>
-              Build your yearbook and image here. To publish a public profile,{" "}
-              <Link href="/sign-up?from=try" className="font-semibold underline">
-                create an account
+          {publicCount > 0 ? `${publicCount} approved and visible.` : "Talks, workshops and events go in by hand."}
+          <div className="mt-3">
+            {pending > 0 ? (
+              <Link href={`${basePath}/import#review`} className={primary}>
+                Review {pending} waiting
               </Link>
-              .
-            </>
-          ) : profile?.isPublished ? (
+            ) : (
+              <Link href={`${basePath}/contributions`} className={secondary}>
+                Add a talk, workshop or event
+              </Link>
+            )}
+          </div>
+        </Step>
+        <Step n={3} title={`Your ${year}`} done={false}>
+          Your Year of Giving Back: highlights, a few words if you like, an image and a post to share.
+          <div className="mt-3">
+            <Link href={`${basePath}/yearbook`} className={secondary}>
+              Create your Year of Giving Back
+            </Link>
+          </div>
+        </Step>
+        <Step n={4} title="Publish and share" done={!!profile?.isPublished}>
+          {profile?.isPublished ? (
             <>
               Your profile is public at{" "}
               <Link href={`/u/${profile.slug}`} className="font-semibold underline">
@@ -84,13 +95,15 @@ export function OverviewPanel() {
               .
             </>
           ) : (
-            "Your profile is private until you publish it in Profile & privacy."
+            <>
+              Your profile is private. Publish it to get your link.
+              <div className="mt-3">
+                <Link href={`${basePath}/settings#publish`} className={primary}>
+                  Publish my profile
+                </Link>
+              </div>
+            </>
           )}
-          <div className="mt-3">
-            <Link href={`${basePath}/yearbook`} className="border-line hover:border-ink rounded-lg border px-3 py-2 font-semibold">
-              Create your Year of Giving Back
-            </Link>
-          </div>
         </Step>
       </ol>
     </div>

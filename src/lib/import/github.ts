@@ -85,7 +85,8 @@ export function mapRepo(repo: GithubRepo): ImportedItem {
     description: toPlainText(repo.description ?? "", LIMITS.description),
     urls,
     firstPublishedAt: toIsoDate(repo.created_at),
-    lastUpdatedAt: toIsoDate(repo.pushed_at),
+    // An archived repository is finished: it belongs to the year it was created, not to the year it was archived.
+    lastUpdatedAt: repo.archived ? null : toIsoDate(repo.pushed_at),
     verified: false,
   };
 }

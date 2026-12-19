@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDiscoverQuery, searchDiscover, type DiscoverItem, type DiscoverPerson } from "@/lib/discover/search";
+import { dailyMix, dailyPeople, parseDiscoverQuery, searchDiscover, type DiscoverItem, type DiscoverPerson } from "@/lib/discover/search";
 
 const people: DiscoverPerson[] = [
   { ownerId: "a", slug: "ana", displayName: "Ana Ruiz", bio: "Serverless meetups in Valencia", country: "ES" },
@@ -66,5 +66,19 @@ describe("searchDiscover", () => {
   it("matches every word, in any order", () => {
     expect(searchDiscover(people, items, { q: "patterns event", category: null }).items.map((c) => c.id)).toEqual(["1"]);
     expect(searchDiscover(people, items, { q: "patterns rust", category: null }).items).toEqual([]);
+  });
+});
+
+describe("daily order", () => {
+  const items = ["a1", "a2", "a3", "b1", "c1"].map((id) => ({ id, ownerId: id[0] }));
+  it("lets everyone take turns before anyone gets a second item", () => {
+    const mixed = dailyMix(items, "2026-12-18");
+    expect(new Set(mixed.slice(0, 3).map((i) => i.ownerId))).toEqual(new Set(["a", "b", "c"]));
+    expect(mixed).toHaveLength(5);
+  });
+  it("is stable within a day and changes between days", () => {
+    expect(dailyMix(items, "2026-12-18")).toEqual(dailyMix(items, "2026-12-18"));
+    const people = Array.from({ length: 12 }, (_, i) => ({ slug: `p${i}` }));
+    expect(dailyPeople(people, "2026-12-18")).not.toEqual(dailyPeople(people, "2026-12-19"));
   });
 });

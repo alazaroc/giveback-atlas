@@ -11,6 +11,21 @@ import { useWorkspace } from "./WorkspaceContext";
 
 type StatusFilter = "all" | "draft" | "public" | "hidden";
 
+type Status = "public" | "draft" | "hidden";
+
+/** Hidden wins over draft: a hidden item never shows, whatever its review state. */
+function statusOf(c: Pick<Contribution, "editorialStatus" | "visibility">): Status {
+  if (c.visibility === "hidden") return "hidden";
+  return c.editorialStatus === "approved" ? "public" : "draft";
+}
+
+/** The whole block is tinted by status; the label says it in words too, so color is never the only cue. */
+const STATUS_STYLES: Record<Status, { block: string; text: string; label: string }> = {
+  public: { block: "border-sage/30 bg-sage-soft", text: "text-sage", label: "Approved · on your public profile" },
+  draft: { block: "border-amber/30 bg-amber-soft", text: "text-amber", label: "Draft · not public yet" },
+  hidden: { block: "border-line bg-stone-soft", text: "text-muted", label: "Hidden · only you can see it" },
+};
+
 export function ContributionsPanel() {
   const { store, contributions, loading, error, reload } = useWorkspace();
   const [editing, setEditing] = useState<Contribution | null>(null);
@@ -85,14 +100,20 @@ export function ContributionsPanel() {
           <Button variant="primary" onClick={() => setEditing(newContribution())}>
             + Add a contribution
           </Button>
-          <p className="text-muted text-sm">Talks, events and tools are easiest to add by hand. Use Import for GitHub, DEV and blogs.</p>
+          <p className="text-muted text-sm">Talks, workshops, events you organized, people you helped: add each one with a link to it.</p>
         </div>
       )}
 
-      <div className="border-line bg-card grid gap-3 rounded-2xl border p-3 sm:grid-cols-[1fr_auto_auto]">
+      <div className="border-line bg-card grid gap-3 rounded-2xl border p-3 sm:grid-cols-[1fr_auto_auto_auto]">
         <label>
           <span className="sr-only">Search</span>
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your catalog" className={inputClass} />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search your catalog"
+            className={inputClass}
+          />
         </label>
         <label>
           <span className="sr-only">Category</span>
@@ -114,6 +135,17 @@ export function ContributionsPanel() {
             <option value="hidden">Hidden</option>
           </select>
         </label>
+        <Button
+          variant="ghost"
+          disabled={!query && !category && status === "all"}
+          onClick={() => {
+            setQuery("");
+            setCategory("");
+            setStatus("all");
+          }}
+        >
+          Clear
+        </Button>
       </div>
 
       {contributions.length === 0 ? (
@@ -123,14 +155,10 @@ export function ContributionsPanel() {
       ) : (
         <ul className="space-y-4" aria-label="Your contributions">
           {filtered.map((c) => (
-            <li key={c.id} className={c.visibility === "hidden" || c.editorialStatus === "draft" ? "opacity-80" : ""}>
-              <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
-                {c.editorialStatus === "draft" ? <span className="bg-paper-2 rounded-full px-2 py-0.5">Draft</span> : null}
-                {c.visibility === "hidden" ? <span className="bg-paper-2 rounded-full px-2 py-0.5">Hidden</span> : null}
-                {c.editorialStatus === "approved" && c.visibility === "visible" ? (
-                  <span className="bg-sage-soft text-sage rounded-full px-2 py-0.5">Approved</span>
-                ) : null}
-              </div>
+            <li key={c.id} className={`rounded-2xl border p-3 ${STATUS_STYLES[statusOf(c)].block}`}>
+              <p className={`mb-2 px-1 text-xs font-semibold tracking-wide uppercase ${STATUS_STYLES[statusOf(c)].text}`}>
+                {STATUS_STYLES[statusOf(c)].label}
+              </p>
               <ContributionCard contribution={c} showProvenance headingLevel={2} />
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button onClick={() => setEditing(c)}>Edit</Button>

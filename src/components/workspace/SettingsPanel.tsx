@@ -1,4 +1,5 @@
 "use client";
+import { ProfilePreview } from "../ProfilePreview";
 import { track } from "@/lib/analytics/client";
 import Link from "next/link";
 import { useState } from "react";
@@ -269,6 +270,12 @@ function SettingsForm({ profile, setMessage }: { profile: Profile; setMessage: (
               </>
             ) : (
               <>
+                <details className="text-sm">
+                  <summary className="text-accent-strong cursor-pointer font-semibold">See how your profile will look</summary>
+                  <div className="mt-3">
+                    <ProfilePreview profile={profile} contributions={contributions} />
+                  </div>
+                </details>
                 <p className="text-sm">When you publish, anyone with the link can see:</p>
                 <ul className="text-ink/85 list-inside list-disc text-sm">
                   <li>your name, bio, affiliations and, if you chose one, your country on the Discover map;</li>
@@ -279,29 +286,32 @@ function SettingsForm({ profile, setMessage }: { profile: Profile; setMessage: (
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />I want to
                   publish this information, and I can unpublish or delete it at any time.
                 </label>
-                <PreferenceToggle
-                  id="publish-discoverable"
-                  checked={shareOnPublish.discoverable}
-                  disabled={busy}
-                  label="Also list me in Discover"
-                  hint="Others can find you by searching and on the map. You can turn this off at any time."
-                  onChange={(discoverable) => setShareOnPublish({ ...shareOnPublish, discoverable })}
-                />
-                <PreferenceToggle
-                  id="publish-indexing"
-                  checked={shareOnPublish.allowIndexing}
-                  disabled={busy}
-                  label="Also allow search engines"
-                  hint="Google and others may show your profile in results. You can turn this off at any time."
-                  onChange={(allowIndexing) => setShareOnPublish({ ...shareOnPublish, allowIndexing })}
-                />
+                {consent ? (
+                  <div className="border-line ml-6 space-y-3 border-l-2 pl-4">
+                    <PreferenceToggle
+                      id="publish-discoverable"
+                      checked={shareOnPublish.discoverable}
+                      disabled={busy}
+                      label="Also list me in Discover"
+                      hint="Others can find you by searching and on the map. You can turn this off at any time."
+                      onChange={(discoverable) => setShareOnPublish({ ...shareOnPublish, discoverable })}
+                    />
+                    <PreferenceToggle
+                      id="publish-indexing"
+                      checked={shareOnPublish.allowIndexing}
+                      disabled={busy}
+                      label="Also allow search engines"
+                      hint="Google and others may show your profile in results. You can turn this off at any time."
+                      onChange={(allowIndexing) => setShareOnPublish({ ...shareOnPublish, allowIndexing })}
+                    />
+                  </div>
+                ) : null}
                 <Button
                   variant="primary"
                   disabled={!consent || busy}
                   onClick={() =>
                     void run(async () => {
-                      await store.saveProfile({ ...profile, ...shareOnPublish });
-                      await account.setPublished(true);
+                      await account.setPublished(true, shareOnPublish);
                       setPrefs(shareOnPublish);
                       track("profile_published");
                     }, "Published. Share your profile link!")
@@ -313,38 +323,40 @@ function SettingsForm({ profile, setMessage }: { profile: Profile; setMessage: (
             )}
           </section>
 
-          <section className="border-line bg-card space-y-4 rounded-2xl border p-5" aria-labelledby="findable">
-            <h2 id="findable" className="font-serif text-2xl font-semibold">
-              Where people can find you
-            </h2>
-            <p className="text-muted text-sm">
-              Publishing makes your profile reachable by its link. These two choices are separate from publishing, and you can change them
-              at any time.
-            </p>
-            <PreferenceToggle
-              id="p-discoverable"
-              checked={prefs.discoverable}
-              disabled={busy}
-              label="Show me in Discover"
-              hint="Your profile and public contributions appear in the Discover directory and map, next to other people's."
-              onChange={(discoverable) =>
-                void savePrefs({ ...prefs, discoverable }, discoverable ? "You're in Discover." : "Removed from Discover.")
-              }
-            />
-            <PreferenceToggle
-              id="p-indexing"
-              checked={prefs.allowIndexing}
-              disabled={busy}
-              label="Allow search engines"
-              hint="Search engines may index your public profile and yearbooks. Off means we ask them not to."
-              onChange={(allowIndexing) =>
-                void savePrefs(
-                  { ...prefs, allowIndexing },
-                  allowIndexing ? "Search engines may index your profile." : "We'll ask search engines not to index your profile.",
-                )
-              }
-            />
-          </section>
+          {profile?.isPublished ? (
+            <section className="border-line bg-card space-y-4 rounded-2xl border p-5" aria-labelledby="findable">
+              <h2 id="findable" className="font-serif text-2xl font-semibold">
+                Where people can find you
+              </h2>
+              <p className="text-muted text-sm">
+                Publishing makes your profile reachable by its link. These two choices are separate from publishing, and you can change them
+                at any time.
+              </p>
+              <PreferenceToggle
+                id="p-discoverable"
+                checked={prefs.discoverable}
+                disabled={busy}
+                label="Show me in Discover"
+                hint="Your profile and public contributions appear in the Discover directory and map, next to other people's."
+                onChange={(discoverable) =>
+                  void savePrefs({ ...prefs, discoverable }, discoverable ? "You're in Discover." : "Removed from Discover.")
+                }
+              />
+              <PreferenceToggle
+                id="p-indexing"
+                checked={prefs.allowIndexing}
+                disabled={busy}
+                label="Allow search engines"
+                hint="Search engines may index your public profile and yearbooks. Off means we ask them not to."
+                onChange={(allowIndexing) =>
+                  void savePrefs(
+                    { ...prefs, allowIndexing },
+                    allowIndexing ? "Search engines may index your profile." : "We'll ask search engines not to index your profile.",
+                  )
+                }
+              />
+            </section>
+          ) : null}
 
           <section className="border-line bg-card space-y-3 rounded-2xl border p-5" aria-labelledby="export">
             <h2 id="export" className="font-serif text-2xl font-semibold">

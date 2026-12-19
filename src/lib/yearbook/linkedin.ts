@@ -1,12 +1,13 @@
 import { CATEGORY_LABELS } from "../../content/en";
-import { primaryUrl, visibleCounts } from "../domain/publication";
+import { highlightIds, primaryUrl, visibleCounts } from "../domain/publication";
 import type { Category, Contribution, Profile, Yearbook } from "../domain/types";
 
 const MAX_FEATURED_IN_POST = 5;
 
 export interface PostInput {
   profile: Pick<Profile, "displayName" | "slug">;
-  yearbook: Pick<Yearbook, "year" | "acknowledgments" | "countVisibility" | "featuredIds" | "favoriteId">;
+  yearbook: Pick<Yearbook, "year" | "acknowledgments" | "countVisibility" | "featuredIds" | "favoriteId"> &
+    Partial<Pick<Yearbook, "headline">>;
   contributions: Contribution[];
   /** The published profile address. Without one the post has no profile link: it is never invented. */
   profileUrl: string | null;
@@ -17,14 +18,16 @@ export function buildLinkedInDraft({ yearbook, contributions, profileUrl }: Post
   const byId = new Map(contributions.map((c) => [c.id, c]));
   const ordered = [
     ...(yearbook.favoriteId ? [yearbook.favoriteId] : []),
-    ...yearbook.featuredIds.filter((id) => id !== yearbook.favoriteId),
+    ...highlightIds(yearbook, contributions).filter((id) => id !== yearbook.favoriteId),
   ];
   const featured = ordered
     .map((id) => byId.get(id))
     .filter((c): c is Contribution => !!c && c.editorialStatus === "approved" && c.visibility === "visible")
     .slice(0, MAX_FEATURED_IN_POST);
 
+  const headline = yearbook.headline?.trim();
   const lines: string[] = [
+    ...(headline ? [headline, ""] : []),
     `This is what I shared with the community in ${yearbook.year}.`,
     "",
     "Not a score or a ranking: just things you can read, reuse, watch or join.",

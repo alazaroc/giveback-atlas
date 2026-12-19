@@ -48,7 +48,17 @@ function trialName(): string {
   }
 }
 
+/** True when the visitor built something in the trial and already saw their profile preview there. */
+function trialHasContributions(): boolean {
+  try {
+    return new SandboxStore(window.localStorage).snapshot().contributions.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 function AccountGate({ children }: { children: React.ReactNode }) {
+  const [fromTrial] = useState(trialHasContributions);
   const { profile, loading, error, store, reload } = useWorkspace();
   const [name, setName] = useState(trialName);
   const [slug, setSlug] = useState("");
@@ -63,11 +73,17 @@ function AccountGate({ children }: { children: React.ReactNode }) {
       className="border-line bg-card mx-auto max-w-md space-y-4 rounded-2xl border p-6"
       onSubmit={async (e) => {
         e.preventDefault();
+        const publish = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "publish";
         const err = slugError(effectiveSlug) ?? (name.trim() ? null : "Add your name.");
         setProblem(err);
         if (err) return;
         try {
-          await (store as AccountStore).createProfile({ slug: effectiveSlug, displayName: name.trim() });
+          const account = store as AccountStore;
+          await account.createProfile({ slug: effectiveSlug, displayName: name.trim() });
+          if (publish) {
+            await account.setPublished(true, { discoverable: true, allowIndexing: true });
+            track("profile_published", "onboarding");
+          }
           await reload();
         } catch (e) {
           setProblem(
@@ -77,7 +93,9 @@ function AccountGate({ children }: { children: React.ReactNode }) {
       }}
     >
       <h2 className="font-serif text-2xl font-semibold">Create your Giveback Profile</h2>
-      <p className="text-muted text-sm">It stays private until you choose to publish it.</p>
+      <p className="text-muted text-sm">
+        A public page with the contributions you approve, so others can find them, read them and reuse them.
+      </p>
       <Field label="Your name" htmlFor="onb-name">
         <input id="onb-name" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} autoFocus />
       </Field>
@@ -92,10 +110,32 @@ function AccountGate({ children }: { children: React.ReactNode }) {
           className={inputClass}
         />
       </Field>
+      {fromTrial ? (
+        <ul className="text-muted list-inside list-disc space-y-1 text-sm">
+          <li>Anyone with the link sees your name and the contributions you approved, with their links. Nothing else.</li>
+          <li>You appear in Discover and search engines can find you. You can turn both off.</li>
+          <li>You can unpublish or delete everything at any time.</li>
+        </ul>
+      ) : (
+        <p className="text-muted text-sm">It stays private while you add contributions. You&apos;ll see a preview before you publish.</p>
+      )}
       {problem ? <Notice tone="error">{problem}</Notice> : null}
-      <Button type="submit" variant="primary">
-        Create my private profile
-      </Button>
+      <div className="flex flex-col gap-2">
+        {fromTrial ? (
+          <>
+            <Button type="submit" variant="primary" name="mode" value="publish">
+              Create and publish my profile
+            </Button>
+            <Button type="submit" variant="ghost" name="mode" value="private">
+              Keep it private for now
+            </Button>
+          </>
+        ) : (
+          <Button type="submit" variant="primary" name="mode" value="private">
+            Create my profile
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

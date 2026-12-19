@@ -65,7 +65,7 @@ export function CreateYourOwn() {
     <aside className="border-line text-muted mt-14 flex flex-col gap-2 border-t pt-6 text-sm sm:flex-row sm:items-center sm:justify-between">
       <p>
         Made with Giveback Atlas.{" "}
-        <Link href="/create" className="text-accent-strong font-semibold hover:underline">
+        <Link href="/try" className="text-accent-strong font-semibold hover:underline">
           Create your own, free
         </Link>
       </p>

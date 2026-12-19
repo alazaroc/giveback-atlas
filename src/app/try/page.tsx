@@ -1,6 +1,6 @@
 "use client";
-import { OverviewPanel } from "@/components/workspace/OverviewPanel";
+import { SourcesStep } from "@/components/workspace/SourcesStep";
 
 export default function Page() {
-  return <OverviewPanel />;
+  return <SourcesStep reviewHref="/try/review" />;
 }

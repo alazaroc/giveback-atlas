@@ -1,6 +1,5 @@
-"use client";
-import { ContributionsPanel } from "@/components/workspace/ContributionsPanel";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <ContributionsPanel />;
+  redirect("/try/review");
 }

@@ -1,12 +1,12 @@
 import { CATEGORY_LABELS } from "../../content/en";
 import { truncate } from "../net/sanitize";
-import { visibleCounts } from "../domain/publication";
-import type { Category, Contribution, Profile, Yearbook } from "../domain/types";
+import { belongsToYear, highlightIds, visibleCounts, yearOf } from "../domain/publication";
+import { CATEGORIES, type Category, type Contribution, type Profile, type Yearbook } from "../domain/types";
 
 export const IMAGE_FORMATS = {
-  landscape: { width: 1200, height: 627, label: "LinkedIn post (1200×627)", maxItems: 3, titleChars: 70 },
-  square: { width: 1080, height: 1080, label: "Square (1080×1080)", maxItems: 5, titleChars: 64 },
-  portrait: { width: 1080, height: 1350, label: "Portrait (1080×1350)", maxItems: 7, titleChars: 64 },
+  landscape: { width: 1200, height: 627, label: "LinkedIn post (1200×627)", maxItems: 1, titleChars: 70, dotsPerMonth: 5 },
+  square: { width: 1080, height: 1080, label: "Square (1080×1080)", maxItems: 3, titleChars: 64, dotsPerMonth: 10 },
+  portrait: { width: 1080, height: 1350, label: "Portrait (1080×1350)", maxItems: 3, titleChars: 64, dotsPerMonth: 14 },
 } as const;
 export type ImageFormat = keyof typeof IMAGE_FORMATS;
 
@@ -23,6 +23,12 @@ export interface CardLayout {
   headline: string;
   favorite: { title: string; category: string } | null;
   items: { title: string; category: string }[];
+  /** The year at a glance: for each month, one dot per contribution, by category. Over the cap, `more` says how many. */
+  months: { dots: Category[]; more: number }[];
+  /** Projects started earlier and still maintained this year (up to 12 dots), shown apart from the months. */
+  kept: Category[];
+  /** Categories that appear in the year, for the legend under the months. */
+  legend: { category: Category; label: string }[];
   counts: { label: string; value: number }[];
   footerUrl: string;
 }
@@ -47,12 +53,28 @@ export function layoutCard(input: CardInput, format: ImageFormat): CardLayout {
   };
 
   const favorite = usable(input.yearbook.favoriteId);
-  const items = input.yearbook.featuredIds
+  const items = highlightIds(input.yearbook, input.contributions)
     .filter((id) => id !== favorite?.id)
     .map(usable)
     .filter((c): c is Contribution => !!c)
     .slice(0, favorite ? spec.maxItems - 1 : spec.maxItems)
     .map((c) => ({ title: truncate(c.title, spec.titleChars), category: CATEGORY_LABELS[c.category] }));
+
+  const months = Array.from({ length: 12 }, () => [] as Category[]);
+  const year = input.yearbook.year;
+  const kept: Category[] = [];
+  for (const c of input.contributions) {
+    if (c.editorialStatus !== "approved" || c.visibility !== "visible" || !belongsToYear(c, year)) continue;
+    // Same rule as the profile timeline: a month dot only for what was first shared that year.
+    if (yearOf(c) !== year) {
+      kept.push(c.category);
+      continue;
+    }
+    const date = c.firstPublishedAt;
+    const month = date && date.length >= 7 ? Number(date.slice(5, 7)) - 1 : -1;
+    if (month >= 0) months[month].push(c.category);
+  }
+  const present = new Set([...months.flat(), ...kept]);
 
   const counts = (
     Object.entries(visibleCounts(input.contributions, input.yearbook.countVisibility, input.yearbook.year)) as [Category, number][]
@@ -66,9 +88,15 @@ export function layoutCard(input: CardInput, format: ImageFormat): CardLayout {
     height: spec.height,
     displayName: truncate(input.profile.displayName, 40),
     year: input.yearbook.year,
-    headline: truncate(input.yearbook.headline || `My year of giving back`, format === "landscape" ? 70 : 90),
+    headline: truncate(input.yearbook.headline || `What I shared in ${input.yearbook.year}`, format === "landscape" ? 70 : 90),
     favorite: favorite ? { title: truncate(favorite.title, 90), category: CATEGORY_LABELS[favorite.category] } : null,
     items,
+    months: months.map((dots) => {
+      const ordered = [...dots].sort((a, b) => CATEGORIES.indexOf(a) - CATEGORIES.indexOf(b));
+      return { dots: ordered.slice(0, spec.dotsPerMonth), more: Math.max(0, ordered.length - spec.dotsPerMonth) };
+    }),
+    kept: [...kept].sort((a, b) => CATEGORIES.indexOf(a) - CATEGORIES.indexOf(b)).slice(0, 12),
+    legend: CATEGORIES.filter((c) => present.has(c)).map((category) => ({ category, label: CATEGORY_LABELS[category] })),
     counts: counts.slice(0, format === "landscape" ? 3 : 6),
     footerUrl: input.profileUrl.replace(/^https?:\/\//, ""),
   };

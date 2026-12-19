@@ -24,7 +24,7 @@ test.describe("home @mobile", () => {
 
   test("CTAs lead to onboarding and the example", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Create your Giveback Profile" })).toHaveAttribute("href", "/create");
+    await expect(page.getByRole("link", { name: "Create your Giveback Profile" })).toHaveAttribute("href", "/try");
     await expect(page.getByRole("link", { name: "Explore an example" })).toHaveAttribute("href", "/u/demo");
   });
 
@@ -51,7 +51,7 @@ test.describe("home @mobile", () => {
   for (const width of [360, 768, 1280]) {
     test(`has no accessibility violations at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of ["/", "/u/demo", "/u/demo/2026", "/create", "/privacy", "/discover"]) {
+      for (const path of ["/", "/u/demo", "/u/demo/2026", "/try", "/privacy", "/discover"]) {
         await page.goto(path);
         const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
         expect(results.violations.map((v) => `${path}: ${v.id} (${v.nodes.length})`)).toEqual([]);

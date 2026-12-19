@@ -4,15 +4,19 @@ import { isWithinPeriod, parseSinceYear } from "@/lib/import/period";
 import { trialItemCount, type SandboxSnapshot } from "@/lib/store/migrateSandbox";
 
 describe("isWithinPeriod", () => {
+  const gh = "github" as const;
   it("keeps a repository created long ago but still active in the period", () => {
-    expect(isWithinPeriod({ firstPublishedAt: "2019-03-01", lastUpdatedAt: "2026-05-01" }, 2026)).toBe(true);
+    expect(isWithinPeriod({ firstPublishedAt: "2019-03-01", lastUpdatedAt: "2026-05-01", sourcePlatform: gh }, 2026)).toBe(true);
   });
   it("drops what was created and last touched before the period", () => {
-    expect(isWithinPeriod({ firstPublishedAt: "2019-03-01", lastUpdatedAt: "2021-05-01" }, 2026)).toBe(false);
+    expect(isWithinPeriod({ firstPublishedAt: "2019-03-01", lastUpdatedAt: "2021-05-01", sourcePlatform: gh }, 2026)).toBe(false);
+  });
+  it("keeps an article in the year it came out, even if it was edited later", () => {
+    expect(isWithinPeriod({ firstPublishedAt: "2023-03-01", lastUpdatedAt: "2026-05-01", sourcePlatform: "rss" }, 2026)).toBe(false);
   });
   it("keeps undated items and everything when there is no limit", () => {
-    expect(isWithinPeriod({ firstPublishedAt: null, lastUpdatedAt: null }, 2026)).toBe(true);
-    expect(isWithinPeriod({ firstPublishedAt: "2001-01-01", lastUpdatedAt: null }, null)).toBe(true);
+    expect(isWithinPeriod({ firstPublishedAt: null, lastUpdatedAt: null, sourcePlatform: "rss" }, 2026)).toBe(true);
+    expect(isWithinPeriod({ firstPublishedAt: "2001-01-01", lastUpdatedAt: null, sourcePlatform: "rss" }, null)).toBe(true);
   });
 });
 

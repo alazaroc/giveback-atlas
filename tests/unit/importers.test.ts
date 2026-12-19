@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { importDevto, mapDevtoArticle, parseDevtoUsername } from "@/lib/import/devto";
-import { importGithub, parseGithubLogin } from "@/lib/import/github";
+import { importGithub, mapRepo, parseGithubLogin } from "@/lib/import/github";
 import { discoverFeedUrl, importRss, parseFeed } from "@/lib/import/rss";
 import { ImportError } from "@/lib/import/types";
 import type { Resolver } from "@/lib/net/safeFetch";
@@ -210,5 +210,13 @@ describe("RSS/Atom importer", () => {
             }),
     });
     expect(result.items).toHaveLength(1);
+  });
+});
+
+describe("archived repositories", () => {
+  it("belong to the year they were created, not to the year they were archived", () => {
+    const repo = { ...REPOS[0], archived: true, created_at: "2022-03-16T00:00:00Z", pushed_at: "2026-05-24T00:00:00Z" };
+    expect(mapRepo(repo as Parameters<typeof mapRepo>[0]).lastUpdatedAt).toBeNull();
+    expect(mapRepo(REPOS[0] as Parameters<typeof mapRepo>[0]).lastUpdatedAt).toBe("2026-10-02");
   });
 });

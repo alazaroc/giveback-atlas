@@ -7,9 +7,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   if (currentEnvironment() === "preview") return { rules: [{ userAgent: "*", disallow: "/" }] };
   const origin = await requestOrigin();
   return {
-    rules: [
-      { userAgent: "*", allow: ["/", "/u/", "/try", "/create", "/discover"], disallow: ["/dashboard", "/api/", "/sign-in", "/sign-up"] },
-    ],
+    rules: [{ userAgent: "*", allow: ["/", "/u/", "/try", "/discover"], disallow: ["/dashboard", "/api/", "/sign-in", "/sign-up"] }],
     sitemap: `${origin}/sitemap.xml`,
   };
 }

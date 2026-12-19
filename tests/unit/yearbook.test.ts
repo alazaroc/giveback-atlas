@@ -91,7 +91,14 @@ describe("image layout", () => {
       },
       "square",
     );
-    expect(empty).toMatchObject({ favorite: null, items: [], counts: [], headline: "My year of giving back" });
+    // No picks: the image falls back to the year's latest contributions instead of looking empty.
+    expect(empty).toMatchObject({ favorite: null, counts: [], headline: `What I shared in ${DEMO_YEARBOOK.year}` });
+    expect(empty.items.length).toBeGreaterThan(0);
+    const nothing = layoutCard(
+      { ...{ profile: DEMO_PROFILE, profileUrl }, yearbook: { ...DEMO_YEARBOOK, favoriteId: null, featuredIds: [] }, contributions: [] },
+      "square",
+    );
+    expect(nothing.items).toEqual([]);
   });
 });
 
@@ -122,7 +129,7 @@ describe("review hints", () => {
 describe("timeline", () => {
   it("places public items by month, keeps year-only items apart and never shows drafts", async () => {
     const { buildTimeline } = await import("@/components/Timeline");
-    const base = contributions[0];
+    const base = { ...contributions[0], lastUpdatedAt: null };
     const rows = buildTimeline([
       { ...base, id: "a", firstPublishedAt: "2026-03-14" },
       { ...base, id: "b", firstPublishedAt: "2026-03" },
@@ -134,6 +141,21 @@ describe("timeline", () => {
     expect(rows[0].months[2].map((c) => c.id)).toEqual(["a", "b"]);
     expect(rows[0].yearOnly.map((c) => c.id)).toEqual(["c"]);
     expect(rows[0].months[4]).toEqual([]);
+  });
+});
+
+describe("timeline: maintained projects", () => {
+  it("does not put a repository in the month of its last push; it is 'kept going' in that year", async () => {
+    const { buildTimeline } = await import("@/components/Timeline");
+    const base = { ...contributions[0], sourcePlatform: "github" as const };
+    const rows = buildTimeline([
+      { ...base, id: "old", firstPublishedAt: "2022-03-16", lastUpdatedAt: "2026-12-10" },
+      { ...base, id: "new", firstPublishedAt: "2026-05-02", lastUpdatedAt: "2026-12-10" },
+    ]);
+    expect(rows.map((r) => r.year)).toEqual([2026]);
+    expect(rows[0].months[11]).toEqual([]);
+    expect(rows[0].months[4].map((c) => c.id)).toEqual(["new"]);
+    expect(rows[0].kept.map((c) => c.id)).toEqual(["old"]);
   });
 });
 

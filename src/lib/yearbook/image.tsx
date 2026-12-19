@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import QRCode from "qrcode";
 import { FRAUNCES_400_ITALIC, FRAUNCES_600, INTER_400, INTER_600 } from "./fonts.generated";
+import type { Category } from "../domain/types";
 import type { CardLayout } from "./layout";
 
 const PALETTE = {
@@ -12,6 +13,88 @@ const PALETTE = {
   line: "#E6DCC8",
   card: "#FFFFFF",
 } as const;
+
+/** Same colors as the site's category chips (`--cat-*` in globals.css). */
+const CATEGORY_COLORS: Record<Category, string> = {
+  open_source_projects: "#35614e",
+  open_source_collaborations: "#2c5966",
+  shared_apps: "#6a3f68",
+  articles_resources: "#a9441c",
+  talks_workshops: "#7f540f",
+  community_events: "#3b4985",
+};
+const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+
+/** The year at a glance: twelve columns, one dot per contribution, coloured by category. No totals. */
+function YearStrip({ layout }: { layout: CardLayout }) {
+  const wide = layout.format === "landscape";
+  const dot = wide ? 12 : 20;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", marginTop: wide ? 12 : 36 }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: wide ? 10 : 14 }}>
+        {layout.months.map((month, i) => (
+          <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
+            <div style={{ display: "flex", flexDirection: "column-reverse", alignItems: "center", gap: 4 }}>
+              {month.dots.map((category, j) => (
+                <div
+                  key={j}
+                  style={{ display: "flex", width: dot, height: dot, borderRadius: dot / 2, backgroundColor: CATEGORY_COLORS[category] }}
+                />
+              ))}
+              {month.more > 0 ? <div style={{ display: "flex", fontSize: 14, color: PALETTE.muted }}>+{month.more}</div> : null}
+            </div>
+            <div
+              style={{
+                display: "flex",
+                marginTop: 8,
+                paddingTop: 6,
+                width: "100%",
+                justifyContent: "center",
+                borderTop: `2px solid ${PALETTE.line}`,
+                fontSize: wide ? 16 : 20,
+                color: PALETTE.muted,
+              }}
+            >
+              {MONTH_LETTERS[i]}
+            </div>
+          </div>
+        ))}
+      </div>
+      {layout.kept.length > 0 ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 10, fontSize: wide ? 16 : 20, color: PALETTE.muted }}>
+          <div style={{ display: "flex", marginRight: 6 }}>Started earlier, kept going:</div>
+          {layout.kept.map((category, i) => (
+            <div
+              key={i}
+              style={{ display: "flex", width: dot, height: dot, borderRadius: dot / 2, backgroundColor: CATEGORY_COLORS[category] }}
+            />
+          ))}
+        </div>
+      ) : null}
+      {layout.legend.length > 0 ? (
+        <div
+          style={{ display: "flex", flexWrap: "wrap", gap: wide ? 16 : 22, marginTop: 12, fontSize: wide ? 16 : 20, color: PALETTE.muted }}
+        >
+          {layout.legend.map((entry) => (
+            <div key={entry.category} style={{ display: "flex", alignItems: "center" }}>
+              <div
+                style={{
+                  display: "flex",
+                  width: 12,
+                  height: 12,
+                  borderRadius: 6,
+                  marginRight: 8,
+                  backgroundColor: CATEGORY_COLORS[entry.category],
+                }}
+              />
+              {entry.label}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function font(base64: string): ArrayBuffer {
   const bytes = Buffer.from(base64, "base64");
@@ -27,7 +110,7 @@ const FONTS = [
 
 function Card({ layout, qr }: { layout: CardLayout; qr: string | null }) {
   const wide = layout.format === "landscape";
-  const pad = wide ? 56 : 72;
+  const pad = wide ? 44 : 72;
   return (
     <div
       style={{
@@ -49,10 +132,10 @@ function Card({ layout, qr }: { layout: CardLayout; qr: string | null }) {
       <div
         style={{
           display: "flex",
-          marginTop: wide ? 28 : 48,
+          marginTop: wide ? 16 : 48,
           fontFamily: "Fraunces",
           fontWeight: 600,
-          fontSize: wide ? 50 : 64,
+          fontSize: wide ? 44 : 64,
           lineHeight: 1.1,
         }}
       >
@@ -64,8 +147,8 @@ function Card({ layout, qr }: { layout: CardLayout; qr: string | null }) {
           style={{
             display: "flex",
             flexDirection: "column",
-            marginTop: wide ? 24 : 40,
-            padding: wide ? "18px 24px" : "28px 32px",
+            marginTop: wide ? 16 : 40,
+            padding: wide ? "12px 20px" : "28px 32px",
             backgroundColor: PALETTE.card,
             borderLeft: `8px solid ${PALETTE.accent}`,
             borderRadius: 12,
@@ -78,7 +161,7 @@ function Card({ layout, qr }: { layout: CardLayout; qr: string | null }) {
               marginTop: 6,
               fontFamily: "Fraunces",
               fontStyle: "italic",
-              fontSize: wide ? 30 : 38,
+              fontSize: wide ? 26 : 38,
               lineHeight: 1.2,
             }}
           >
@@ -107,6 +190,10 @@ function Card({ layout, qr }: { layout: CardLayout; qr: string | null }) {
       </div>
 
       <div style={{ display: "flex", flex: 1 }} />
+
+      {layout.months.some((m) => m.dots.length) || layout.kept.length ? <YearStrip layout={layout} /> : null}
+
+      <div style={{ display: "flex", height: wide ? 10 : 28 }} />
 
       {layout.counts.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 20 }}>

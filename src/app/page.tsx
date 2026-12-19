@@ -23,7 +23,7 @@ export default function HomePage() {
             <p className="text-muted mt-4 text-base">{HOME.hero.support}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/create"
+                href="/try"
                 className="bg-accent hover:bg-accent-strong inline-flex min-h-12 items-center justify-center rounded-xl px-6 font-semibold text-white"
               >
                 {HOME.hero.primaryCta}
@@ -194,7 +194,7 @@ export default function HomePage() {
         </h2>
         <p className="text-ink/85 mx-auto mt-5 max-w-2xl text-lg">{HOME.closing.body}</p>
         <Link
-          href="/create"
+          href="/try"
           className="bg-accent hover:bg-accent-strong mt-8 inline-flex min-h-12 items-center justify-center rounded-xl px-8 font-semibold text-white"
         >
           {HOME.closing.cta}

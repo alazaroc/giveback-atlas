@@ -7,7 +7,7 @@ import { CATEGORY_LABELS, DISCOVER } from "@/content/en";
 import { DEMO_PROFILE, DEMO_SLUG } from "@/content/demo";
 import { anonClient, isBackendConfigured } from "@/lib/backend/server";
 import { CONTRIBUTION_SELECT, toContribution, type ContributionRow } from "@/lib/backend/rows";
-import { parseDiscoverQuery, searchDiscover, type DiscoverItem, type DiscoverPerson } from "@/lib/discover/search";
+import { dailyMix, dailyPeople, parseDiscoverQuery, searchDiscover, type DiscoverItem, type DiscoverPerson } from "@/lib/discover/search";
 import { CATEGORIES, type Category } from "@/lib/domain/types";
 import { COUNTRY_NAMES } from "@/lib/geo/countries.generated";
 import { MAP_HEIGHT, MAP_WIDTH, worldShapes } from "@/lib/geo/worldMap";
@@ -142,8 +142,10 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   const filtering = !!(query.q || query.category);
   const total = directory.people.length;
 
+  const day = new Date().toISOString().slice(0, 10);
+  const items = filtering ? result.items : dailyMix(result.items, day);
   const byCountry = new Map<string, DiscoverPerson[]>();
-  for (const p of result.people) {
+  for (const p of dailyPeople(result.people, day)) {
     const key = p.country && COUNTRY_NAMES[p.country] ? p.country : NOT_SHARED;
     byCountry.set(key, [...(byCountry.get(key) ?? []), p]);
   }
@@ -242,10 +244,14 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
             <span className="bg-line h-px flex-1" aria-hidden />
           </h2>
           <p className="text-muted mt-2 text-sm" aria-live="polite">
-            {result.items.length > SHOWN_ITEMS ? `The ${SHOWN_ITEMS} newest of ${result.items.length} matches.` : "Newest first."}
+            {filtering
+              ? result.items.length > SHOWN_ITEMS
+                ? `The ${SHOWN_ITEMS} newest of ${result.items.length} matches.`
+                : "Newest first."
+              : "Today's mix: everyone takes turns, and the order changes every day."}
           </p>
           <ul className="mt-4 grid gap-4 md:grid-cols-2">
-            {result.items.slice(0, SHOWN_ITEMS).map((c) => (
+            {items.slice(0, SHOWN_ITEMS).map((c) => (
               <li key={c.id} className="flex flex-col gap-2">
                 <ContributionCard contribution={c} headingLevel={3} />
                 <Link href={`/u/${c.person.slug}`} className="text-muted hover:text-ink px-1 text-sm">
@@ -279,11 +285,6 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
                       <PersonCard person={person} />
                     </li>
                   ))}
-                  {total < FEW_PEOPLE && code === groups[groups.length - 1][0] ? (
-                    <li>
-                      <ExampleCard />
-                    </li>
-                  ) : null}
                 </ul>
               </section>
             ))}
@@ -295,7 +296,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
         <p className="font-serif text-2xl font-semibold">{DISCOVER.ctaHeading}</p>
         <p className="text-ink/85 mt-2">{DISCOVER.ctaBody}</p>
         <Link
-          href="/create"
+          href="/try"
           className="bg-accent hover:bg-accent-strong mt-4 inline-flex min-h-11 items-center rounded-xl px-5 font-semibold text-white"
         >
           Create your Giveback Profile

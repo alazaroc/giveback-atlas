@@ -7,7 +7,7 @@ import { currentEnvironment } from "@/lib/site";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (currentEnvironment() === "preview") return [];
   const origin = await requestOrigin();
-  const pages: MetadataRoute.Sitemap = ["", "/create", "/discover", "/about", "/privacy"].map((path) => ({ url: `${origin}${path}` }));
+  const pages: MetadataRoute.Sitemap = ["", "/try", "/discover", "/about", "/privacy"].map((path) => ({ url: `${origin}${path}` }));
   if (!isBackendConfigured()) return pages;
   const { data } = await anonClient()
     .from("profiles")

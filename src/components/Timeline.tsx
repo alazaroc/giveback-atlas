@@ -1,5 +1,5 @@
 import { CATEGORY_LABELS } from "@/content/en";
-import { isPublicContribution, yearOf } from "@/lib/domain/publication";
+import { isPublicContribution, latestYearOf, yearOf } from "@/lib/domain/publication";
 import type { Contribution } from "@/lib/domain/types";
 import { formatDate } from "@/lib/site";
 
@@ -9,18 +9,31 @@ interface Row {
   year: number;
   months: Contribution[][];
   yearOnly: Contribution[];
+  /** Projects started in an earlier year and still maintained in this one: not new this year, so no month. */
+  kept: Contribution[];
 }
 
 /** Rows of 12 months per year; items known only by year go to the end of their row. No counts, no totals. */
 export function buildTimeline(contributions: Contribution[]): Row[] {
   const rows = new Map<number, Row>();
-  for (const c of contributions.filter(isPublicContribution)) {
-    const year = yearOf(c);
-    if (year === null) continue;
-    const row = rows.get(year) ?? { year, months: Array.from({ length: 12 }, () => []), yearOnly: [] };
-    const month = c.firstPublishedAt && c.firstPublishedAt.length >= 7 ? Number(c.firstPublishedAt.slice(5, 7)) - 1 : -1;
-    (month >= 0 ? row.months[month] : row.yearOnly).push(c);
+  const rowFor = (year: number) => {
+    const row = rows.get(year) ?? { year, months: Array.from({ length: 12 }, () => []), yearOnly: [], kept: [] };
     rows.set(year, row);
+    return row;
+  };
+  for (const c of contributions.filter(isPublicContribution)) {
+    const first = yearOf(c);
+    const latest = latestYearOf(c);
+    if (first === null || latest === null) continue;
+    // A dot marks when something was shared. A repository pushed to in December was not shared in December.
+    if (latest > first) {
+      rowFor(latest).kept.push(c);
+      continue;
+    }
+    const row = rowFor(first);
+    const date = c.firstPublishedAt ?? "";
+    const month = date.length >= 7 ? Number(date.slice(5, 7)) - 1 : -1;
+    (month >= 0 ? row.months[month] : row.yearOnly).push(c);
   }
   return [...rows.values()].sort((a, b) => b.year - a.year);
 }
@@ -73,6 +86,14 @@ export function Timeline({
                 </div>
               ))}
             </div>
+            {row.kept.length > 0 ? (
+              <div className="text-muted col-start-2 flex flex-wrap items-center gap-1 text-[11px]">
+                <span>Started earlier, kept going in {row.year}:</span>
+                {row.kept.map((c) => (
+                  <Dot key={c.id} c={c} size={size} linkBase={linkBase} />
+                ))}
+              </div>
+            ) : null}
             {row.yearOnly.length > 0 ? (
               <div className="text-muted col-start-2 flex flex-wrap items-center gap-1 text-[11px]">
                 <span>Sometime in {row.year}:</span>

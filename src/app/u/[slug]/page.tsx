@@ -12,7 +12,7 @@ import { BackendUnavailableError, getPublicProfile, getPublicYearbook } from "@/
 import { requestOrigin } from "@/lib/origin";
 import { profileRobots } from "@/lib/site";
 import { cardVersion } from "@/lib/yearbook/layout";
-import { groupByYearAndCategory, isPublicContribution, visibleCounts, yearOf } from "@/lib/domain/publication";
+import { belongsToYear, groupByYearAndCategory, isPublicContribution, latestYearOf, visibleCounts } from "@/lib/domain/publication";
 import { CATEGORIES, type Category } from "@/lib/domain/types";
 
 type Params = { slug: string };
@@ -70,14 +70,14 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const { profile, contributions, isDemo, years } = data;
   const origin = await requestOrigin();
   const publicItems = contributions.filter(isPublicContribution);
-  const allYears = [...new Set(publicItems.map(yearOf).filter((y): y is number => y !== null))].sort((a, b) => b - a);
+  const allYears = [...new Set(publicItems.map(latestYearOf).filter((y): y is number => y !== null))].sort((a, b) => b - a);
   const year = search.year && /^\d{4}$/.test(search.year) ? Number(search.year) : undefined;
   const category = CATEGORIES.includes(search.category as Category) ? (search.category as Category) : undefined;
   const q = (search.q ?? "").trim().toLowerCase().slice(0, 100);
 
   const filtered = publicItems.filter(
     (c) =>
-      (!year || yearOf(c) === year) &&
+      (!year || belongsToYear(c, year)) &&
       (!category || c.category === category) &&
       (!q || `${c.title} ${c.description}`.toLowerCase().includes(q)),
   );

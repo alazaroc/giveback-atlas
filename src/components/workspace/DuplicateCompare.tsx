@@ -9,7 +9,7 @@ interface Summary {
   urls: ContributionUrl[];
 }
 
-function Side({ label, item }: { label: string; item: Summary }) {
+export function Side({ label, item }: { label: string; item: Summary }) {
   return (
     <div className="bg-card border-line min-w-0 rounded-lg border p-3">
       <p className="text-muted text-xs font-semibold tracking-wide uppercase">{label}</p>

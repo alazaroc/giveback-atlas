@@ -89,7 +89,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       <h1 className="font-serif text-3xl font-semibold">{mode === "sign-up" ? "Create your account" : "Welcome back"}</h1>
       <p className="text-muted mt-2 text-sm">
         {mode === "sign-up"
-          ? "Your profile stays private until you choose to publish it."
+          ? "Next you choose your address and decide whether to publish. You can change it at any time."
           : "Sign in to edit your catalog and publish your profile."}
       </p>
       {fromTrial ? (

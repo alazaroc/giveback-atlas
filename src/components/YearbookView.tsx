@@ -1,7 +1,8 @@
 import { CATEGORY_LABELS } from "@/content/en";
-import { visibleCounts } from "@/lib/domain/publication";
+import { activityDate, belongsToYear, highlightIds, isPublicContribution, primaryUrl, visibleCounts } from "@/lib/domain/publication";
+import { formatDate } from "@/lib/site";
 import type { Category, Contribution, Profile, Yearbook } from "@/lib/domain/types";
-import { ContributionCard } from "./ContributionCard";
+import { CategoryChip, ContributionCard } from "./ContributionCard";
 import { Icon } from "./Icon";
 
 /** The annual narrative: favorite, featured items with source links, story, thanks and optional counts. */
@@ -17,10 +18,15 @@ export function YearbookView({
   const byId = new Map(contributions.map((c) => [c.id, c]));
   const isShown = (c: Contribution | undefined): c is Contribution => !!c && c.editorialStatus === "approved" && c.visibility === "visible";
   const favorite = yearbook.favoriteId ? byId.get(yearbook.favoriteId) : undefined;
-  const featured = yearbook.featuredIds
+  const featured = highlightIds(yearbook, contributions)
     .filter((id) => id !== yearbook.favoriteId)
     .map((id) => byId.get(id))
     .filter(isShown);
+  const shownIds = new Set([...(isShown(favorite) ? [favorite.id] : []), ...featured.map((c) => c.id)]);
+  // The highlights tell the story; the rest of the year stays one click away, each with its original link.
+  const rest = contributions
+    .filter((c) => isPublicContribution(c) && belongsToYear(c, yearbook.year) && !shownIds.has(c.id))
+    .sort((a, b) => (activityDate(b) ?? "").localeCompare(activityDate(a) ?? ""));
   const counts = Object.entries(visibleCounts(contributions, yearbook.countVisibility, yearbook.year)) as [Category, number][];
 
   return (
@@ -62,6 +68,33 @@ export function YearbookView({
               <ContributionCard key={c.id} contribution={c} headingLevel={3} />
             ))}
           </div>
+        </section>
+      ) : null}
+
+      {rest.length > 0 ? (
+        <section className="mx-auto mt-12 max-w-3xl" aria-labelledby="everything">
+          <h2 id="everything" className="mb-4 text-center font-serif text-2xl font-semibold">
+            {shownIds.size ? `Everything else I shared in ${yearbook.year}` : `What I shared in ${yearbook.year}`}
+          </h2>
+          <ul className="divide-line border-line bg-card divide-y rounded-2xl border">
+            {rest.map((c) => {
+              const url = primaryUrl(c);
+              const date = activityDate(c);
+              return (
+                <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+                  <CategoryChip category={c.category} compact />
+                  {url ? (
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 font-medium hover:underline">
+                      {c.title} <span aria-hidden>↗</span>
+                    </a>
+                  ) : (
+                    <span className="min-w-0 flex-1 font-medium">{c.title}</span>
+                  )}
+                  {date ? <span className="text-muted text-sm">{formatDate(date)}</span> : null}
+                </li>
+              );
+            })}
+          </ul>
         </section>
       ) : null}
 

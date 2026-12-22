@@ -103,12 +103,7 @@ export function YearbookEditor() {
       setYearbook(next);
       setMessage({
         tone: "success",
-        text:
-          publicationState === "published"
-            ? "Published. Your yearbook page is live."
-            : store.kind === "sandbox"
-              ? "Saved in this browser."
-              : "Saved as a draft.",
+        text: publicationState === "published" ? "Published. Your yearbook page is live." : "Saved as a draft.",
       });
     } catch (e) {
       setMessage({ tone: "error", text: (e as Error).message || COPY.genericError });
@@ -310,8 +305,8 @@ export function YearbookEditor() {
           />
           <Counter value={yearbook.acknowledgments} max={LIMITS.acknowledgments} />
         </Field>
-        <details className="text-sm">
-          <summary className="cursor-pointer font-semibold">Show numbers (off by default)</summary>
+        <fieldset className="text-sm">
+          <legend className="font-semibold">Numbers (optional, off by default)</legend>
           <p className="text-muted mt-1 text-xs">Show a plain count for a category. No totals, no charts, no rankings.</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {CATEGORIES.filter((c) => (counts[c] ?? 0) > 0).map((c) => (
@@ -325,7 +320,7 @@ export function YearbookEditor() {
               </label>
             ))}
           </div>
-        </details>
+        </fieldset>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" onClick={() => void save()}>
             Save
@@ -475,15 +470,7 @@ export function YearbookEditor() {
         <h2 id="publish-yb" className="font-serif text-2xl font-semibold">
           5. Publish
         </h2>
-        {store.kind === "sandbox" ? (
-          <p className="mt-2 text-sm">
-            Publishing needs an account.{" "}
-            <Link href="/sign-up?from=try" className="text-accent-strong font-semibold underline">
-              Sign up
-            </Link>{" "}
-            and your trial catalog comes with you.
-          </p>
-        ) : !profile?.isPublished ? (
+        {!profile?.isPublished ? (
           <p className="mt-2 text-sm">
             Your profile is private. Publish it first in{" "}
             <Link href="/dashboard/settings" className="font-semibold underline">

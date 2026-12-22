@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { CandidateReview } from "./CandidateReview";
+import { ReviewDeck } from "./ReviewDeck";
 import { SourcesStep } from "./SourcesStep";
 import { useWorkspace } from "./WorkspaceContext";
 
@@ -11,7 +11,7 @@ export function ImportPanel() {
   return (
     <div className="space-y-8">
       <SourcesStep reviewHref="#review" onImported={() => setRefreshKey((k) => k + 1)} />
-      <CandidateReview refreshKey={refreshKey} nextHref={`${basePath}/yearbook`} />
+      <ReviewDeck refreshKey={refreshKey} nextHref={`${basePath}/yearbook`} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
-import { SourcesStep } from "@/components/workspace/SourcesStep";
+import { TrialWizard } from "@/components/workspace/TrialWizard";
 
 export default function Page() {
-  return <SourcesStep reviewHref="/try/review" />;
+  return <TrialWizard />;
 }

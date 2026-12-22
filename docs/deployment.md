@@ -45,21 +45,16 @@ GitHub repository variables: `AWS_ROLE_FOR_GITHUB_DEPLOYMENTS` (role ARN) and `H
 
 Both environments offer "Continue with Google". The local stack offers email only, so it needs no secret. Giveback Atlas has its own Google OAuth client, stored in SSM Parameter Store (`eu-south-2`, profile `webs`) and copied into each environment as BACKEND variables:
 
-| SSM parameter                               | Type         | Amplify variable       |
-| ------------------------------------------- | ------------ | ---------------------- |
-| `/giveback-atlas/prod/google-client-id`     | String       | `GOOGLE_CLIENT_ID`     |
-| `/giveback-atlas/prod/google-client-secret` | SecureString | `GOOGLE_CLIENT_SECRET` |
+The client ID is public and sits in `amplify.jsonc` as a literal (copy of `/giveback-atlas/prod/google-client-id`). Amplify does not resolve `${env:…}` in `clientId`: it would send that text to Google, which answers "The OAuth client was not found". Only the secret is a reference, stored as a BACKEND secret from SSM (`/giveback-atlas/prod/google-client-secret`, SecureString):
 
 ```bash
 for env in preview production; do
-  aws ssm get-parameter --name /giveback-atlas/prod/google-client-id --query Parameter.Value --output text --profile webs --region eu-south-2 \
-    | aws amplifygen3 var set GOOGLE_CLIENT_ID --secret --scope BACKEND --env $env --profile webs --region eu-west-1
   aws ssm get-parameter --name /giveback-atlas/prod/google-client-secret --with-decryption --query Parameter.Value --output text --profile webs --region eu-south-2 \
     | aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env $env --profile webs --region eu-west-1
 done
 ```
 
-Amplify only resolves `${env:…}` in the auth config from SENSITIVE variables, so the client ID is set with `--secret` too, even though it isn't secret. Redeploy each environment afterwards.
+Redeploy each environment afterwards. To check what a backend sends to Google, call `auth.signIn.social({ provider: "google", callbackURL })` and read `client_id` in the returned URL.
 
 - The Google client must list each backend's callback as an authorized redirect URI:
   - `https://giveback-atlas.backend.amplify.app/auth/callback/google` (prod)
@@ -67,11 +62,11 @@ Amplify only resolves `${env:…}` in the auth config from SENSITIVE variables, 
 
 ## Variables
 
-| Name                                       | Scope                           | Purpose                                                                                                                                                                             |
-| ------------------------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SITE_URL`                                 | all                             | Absolute origin for metadata and images: `aws amplifygen3 var set SITE_URL https://… --env <env>`                                                                                   |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | backend, secret (the ID is not) | Google sign-in (see above)                                                                                                                                                          |
-| `GITHUB_TOKEN`                             | runtime, secret, optional       | Fine-grained token with **no repository access** (public data only) to raise GitHub's rate limit: `printf %s "$TOKEN" \| aws amplifygen3 var set GITHUB_TOKEN --secret --env <env>` |
+| Name                   | Scope                     | Purpose                                                                                                                                                                             |
+| ---------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SITE_URL`             | all                       | Absolute origin for metadata and images: `aws amplifygen3 var set SITE_URL https://… --env <env>`                                                                                   |
+| `GOOGLE_CLIENT_SECRET` | backend, secret           | Google sign-in (see above)                                                                                                                                                          |
+| `GITHUB_TOKEN`         | runtime, secret, optional | Fine-grained token with **no repository access** (public data only) to raise GitHub's rate limit: `printf %s "$TOKEN" \| aws amplifygen3 var set GITHUB_TOKEN --secret --env <env>` |
 
 `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY` are injected by Amplify on every deployment.
 

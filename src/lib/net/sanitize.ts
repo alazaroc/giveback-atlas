@@ -40,7 +40,18 @@ export function toPlainText(input: unknown, maxLength: number): string {
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  return truncate(text, maxLength);
+  return truncate(stripReadMore(text), maxLength);
+}
+
+/** Feeds often end an excerpt with a "Read more…" or "Continue reading" teaser. It is a dead end here, so it goes. */
+const READ_MORE_TAIL =
+  /\s*(?:[.…]+\s*)?(?:\[?\s*(?:read|continue reading|keep reading|view|see) (?:more|the full (?:post|article)|on [\w .]+)\b[^\n]*|(?:leer más|seguir leyendo)\b[^\n]*)$/i;
+
+const WORDPRESS_TAIL = /\s*The post .{3,200} appeared first on .{1,100}$/i;
+
+export function stripReadMore(text: string): string {
+  const stripped = text.replace(WORDPRESS_TAIL, "").replace(READ_MORE_TAIL, "").trimEnd();
+  return stripped.length >= 20 || stripped === text ? stripped : text;
 }
 
 export function truncate(text: string, maxLength: number): string {

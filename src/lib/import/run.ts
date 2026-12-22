@@ -10,11 +10,11 @@ export function isImportType(value: unknown): value is ImportType {
   return typeof value === "string" && (IMPORT_TYPES as string[]).includes(value);
 }
 
-/** Upstream pages are small (100 repositories, 50 pull requests, one feed), so filter by period before capping. */
-const UPSTREAM_CAP = 300;
+/** Filter by period before capping, so the cap counts what the person asked for and not everything upstream. */
+const UPSTREAM_CAP = 1000;
 
 export async function runImport(type: ImportType, input: string, maxItems: number, since: SinceYear = null): Promise<ImportResult> {
-  const result = await fetchAll(type, input, UPSTREAM_CAP);
+  const result = await fetchAll(type, input, UPSTREAM_CAP, since);
   const inPeriod = result.items.filter((item) => isWithinPeriod(item, since));
   const dropped = result.items.length - inPeriod.length;
   const notes =
@@ -24,13 +24,13 @@ export async function runImport(type: ImportType, input: string, maxItems: numbe
   return { items: inPeriod.slice(0, maxItems), partial: inPeriod.length > maxItems, notes };
 }
 
-function fetchAll(type: ImportType, input: string, maxItems: number): Promise<ImportResult> {
+function fetchAll(type: ImportType, input: string, maxItems: number, since: SinceYear): Promise<ImportResult> {
   if (typeof input !== "string" || input.trim().length === 0 || input.length > 500) {
     return Promise.reject(new ImportError("invalid_input", "Enter a username or address."));
   }
   switch (type) {
     case "github":
-      return importGithub(input, maxItems);
+      return importGithub(input, maxItems, {}, since);
     case "devto":
       return importDevto(input, maxItems);
     case "rss":

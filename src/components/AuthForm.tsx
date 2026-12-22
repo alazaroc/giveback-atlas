@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics/client";
 import { authErrorMessage, backend, isBackendConfigured } from "@/lib/backend/browser";
-import { Button, Field, Notice, inputClass } from "./ui";
+import { Button, Field, Notice, Skeleton, inputClass } from "./ui";
 
 function safeNext(next: string | null, fallback: string): string {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
@@ -14,18 +14,33 @@ function withParam(path: string, key: string, value: string): string {
   return `${path}${path.includes("?") ? "&" : "?"}${key}=${value}`;
 }
 
-export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
+/**
+ * `embedded` is the sign-up step inside the trial window: no page heading, the trial is always the origin,
+ * the name comes from the trial, and switching between sign-up and sign-in happens in place (`onSwitchMode`).
+ */
+export function AuthForm({
+  mode,
+  embedded = false,
+  trialName = "",
+  onSwitchMode,
+}: {
+  mode: "sign-in" | "sign-up";
+  embedded?: boolean;
+  trialName?: string;
+  onSwitchMode?: (mode: "sign-in" | "sign-up") => void;
+}) {
   const router = useRouter();
   const params = useSearchParams();
-  const fromTrial = params.get("from") === "try";
+  const fromTrial = embedded || params.get("from") === "try";
   // Coming from the trial, land on the dashboard with ?from=try so the trial is saved right away.
   const destination = safeNext(params.get("next"), fromTrial ? "/dashboard?from=try" : "/dashboard");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(trialName);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [google, setGoogle] = useState(false);
+  // null while we ask the backend which sign-in methods it serves: the whole form appears at once, never piece by piece.
+  const [google, setGoogle] = useState<boolean | null>(isBackendConfigured() ? null : false);
 
   // Show "Continue with Google" only where the backend serves it (deployed environments, not the local stack).
   useEffect(() => {
@@ -85,14 +100,23 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-14">
-      <h1 className="font-serif text-3xl font-semibold">{mode === "sign-up" ? "Create your account" : "Welcome back"}</h1>
-      <p className="text-muted mt-2 text-sm">
-        {mode === "sign-up"
-          ? "Next you choose your address and decide whether to publish. You can change it at any time."
-          : "Sign in to edit your catalog and publish your profile."}
-      </p>
-      {fromTrial ? (
+    <div className={embedded ? "" : "mx-auto max-w-md px-4 py-14"}>
+      {embedded ? null : (
+        <>
+          <h1 className="font-serif text-3xl font-semibold">{mode === "sign-up" ? "Create your account" : "Welcome back"}</h1>
+          <p className="text-muted mt-2 text-sm">
+            {mode === "sign-up"
+              ? "Next you choose your address and decide whether to publish. You can change it at any time."
+              : "Sign in to edit your catalog and publish your profile."}
+          </p>
+        </>
+      )}
+      {google === null ? (
+        <div className="mt-6">
+          <Skeleton lines={2} />
+        </div>
+      ) : null}
+      {google !== null && fromTrial && !embedded ? (
         <div className="mt-4">
           <Notice tone="info">Your trial stays safe in this browser. As soon as you&apos;re in, we save it to your account.</Notice>
         </div>
@@ -114,61 +138,76 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           <p className="text-muted mt-4 text-center text-xs">or use your email</p>
         </div>
       ) : null}
-      <form onSubmit={submit} className="border-line bg-card mt-6 space-y-4 rounded-2xl border p-6" noValidate>
-        {mode === "sign-up" ? (
-          <Field label="Name" htmlFor="auth-name">
-            <input id="auth-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={inputClass} />
+      {google === null ? null : (
+        <form onSubmit={submit} className="border-line bg-card mt-6 space-y-4 rounded-2xl border p-6" noValidate>
+          {mode === "sign-up" && !embedded ? (
+            <Field label="Name" htmlFor="auth-name">
+              <input id="auth-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={inputClass} />
+            </Field>
+          ) : null}
+          <Field label="Email" htmlFor="auth-email">
+            <input
+              id="auth-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              className={inputClass}
+            />
           </Field>
-        ) : null}
-        <Field label="Email" htmlFor="auth-email">
-          <input
-            id="auth-email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-            className={inputClass}
-          />
-        </Field>
-        <Field label="Password" htmlFor="auth-password" hint={mode === "sign-up" ? "At least 10 characters." : undefined}>
-          <input
-            id="auth-password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
-            className={inputClass}
-          />
-        </Field>
-        {error ? <Notice tone="error">{error}</Notice> : null}
-        <Button type="submit" variant="primary" disabled={busy} className="w-full">
-          {busy ? "One moment…" : mode === "sign-up" ? "Create account" : "Sign in"}
-        </Button>
-      </form>
-      <p className="mt-4 text-center text-sm">
-        {mode === "sign-up" ? (
-          <>
-            Already have an account?{" "}
-            <Link href={`/sign-in${fromTrial ? "?from=try" : ""}`} className="text-accent-strong font-semibold underline">
-              Sign in
-            </Link>
-          </>
-        ) : (
-          <>
-            New here?{" "}
-            <Link href={`/sign-up${fromTrial ? "?from=try" : ""}`} className="text-accent-strong font-semibold underline">
-              Create an account
-            </Link>{" "}
-            or{" "}
-            <Link href="/try" className="text-accent-strong font-semibold underline">
-              try it without one
-            </Link>
-            .
-          </>
-        )}
-      </p>
+          <Field label="Password" htmlFor="auth-password" hint={mode === "sign-up" ? "At least 10 characters." : undefined}>
+            <input
+              id="auth-password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
+              className={inputClass}
+            />
+          </Field>
+          {error ? <Notice tone="error">{error}</Notice> : null}
+          <Button type="submit" variant="primary" disabled={busy} className="w-full">
+            {busy ? "One moment…" : mode === "sign-up" ? "Create account" : "Sign in"}
+          </Button>
+        </form>
+      )}
+      {embedded ? (
+        <p className="mt-4 text-center text-sm">
+          {mode === "sign-up" ? "Already have an account? " : "New here? "}
+          <button
+            type="button"
+            onClick={() => onSwitchMode?.(mode === "sign-up" ? "sign-in" : "sign-up")}
+            className="text-accent-strong cursor-pointer font-semibold underline"
+          >
+            {mode === "sign-up" ? "Sign in" : "Create an account"}
+          </button>
+        </p>
+      ) : (
+        <p className="mt-4 text-center text-sm">
+          {mode === "sign-up" ? (
+            <>
+              Already have an account?{" "}
+              <Link href={`/sign-in${fromTrial ? "?from=try" : ""}`} className="text-accent-strong font-semibold underline">
+                Sign in
+              </Link>
+            </>
+          ) : (
+            <>
+              New here?{" "}
+              <Link href={`/sign-up${fromTrial ? "?from=try" : ""}`} className="text-accent-strong font-semibold underline">
+                Create an account
+              </Link>{" "}
+              or{" "}
+              <Link href="/try" className="text-accent-strong font-semibold underline">
+                try it without one
+              </Link>
+              .
+            </>
+          )}
+        </p>
+      )}
     </div>
   );
 }

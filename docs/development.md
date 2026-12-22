@@ -39,7 +39,7 @@ Never edit an applied migration. Each new table needs its grants, `enable row le
 ## Project layout
 
 ```
-src/app/            routes: home, /create, /try/*, /dashboard/*, /u/[slug], /u/[slug]/[year], API routes
+src/app/            routes: home, /create, /try (the sign-up window), /dashboard/*, /u/[slug], /u/[slug]/[year], API routes
 src/components/     cards, yearbook view, workspace panels (shared by /try and /dashboard)
 src/content/        all user-facing copy (en.ts) and the synthetic demo (demo.ts)
 src/lib/domain/     types, category rules, validation, publication rules, review hints

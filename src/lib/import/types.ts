@@ -24,4 +24,4 @@ export class ImportError extends Error {
   }
 }
 
-export const IMPORT_CAPS = { maxItems: 60, anonymousMaxItems: 30 } as const;
+export const IMPORT_CAPS = { maxItems: 500, anonymousMaxItems: 300 } as const;

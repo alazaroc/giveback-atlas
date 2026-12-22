@@ -176,6 +176,14 @@ describe("sanitize", () => {
   it("turns hostile HTML into short plain text", () => {
     expect(toPlainText("<p>Hello <script>alert(1)</script><b>world</b> &amp; &#x263A;</p>", 100)).toBe("Hello world & ☺");
     expect(toPlainText("a\u0000b\u202ec", 10)).toBe("abc");
+    // A "Read more" teaser at the end of a feed excerpt is a dead end: it goes, the text before it stays.
+    expect(toPlainText("<p>How I cut our build time in half by caching dependencies… <a href='/x'>Read more...</a></p>", 300)).toBe(
+      "How I cut our build time in half by caching dependencies",
+    );
+    expect(toPlainText("A short guide to retries. The post A short guide appeared first on Some Blog.", 300)).toBe(
+      "A short guide to retries.",
+    );
+    expect(toPlainText("Read more about retries and why they matter in distributed systems.", 300)).toContain("Read more about retries");
     expect(toPlainText("word ".repeat(50), 20).length).toBeLessThanOrEqual(20);
     expect(toPlainText(42, 10)).toBe("");
     expect(toPlainText("Spain&amp;apos;s user groups", 50)).toBe("Spain's user groups");

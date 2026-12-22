@@ -1,6 +1,7 @@
 // Root backend.auth is what the local stack reads (email + password only, no secrets needed).
-// Deployed environments add Google sign-in (production once its callback URL is in the Google client); the client secret is a BACKEND secret set with
-// `aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env <env>`, and the client ID the same way (Amplify only reads SENSITIVE variables here) (both come from SSM, see docs/deployment.md).
+// Deployed environments add Google sign-in. The client ID is public and goes in as a literal: Amplify does NOT resolve ${env:...} in clientId
+// (the backend sent the text "${env:GOOGLE_CLIENT_ID}" to Google, hence "The OAuth client was not found"). Only the client secret is a reference:
+// a BACKEND secret set with `aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env <env>` (from SSM, see docs/deployment.md).
 {
   "name": "giveback-atlas",
   "env": {
@@ -14,7 +15,7 @@
           },
           "socialProviders": {
             "google": {
-              "clientId": "${env:GOOGLE_CLIENT_ID}",
+              "clientId": "784230865552-7922mdmgkbn6i8jjnh8j2b9l8gp2f5dr.apps.googleusercontent.com",
               "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
             }
           }
@@ -31,7 +32,7 @@
           },
           "socialProviders": {
             "google": {
-              "clientId": "${env:GOOGLE_CLIENT_ID}",
+              "clientId": "784230865552-7922mdmgkbn6i8jjnh8j2b9l8gp2f5dr.apps.googleusercontent.com",
               "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
             }
           }

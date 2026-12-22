@@ -103,6 +103,38 @@ describe("GitHub importer", () => {
     expect(requested.every((p) => !/commits|issues\/|stargazers|events/.test(p))).toBe(true);
   });
 
+  it("reads every page of repositories and narrows the pull request search to the period", async () => {
+    const repo = (i: number) => ({
+      ...REPOS[0],
+      name: `repo-${i}`,
+      full_name: `noa/repo-${i}`,
+      html_url: `https://github.com/noa/repo-${i}`,
+    });
+    const pages: Record<string, unknown[]> = {
+      "1": Array.from({ length: 100 }, (_, i) => repo(i)),
+      "2": Array.from({ length: 40 }, (_, i) => repo(100 + i)),
+    };
+    const searched: string[] = [];
+    const result = await importGithub(
+      "noa",
+      500,
+      {
+        resolver,
+        transport: async (url) => {
+          if (url.pathname.startsWith("/search")) {
+            searched.push(decodeURIComponent(url.searchParams.get("q") ?? ""));
+            return json({ total_count: 0, items: [] });
+          }
+          return json(pages[url.searchParams.get("page") ?? "1"] ?? []);
+        },
+      },
+      2026,
+    );
+    expect(result.items).toHaveLength(140);
+    expect(result.partial).toBe(false);
+    expect(searched[0]).toContain("merged:>=2026-01-01");
+  });
+
   it("turns rate limits into a retryable error with a wait time", async () => {
     const reset = String(Math.floor(Date.now() / 1000) + 600);
     await expect(

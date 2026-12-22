@@ -2,10 +2,14 @@ import { canonicalKey } from "../dedupe/canonical";
 import { SafeFetchError, safeFetch, type SafeFetchOptions } from "../net/safeFetch";
 import { toIsoDate, toPlainText } from "../net/sanitize";
 import { LIMITS } from "../domain/types";
+import type { SinceYear } from "./period";
 import { ImportError, type ImportResult, type ImportedItem } from "./types";
 
 const LOGIN_RE = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
 const API = "https://api.github.com";
+const PAGE_SIZE = 100;
+/** GitHub lists 100 per page; five pages cover 500 repositories, and search never goes past 1000 results anyway. */
+const MAX_PAGES = 5;
 
 interface GithubRepo {
   name: string;
@@ -110,28 +114,60 @@ export function mapPullRequest(item: GithubSearchItem): ImportedItem | null {
   };
 }
 
+/** Reads consecutive pages until one is short (the last) or the page limit is reached. */
+async function getPages<T>(
+  path: string,
+  pick: (body: unknown) => T[],
+  fetchOptions: Partial<SafeFetchOptions>,
+): Promise<{ items: T[]; complete: boolean }> {
+  const items: T[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const body = await getJson<unknown>(`${path}${path.includes("?") ? "&" : "?"}per_page=${PAGE_SIZE}&page=${page}`, fetchOptions);
+    const batch = pick(body);
+    items.push(...batch);
+    if (batch.length < PAGE_SIZE) return { items, complete: true };
+  }
+  return { items, complete: false };
+}
+
 /**
  * Public GitHub import: the user's own public, non-fork repositories and merged pull requests
  * they authored in repositories owned by someone else. Never reads commits, issues, stars or private data.
+ * `since` narrows the pull request search to that year onward, so a short period never pays for a long history.
  */
-export async function importGithub(raw: string, maxItems: number, fetchOptions: Partial<SafeFetchOptions> = {}): Promise<ImportResult> {
+export async function importGithub(
+  raw: string,
+  maxItems: number,
+  fetchOptions: Partial<SafeFetchOptions> = {},
+  since: SinceYear = null,
+): Promise<ImportResult> {
   const login = parseGithubLogin(raw);
   const notes: string[] = [];
 
-  const repos = await getJson<GithubRepo[]>(`/users/${encodeURIComponent(login)}/repos?type=owner&sort=pushed&per_page=100`, fetchOptions);
-  const owned = repos.filter((r) => !r.fork && !r.private && r.owner.login.toLowerCase() === login.toLowerCase()).map(mapRepo);
+  const repos = await getPages<GithubRepo>(
+    `/users/${encodeURIComponent(login)}/repos?type=owner&sort=pushed`,
+    (body) => (Array.isArray(body) ? (body as GithubRepo[]) : []),
+    fetchOptions,
+  );
+  const owned = repos.items.filter((r) => !r.fork && !r.private && r.owner.login.toLowerCase() === login.toLowerCase()).map(mapRepo);
+  if (!repos.complete)
+    notes.push(`Only your ${repos.items.length} most recently updated repositories were checked. Add older ones by hand.`);
 
-  const query = encodeURIComponent(`author:${login} is:pr is:merged -user:${login} archived:false`);
-  const search = await getJson<{ items: GithubSearchItem[]; total_count: number }>(
-    `/search/issues?q=${query}&per_page=50&sort=updated`,
+  const merged = since === null ? "" : ` merged:>=${since}-01-01`;
+  const query = encodeURIComponent(`author:${login} is:pr is:merged -user:${login} archived:false${merged}`);
+  const search = await getPages<GithubSearchItem>(
+    `/search/issues?q=${query}&sort=updated`,
+    (body) => (body as { items?: GithubSearchItem[] }).items ?? [],
     fetchOptions,
   );
   const prs = search.items
     .filter((i) => !i.repository_url.toLowerCase().includes(`/repos/${login.toLowerCase()}/`))
     .map(mapPullRequest)
     .filter((i): i is ImportedItem => i !== null);
-  if (search.total_count > search.items.length) {
-    notes.push("Only your 50 most recent merged pull requests were checked. Add older ones by hand.");
+  if (!search.complete) {
+    notes.push(
+      `Only your ${search.items.length} most recent merged pull requests were checked. Pick a shorter period or add older ones by hand.`,
+    );
   }
 
   const items = [...owned, ...prs];

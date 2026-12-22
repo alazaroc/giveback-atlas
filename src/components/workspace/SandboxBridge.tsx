@@ -2,24 +2,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccountStore } from "@/lib/store/accountStore";
-import { emptyProgress, migrateSandbox, trialItemCount, type MigrationProgress, type MigrationReport } from "@/lib/store/migrateSandbox";
+import { trialItemCount, type MigrationReport } from "@/lib/store/migrateSandbox";
 import { SandboxStore } from "@/lib/store/sandboxStore";
-import { MIGRATION_PROGRESS_KEY as PROGRESS_KEY, RESUME_KEY, toDashboardPath } from "@/lib/store/trialKeys";
 import { Button, Notice } from "../ui";
+import { clearTrial, transferTrial } from "./trialTransfer";
 import { useWorkspace } from "./WorkspaceContext";
-
-function readProgress(userId: string): MigrationProgress {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(PROGRESS_KEY) ?? "null") as MigrationProgress | null;
-    return saved && saved.userId === userId ? saved : emptyProgress(userId);
-  } catch {
-    return emptyProgress(userId);
-  }
-}
-
-function resumePath(): string {
-  return toDashboardPath(window.localStorage.getItem(RESUME_KEY));
-}
 
 /**
  * Brings the browser-only trial into the account. Recoverable: progress is saved after each step and
@@ -39,15 +26,9 @@ export function SandboxBridge({ onDone }: { onDone: () => Promise<void> }) {
     if (!sandbox || !(store instanceof AccountStore)) return;
     setRunning(true);
     try {
-      const result = await migrateSandbox(sandbox.snapshot(), store, readProgress(store.userId), (p) =>
-        window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)),
-      );
+      const result = await transferTrial(sandbox, store);
       setReport(result);
-      if (result.complete) {
-        sandbox.clear();
-        window.localStorage.removeItem(PROGRESS_KEY);
-        setCount(0);
-      }
+      if (result.complete) setCount(0);
       await onDone();
     } finally {
       setRunning(false);
@@ -73,8 +54,8 @@ export function SandboxBridge({ onDone }: { onDone: () => Promise<void> }) {
           Your trial is saved: {report.contributions} contributions{report.yearbooks ? `, ${report.yearbooks} yearbook` : ""}
           {report.candidates ? ` and ${report.candidates} candidates to review` : ""}. Nothing was lost.
         </p>
-        <Link href={resumePath()} className="bg-sage self-start rounded-lg px-3 py-2 text-sm font-semibold text-white">
-          Continue where you left off
+        <Link href="/dashboard/import" className="bg-sage self-start rounded-lg px-3 py-2 text-sm font-semibold text-white">
+          Review what&apos;s waiting
         </Link>
       </div>
     );
@@ -109,8 +90,7 @@ export function SandboxBridge({ onDone }: { onDone: () => Promise<void> }) {
           disabled={running}
           onClick={() => {
             if (!window.confirm("Discard the trial in this browser? Your account is not affected.")) return;
-            sandbox.clear();
-            window.localStorage.removeItem(PROGRESS_KEY);
+            clearTrial(sandbox);
             setCount(0);
           }}
         >

@@ -160,10 +160,6 @@ export const DISCOVER = {
 export const COPY = {
   demoBadge: "Demo data",
   demoBanner: "This is a fictional profile with demo data, so you can explore how a Giveback Profile works.",
-  sandboxBanner: "You're trying Giveback Atlas without an account. Everything stays in this browser until you sign up.",
-  saveTrialCta:
-    "Your Giveback Profile is taking shape. Create your free account to save it, keep adding contributions and publish your own link.",
-  saveTrialButton: "Create my free account",
   emptyCatalog: "Nothing here yet. Add your first contribution or import candidates from GitHub, DEV or a blog.",
   emptyFiltered: "No contributions match these filters.",
   reviewBeforePosting: "Read it before you post it. Edit anything; every link here comes from your catalog.",

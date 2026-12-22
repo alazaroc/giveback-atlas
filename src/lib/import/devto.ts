@@ -54,16 +54,34 @@ export function mapDevtoArticle(article: DevtoArticle): ImportedItem {
   };
 }
 
+const PAGE_SIZE = 100;
+const MAX_PAGES = 5;
+
+async function fetchArticles(username: string, fetchOptions: Partial<SafeFetchOptions>): Promise<DevtoArticle[]> {
+  const articles: DevtoArticle[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const response = await safeFetch(
+      `https://dev.to/api/articles?username=${encodeURIComponent(username)}&per_page=${PAGE_SIZE}&page=${page}`,
+      {
+        accept: ["application/json"],
+        ...fetchOptions,
+      },
+    );
+    const batch = JSON.parse(response.body) as DevtoArticle[];
+    if (!Array.isArray(batch)) throw new ImportError("upstream_error", "DEV sent an answer we couldn't read.");
+    articles.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+  }
+  return articles;
+}
+
 export async function importDevto(raw: string, maxItems: number, fetchOptions: Partial<SafeFetchOptions> = {}): Promise<ImportResult> {
   const username = parseDevtoUsername(raw);
   let articles: DevtoArticle[];
   try {
-    const response = await safeFetch(
-      `https://dev.to/api/articles?username=${encodeURIComponent(username)}&per_page=${Math.min(maxItems + 1, 100)}`,
-      { accept: ["application/json"], ...fetchOptions },
-    );
-    articles = JSON.parse(response.body) as DevtoArticle[];
+    articles = await fetchArticles(username, fetchOptions);
   } catch (error) {
+    if (error instanceof ImportError) throw error;
     if (error instanceof SafeFetchError && error.status === 404) throw new ImportError("not_found", "We couldn't find that DEV user.");
     if (error instanceof SafeFetchError && error.status === 429) {
       throw new ImportError("rate_limited", "DEV is limiting requests right now. Try again in a minute.", 60);
@@ -71,7 +89,6 @@ export async function importDevto(raw: string, maxItems: number, fetchOptions: P
     if (error instanceof SafeFetchError) throw new ImportError("upstream_error", error.message);
     throw new ImportError("upstream_error", "DEV sent an answer we couldn't read.");
   }
-  if (!Array.isArray(articles)) throw new ImportError("upstream_error", "DEV sent an answer we couldn't read.");
   const items = articles.filter((a) => a.published_at && isHttpUrl(a.url)).map(mapDevtoArticle);
   return { items: items.slice(0, maxItems), partial: items.length > maxItems, notes: [] };
 }

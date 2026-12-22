@@ -48,12 +48,6 @@ async function addTalk(page: Page, title: string) {
   await expect(page.getByText("Saved.")).toBeVisible();
 }
 
-const steps = (page: Page, name: string) =>
-  page
-    .getByRole("navigation", { name: "Steps" })
-    .getByRole("link", { name: new RegExp(name) })
-    .click();
-
 /** Step 1 with a GitHub username and a blog at once: one button searches both. */
 async function searchPlaces(page: Page) {
   await page.getByLabel("GitHub username").fill("noa");
@@ -62,15 +56,19 @@ async function searchPlaces(page: Page) {
   await expect(page.getByText("What we found")).toBeVisible();
 }
 
-test("sandbox: four steps without an account @mobile", async ({ page }) => {
+const step = (page: Page, n: number, name: string) => expect(page.getByText(`Step ${n} of 5 · ${name}`)).toBeVisible();
+
+test("trial window: find, review one by one, preview, then the account @mobile", async ({ page }) => {
   const calls: string[] = [];
   await page.route("**/api/import", async (route) => {
     calls.push(JSON.parse(route.request().postData() ?? "{}").type);
     await route.fulfill({ json: IMPORT_FIXTURE });
   });
   await page.goto("/try");
-  await expect(page.getByText("You're trying Giveback Atlas without an account")).toBeVisible();
+  await step(page, 1, "Find");
+  // One window, forced steps: no tabs, no big banner, no way to jump ahead.
   await expect(page.getByRole("navigation", { name: "Workspace" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Create my free account" })).toHaveCount(0);
 
   await page.getByRole("radio", { name: "Everything" }).check({ force: true });
   await expect(page.getByText(/Going further back can bring hundreds/)).toBeVisible();
@@ -78,35 +76,34 @@ test("sandbox: four steps without an account @mobile", async ({ page }) => {
 
   await searchPlaces(page);
   expect(calls.sort()).toEqual(["github", "rss"]);
-  await page.getByRole("link", { name: /Review 2 contributions/ }).click();
-  await expect(page).toHaveURL(/\/try\/review$/);
+  await page.getByRole("button", { name: /Review 2 contributions/ }).click();
 
+  await step(page, 2, "Review");
+  await expect(page.getByText("1 of 2", { exact: true })).toBeVisible();
+  await expect(page.getByText("not verified")).toHaveCount(0);
+  await page.getByRole("button", { name: "Add to my catalog" }).click();
+  await expect(page.getByText("2 of 2", { exact: true })).toBeVisible();
   await expect(page.getByText(/looks certification-related/)).toBeVisible();
   await expect(page.getByText("from blog.example.com")).toBeVisible();
-  await page.getByRole("button", { name: "Accept", exact: true }).first().click();
-  await expect(page.getByText("Added to your catalog.")).toBeVisible();
   await page.getByRole("button", { name: "Not a contribution" }).click();
   await expect(page.getByText("All reviewed")).toBeVisible();
-  await addTalk(page, "Talk: what I learned shipping small tools");
+  await page.getByRole("button", { name: "Continue" }).click();
 
-  await steps(page, "Your 20");
-  // Highlights and story are optional: the preview already shows the year's latest contributions.
-  await page.getByRole("button", { name: "Preview the yearbook page" }).click();
-  await expect(page.getByRole("heading", { name: /Talk: what I learned/ })).toBeVisible();
-  await page.getByLabel("Your name on the image").fill("Noa");
-  await page.getByRole("button", { name: "Use this name" }).click();
-  await expect(page.getByLabel("Your name on the image")).toHaveCount(0);
-  await page.getByRole("checkbox", { name: /Talk: what I learned/ }).check();
-  await page.getByRole("radio", { name: "Favorite" }).check();
-  await page.getByLabel("Headline").fill("Small tools, shared");
-  await page.getByRole("button", { name: "Create image" }).click();
-  await expect(page.getByRole("img", { name: /yearbook image/ })).toBeVisible();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("giveback-sandbox-v1") ?? "{}").contributions.length)).toBe(2);
+  await step(page, 3, "Preview");
+  await page.getByLabel("Your name").fill("Noa");
+  // Numbers are plain checkboxes, not hidden in a drop-down.
+  await page.getByRole("checkbox", { name: /Show “1 open-source projects”/ }).check();
+  await expect(page.getByLabel("Numbers you chose to show")).toContainText("1 open-source projects");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole("button", { name: /save it with a free account/ }).click();
 
-  // Going back to step 1 keeps what was typed.
-  await steps(page, "Your places");
-  await expect(page.getByLabel("GitHub username")).toHaveValue("noa");
-  await expect(page.getByLabel("Blog or profile address 1")).toHaveValue("blog.example.com");
+  await step(page, 4, "Account");
+  await expect(page.getByRole("heading", { name: "Create your free account" })).toBeVisible();
+  // Closing the window keeps the step; coming back lands on the same place.
+  await page.reload();
+  await step(page, 4, "Account");
+  await page.getByRole("button", { name: "Back" }).click();
+  await step(page, 3, "Preview");
 });
 
 test("step 1 refuses a platform home page before searching @mobile", async ({ page }) => {
@@ -127,29 +124,30 @@ test("review: decide later keeps a candidate, and a skipped one can come back @m
   await page.goto("/try");
   await page.getByLabel("GitHub username").fill("noa");
   await page.getByRole("button", { name: "Find my contributions" }).click();
-  await page.getByRole("link", { name: /Review 2 contributions/ }).click();
+  await page.getByRole("button", { name: /Review 2 contributions/ }).click();
 
-  await page.getByRole("button", { name: "Decide later" }).first().click();
-  await page.getByRole("button", { name: "Not a contribution" }).first().click();
-  await expect(page.getByText("Nothing to review yet")).toBeVisible();
+  await page.getByRole("button", { name: "Decide later" }).click();
+  await page.getByRole("button", { name: "Not a contribution" }).click();
+  await expect(page.getByText("Nothing to review")).toBeVisible();
 
   await page.getByRole("button", { name: /1 to decide later/ }).click();
   await page.getByRole("button", { name: "Review now" }).click();
-  await expect(page.getByRole("button", { name: "Accept", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add to my catalog" })).toBeVisible();
+  await page.getByRole("button", { name: "Decide later" }).click();
 
   await page.getByRole("button", { name: /1 skipped/ }).click();
   await page.getByRole("button", { name: "Bring it back" }).click();
-  await expect(page.getByRole("button", { name: "Accept", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Add to my catalog" })).toBeVisible();
 });
 
 test("header links reach Example, Discover and Try it on a phone @mobile", async ({ page }) => {
-  await page.goto("/");
   const nav = page.locator("nav[aria-label^='Main']:visible");
   for (const [name, url] of [
     ["Discover", /\/discover/],
     ["Try it", /\/try/],
     ["Example", /\/u\/demo/],
   ] as const) {
+    await page.goto("/");
     await nav.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(url);
   }
@@ -161,7 +159,15 @@ test("the old start page leads to step 1", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Where do you share your work?" })).toBeVisible();
 });
 
-test("trial to account: value first, sign up, everything saved, continue where you left off", async ({ page }) => {
+test("sign-up shows Google and the form together, not piece by piece", async ({ page }) => {
+  await page.goto("/sign-up");
+  await expect(page.getByLabel("Email")).toBeVisible();
+  // Google (deployed environments only) is in the same render as the form: when the form is there, so is its button.
+  const google = await page.getByRole("button", { name: "Continue with Google" }).count();
+  expect(await page.getByText("or use your email").count()).toBe(google);
+});
+
+test("trial to account: sign up inside the window, publish, everything saved at once", async ({ page }) => {
   const email = `e2e-trial-${Date.now()}@example.com`;
   const slug = `e2e-t-${Date.now().toString(36)}`;
   await page.route("**/api/import", (route) => route.fulfill({ json: IMPORT_FIXTURE }));
@@ -169,35 +175,34 @@ test("trial to account: value first, sign up, everything saved, continue where y
   await page.goto("/try");
   await page.getByLabel("GitHub username").fill("noa");
   await page.getByRole("button", { name: "Find my contributions" }).click();
-  await page.getByRole("link", { name: /Review 2 contributions/ }).click();
-  await page.getByRole("button", { name: "Accept", exact: true }).first().click();
-  await expect(page.getByText("Added to your catalog.")).toBeVisible();
+  await page.getByRole("button", { name: /Review 2 contributions/ }).click();
+  await page.getByRole("button", { name: "Add to my catalog" }).click();
+  await page.getByRole("button", { name: "Not a contribution" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Your name").fill("Trial Person");
+  await page.getByRole("button", { name: /save it with a free account/ }).click();
 
-  // Value shown: the contextual invitation replaces the quiet note.
-  await steps(page, "Your 20");
-  await expect(page).toHaveURL(/\/try\/yearbook$/);
-  await expect(page.getByText("Your Giveback Profile is taking shape.")).toBeVisible();
-  await page.getByRole("link", { name: "Create my free account" }).click();
-  await expect(page).toHaveURL(/\/sign-up\?from=try/);
-
-  await page.getByLabel("Name").fill("Trial Person");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(randomBytes(12).toString("base64"));
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/dashboard\?from=try/);
 
-  await page.getByLabel("Your name").fill("Trial Person");
+  // Same window, last step: no second sign-up screen, the trial's name is already there.
+  await step(page, 5, "Publish");
+  await expect(page.getByLabel("Your name")).toHaveValue("Trial Person");
   await page.getByLabel("Profile address").fill(slug);
-  await page.getByRole("button", { name: "Create and publish my profile" }).click();
-
-  await expect(page.getByText(/Your trial is saved: 1 contributions/)).toBeVisible();
+  await page.getByRole("button", { name: "Publish my profile" }).click();
+  await expect(page.getByRole("heading", { name: "You're live" })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("giveback-sandbox-v1"))).toBeNull();
-  await page.getByRole("link", { name: "Continue where you left off" }).click();
-  await expect(page).toHaveURL(/\/dashboard\/yearbook$/);
+  await page.getByRole("button", { name: "Go to my workspace" }).click();
 
+  // No leftover "save your trial" banner: it was saved before the workspace opened.
+  await expect(page.getByText(/from your trial in this browser/)).toHaveCount(0);
   await tab(page, "Contributions");
-  await expect(page).toHaveURL(/\/dashboard\/contributions$/);
   await expect(page.getByText("queue kit", { exact: true })).toBeVisible();
+
+  // Signed in, the trial is not for you: /try goes to the workspace.
+  await page.goto("/try");
+  await expect(page).toHaveURL(/\/dashboard/);
 
   await tab(page, "Profile & privacy");
   await page.getByLabel("Type DELETE to confirm").fill("DELETE");
@@ -221,6 +226,7 @@ test("account: sign up, publish, unpublish and delete", async ({ page, browser }
   await page.getByLabel("Your name").fill("E2E Person");
   await page.getByLabel("Profile address").fill(slug);
   await page.getByRole("button", { name: "Create my profile" }).click();
+  await page.getByRole("button", { name: "Go to my workspace" }).click();
   await expect(page.getByText("Your profile is private").first()).toBeVisible();
 
   await tab(page, "Contributions");

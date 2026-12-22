@@ -3,9 +3,12 @@ import type { NextConfig } from "next";
 const backendUrl = process.env.AMPLIFY_BACKEND_URL ?? "";
 const backendOrigin = backendUrl ? new URL(backendUrl).origin : "";
 
+// React uses eval() in development only (to rebuild call stacks); without it the dev badge reports an error over the page.
+const devScript = process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'";
+
 const contentSecurityPolicy = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline'${devScript}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://lh3.googleusercontent.com",
   "font-src 'self'",

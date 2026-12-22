@@ -4,6 +4,7 @@ import { BRAND } from "@/content/en";
 import { FunnelListener } from "@/components/FunnelListener";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { AUTH_BOOT_SCRIPT } from "@/lib/auth/boot";
 import "./globals.css";
 
 const inter = localFont({
@@ -43,7 +44,10 @@ export const viewport: Viewport = { themeColor: "#fbf6ec", width: "device-width"
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable}`}>
+    <html lang="en" className={`${inter.variable} ${fraunces.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: AUTH_BOOT_SCRIPT }} />
+      </head>
       <body className="flex min-h-dvh flex-col antialiased">
         <a href="#main" className="skip-link">
           Skip to content

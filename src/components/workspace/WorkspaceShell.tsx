@@ -1,20 +1,19 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { track } from "@/lib/analytics/client";
-import { backend } from "@/lib/backend/browser";
 import { isPublicContribution } from "@/lib/domain/publication";
 import type { Contribution } from "@/lib/domain/types";
+import { Icon, type IconName } from "../Icon";
 import { useWorkspace } from "./WorkspaceContext";
 
-const TABS = [
-  { path: "", label: "Overview" },
-  { path: "/contributions", label: "Contributions" },
-  { path: "/import", label: "Import" },
-  { path: "/yearbook", label: "Yearbook" },
-  { path: "/settings", label: "Profile & privacy" },
-] as const;
+/** Three places, the same on a phone (bottom bar) and on a computer (tabs under the header). */
+const TABS: { path: string; label: string; icon: IconName }[] = [
+  { path: "", label: "Profile", icon: "users" },
+  { path: "/contributions", label: "Contributions", icon: "book" },
+  { path: "/yearbook", label: "Yearbook", icon: "sparkle" },
+];
 
 /** Records the moment the catalog gets its first approved, visible contribution (not on every load). */
 function useFirstApproval(contributions: Contribution[], loading: boolean) {
@@ -30,61 +29,62 @@ function useFirstApproval(contributions: Contribution[], loading: boolean) {
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const { basePath, profile, contributions, loading } = useWorkspace();
   const pathname = usePathname();
-  const router = useRouter();
   useFirstApproval(contributions, loading);
   const isActive = (path: string) => (path === "" ? pathname === basePath : pathname.startsWith(`${basePath}${path}`));
-
-  // Without a profile the sign-up window is all there is: no tabs to wander into.
-  if (!profile) return <>{children}</>;
+  // Full-screen steps (finding contributions) and the sign-up window bring their own frame.
+  const fullScreen = !profile || pathname.startsWith(`${basePath}/import`);
+  // The phone's bottom bar covers the end of the page; the footer makes room for it while the bar is there.
+  useEffect(() => {
+    if (fullScreen) return;
+    document.body.dataset.tabbar = "on";
+    return () => {
+      delete document.body.dataset.tabbar;
+    };
+  }, [fullScreen]);
+  if (fullScreen) return <>{children}</>;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-accent-strong text-sm font-semibold tracking-wider uppercase">Your workspace</p>
-          <h1 className="font-serif text-3xl font-semibold">{profile.displayName ? `${profile.displayName}'s catalog` : "Your catalog"}</h1>
-        </div>
-        <div className="flex items-center gap-4 text-sm">
-          {profile.isPublished ? (
-            <Link href={`/u/${profile.slug}`} className="text-accent-strong font-semibold hover:underline">
-              View public profile →
-            </Link>
-          ) : (
-            <span className="text-muted">Your profile is private</span>
-          )}
-          <button
-            type="button"
-            className="text-ink cursor-pointer font-semibold underline-offset-4 hover:underline"
-            onClick={async () => {
-              await backend()
-                .auth.signOut()
-                .catch(() => undefined);
-              router.push("/");
-              router.refresh();
-            }}
-          >
-            Sign out
-          </button>
-        </div>
-      </div>
-      <nav aria-label="Workspace" className="border-line -mx-4 mt-6 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0">
-        <ul className="flex min-w-max gap-1">
+    <>
+      <nav aria-label="Workspace" className="border-line bg-paper/95 sticky top-16 z-20 hidden border-b backdrop-blur sm:block">
+        <ul className="mx-auto flex max-w-4xl gap-1 px-6">
           {TABS.map((tab) => (
             <li key={tab.path}>
               <Link
                 href={`${basePath}${tab.path}`}
                 aria-current={isActive(tab.path) ? "page" : undefined}
-                className={`inline-block border-b-2 px-3 py-3 text-sm font-semibold ${
+                className={`inline-flex items-center gap-2 border-b-2 px-3 py-3 text-sm font-semibold ${
                   isActive(tab.path) ? "border-accent text-ink" : "text-muted hover:text-ink border-transparent"
                 }`}
               >
+                <Icon name={tab.icon} />
                 {tab.label}
               </Link>
             </li>
           ))}
         </ul>
       </nav>
-      <div className="pt-6">{children}</div>
-    </div>
+      <div className="mx-auto max-w-4xl px-4 pt-6 pb-28 sm:px-6 sm:pb-10">{children}</div>
+      <nav
+        aria-label="Workspace (mobile)"
+        className="border-line bg-paper/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+      >
+        <ul className="grid grid-cols-3">
+          {TABS.map((tab) => (
+            <li key={tab.path}>
+              <Link
+                href={`${basePath}${tab.path}`}
+                aria-current={isActive(tab.path) ? "page" : undefined}
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${
+                  isActive(tab.path) ? "text-accent-strong" : "text-muted"
+                }`}
+              >
+                <Icon name={tab.icon} className="h-5 w-5" />
+                {tab.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
   );
 }

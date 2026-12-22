@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { MAX_AVATAR_BYTES, isWebp } from "@/lib/avatar/avatar";
+import { MAX_AVATAR_BYTES, avatarType } from "@/lib/avatar/avatar";
 import { deleteAvatar, isAvatarStorageConfigured, putAvatar } from "@/lib/backend/avatarStorage";
 import { currentUser, userClient } from "@/lib/backend/server";
 import { RateLimiter } from "@/lib/rateLimit";
@@ -17,7 +17,7 @@ async function setVersion(token: string, ownerId: string, next: (current: number
   return update.error ? null : version;
 }
 
-/** Stores the signed-in user's photo. The browser sends an already optimized WebP; we only check it and keep it. */
+/** Stores the signed-in user's photo. The browser sends an already optimized WebP or JPEG; we only check it and keep it. */
 export async function PUT(request: Request) {
   if (!isAvatarStorageConfigured()) return fail("Profile photos aren't available here yet.", 503);
   const user = await currentUser().catch(() => null);
@@ -26,12 +26,13 @@ export async function PUT(request: Request) {
 
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (bytes.length === 0 || bytes.length > MAX_AVATAR_BYTES) return fail("That photo is too large.", 413);
-  if (!isWebp(bytes)) return fail("Use a JPEG, PNG or WebP photo.", 415);
+  const type = avatarType(bytes);
+  if (!type) return fail("That photo couldn't be read. Try another one.", 415);
 
   const version = await setVersion(user.token, user.id, (current) => current + 1);
   if (version === null) return fail("Create your profile first.", 409);
   try {
-    await putAvatar(user.id, bytes);
+    await putAvatar(user.id, bytes, type);
   } catch (error) {
     console.error("avatar upload failed", (error as Error).message);
     await setVersion(user.token, user.id, (current) => Math.max(0, current - 1));

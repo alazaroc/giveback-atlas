@@ -7,6 +7,7 @@ import { isPublicContribution } from "@/lib/domain/publication";
 import type { AccountStore } from "@/lib/store/accountStore";
 import type { MigrationReport } from "@/lib/store/migrateSandbox";
 import { SandboxStore } from "@/lib/store/sandboxStore";
+import { COUNTRY_CODES, COUNTRY_NAMES } from "@/lib/geo/countries.generated";
 import { ActionBar, WizardFrame, bigButton } from "../wizard/WizardFrame";
 import { Button, Field, Notice, inputClass } from "../ui";
 import { transferTrial } from "./trialTransfer";
@@ -39,6 +40,7 @@ export function ProfileSetup({ suggestedName }: { suggestedName: string }) {
   const [name, setName] = useState(trial.name || suggestedName);
   const [slug, setSlug] = useState("");
   const [touched, setTouched] = useState(false);
+  const [country, setCountry] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
@@ -52,6 +54,10 @@ export function ProfileSetup({ suggestedName }: { suggestedName: string }) {
     try {
       const account = store as AccountStore;
       await account.createProfile({ slug: effectiveSlug, displayName: name.trim() });
+      if (country) {
+        const created = await account.getProfile();
+        if (created) await account.saveProfile({ ...created, country });
+      }
       const report = fromTrial ? await transferTrial(new SandboxStore(window.localStorage), account) : null;
       if (publish) {
         await account.setPublished(true, { discoverable: true, allowIndexing: true });
@@ -87,7 +93,7 @@ export function ProfileSetup({ suggestedName }: { suggestedName: string }) {
                 . Share it anywhere.
               </p>
             ) : (
-              <p className="text-sm">It&apos;s private. Publish it whenever you like from Profile &amp; privacy.</p>
+              <p className="text-sm">It&apos;s private. Publish it whenever you like from your profile.</p>
             )}
             {done.report && !done.report.complete ? (
               <Notice tone="warning">
@@ -98,10 +104,7 @@ export function ProfileSetup({ suggestedName }: { suggestedName: string }) {
           </div>
           <ActionBar>
             <Button variant="primary" className={bigButton} onClick={() => void open("/dashboard")}>
-              Go to my workspace
-            </Button>
-            <Button className={bigButton} onClick={() => void open("/dashboard/yearbook")}>
-              Create my Year of Giving Back
+              Go to my profile
             </Button>
           </ActionBar>
         </div>
@@ -145,9 +148,28 @@ export function ProfileSetup({ suggestedName }: { suggestedName: string }) {
               spellCheck={false}
             />
           </Field>
+          <Field
+            label="Where are you based?"
+            htmlFor="onb-country"
+            hint="Your country lights up on the Discover map. You can leave it empty."
+          >
+            <select
+              id="onb-country"
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              className={`${inputClass} cursor-pointer`}
+            >
+              <option value="">Choose your country</option>
+              {COUNTRY_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {COUNTRY_NAMES[code]}
+                </option>
+              ))}
+            </select>
+          </Field>
           {fromTrial ? (
             <ul className="text-muted list-inside list-disc space-y-1 text-sm">
-              <li>Anyone with the link sees your name and the contributions you added, with their links. Nothing else.</li>
+              <li>Anyone with the link sees your name, country and the contributions you added, with their links. Nothing else.</li>
               <li>You appear in Discover and search engines can find you. You can turn both off.</li>
               <li>You can unpublish or delete everything at any time.</li>
             </ul>

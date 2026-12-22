@@ -1,0 +1,321 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { CATEGORY_LABELS, COPY } from "@/content/en";
+import { track } from "@/lib/analytics/client";
+import { rememberMe } from "@/lib/auth/me";
+import { slugError } from "@/lib/domain/slug";
+import { isPublicContribution, visibleCounts } from "@/lib/domain/publication";
+import { CATEGORIES, LIMITS, type Profile } from "@/lib/domain/types";
+import { COUNTRY_CODES, COUNTRY_NAMES } from "@/lib/geo/countries.generated";
+import { AccountStore } from "@/lib/store/accountStore";
+import { ProfilePreview } from "../ProfilePreview";
+import { Button, Counter, Field, Notice, Skeleton, inputClass } from "../ui";
+import { AvatarEditor } from "./AvatarEditor";
+import { SandboxBridge } from "./SandboxBridge";
+import { useWorkspace } from "./WorkspaceContext";
+
+type Message = { tone: "success" | "error"; text: string } | null;
+
+const card = "border-line bg-card rounded-2xl border p-5";
+
+export function PendingBanner() {
+  const { store, basePath } = useWorkspace();
+  const [pending, setPending] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    store
+      .listCandidates()
+      .then((c) => !cancelled && setPending(c.filter((x) => x.reviewState === "pending").length))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [store]);
+  if (pending === 0) return null;
+  return (
+    <Link
+      href={`${basePath}/import?step=review`}
+      className="border-accent/30 bg-accent-soft text-accent-strong flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 font-semibold"
+    >
+      <span>
+        {pending} found {pending === 1 ? "contribution is" : "contributions are"} waiting for you
+      </span>
+      <span aria-hidden>→</span>
+    </Link>
+  );
+}
+
+/** One line that says who can see the profile, and the one action that changes it. */
+function PublishCard({ setMessage }: { setMessage: (m: Message) => void }) {
+  const { store, profile, contributions, reload } = useWorkspace();
+  const [asking, setAsking] = useState(false);
+  const [share, setShare] = useState({ discoverable: true, allowIndexing: true });
+  const [busy, setBusy] = useState(false);
+  if (!profile) return null;
+  const account = store as AccountStore;
+  const count = contributions.filter(isPublicContribution).length;
+
+  async function publish() {
+    setBusy(true);
+    try {
+      await account.setPublished(true, share);
+      track("profile_published");
+      await reload();
+      setAsking(false);
+      setMessage({ tone: "success", text: "Published. Share your link!" });
+    } catch (e) {
+      setMessage({ tone: "error", text: (e as Error).message || COPY.genericError });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (profile.isPublished) {
+    return (
+      <section className={`${card} flex flex-wrap items-center gap-3`} aria-label="Who can see your profile">
+        <span className="bg-sage h-2.5 w-2.5 rounded-full" aria-hidden />
+        <p className="min-w-0 flex-1 text-sm">
+          <span className="font-semibold">Public</span> at{" "}
+          <Link href={`/u/${profile.slug}`} className="text-accent-strong font-semibold break-all underline">
+            /u/{profile.slug}
+          </Link>
+        </p>
+        <Link href={`/u/${profile.slug}`} className="border-line hover:border-ink rounded-lg border px-3 py-2 text-sm font-semibold">
+          Open
+        </Link>
+      </section>
+    );
+  }
+
+  return (
+    <section className={card} aria-label="Who can see your profile">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="bg-muted/50 h-2.5 w-2.5 rounded-full" aria-hidden />
+        <p className="min-w-0 flex-1 text-sm">
+          <span className="font-semibold">Private.</span> Only you can see it.
+        </p>
+        {asking ? null : (
+          <Button variant="primary" onClick={() => setAsking(true)}>
+            Publish
+          </Button>
+        )}
+      </div>
+      {asking ? (
+        <div className="mt-4 space-y-3 text-sm">
+          <p>
+            Anyone with the link will see your name, photo, bio, country and {count} {count === 1 ? "contribution" : "contributions"} with
+            their links. You can unpublish or delete everything at any time.
+          </p>
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5"
+              checked={share.discoverable}
+              onChange={(e) => setShare({ ...share, discoverable: e.target.checked })}
+            />
+            <span>List me in Discover, so others can find me on the map and by topic</span>
+          </label>
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5"
+              checked={share.allowIndexing}
+              onChange={(e) => setShare({ ...share, allowIndexing: e.target.checked })}
+            />
+            <span>Let search engines show my profile</span>
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" disabled={busy} onClick={() => void publish()}>
+              {busy ? "Publishing…" : "Publish my profile"}
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={() => setAsking(false)}>
+              Not now
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** Everything that appears at the top of the public page, in one place and in the order people read it. */
+function AboutCard({ profile }: { profile: Profile }) {
+  const { store, setProfile } = useWorkspace();
+  // Feedback stays in this card, next to what it is about (a photo upload, a save).
+  const [message, setMessage] = useState<Message>(null);
+  const [form, setForm] = useState({ displayName: profile.displayName, bio: profile.bio, country: profile.country, slug: profile.slug });
+  const [communities, setCommunities] = useState(profile.badges.join(", "));
+  const [busy, setBusy] = useState(false);
+  const slugProblem = slugError(form.slug);
+  const changed =
+    form.displayName !== profile.displayName ||
+    form.bio !== profile.bio ||
+    form.country !== profile.country ||
+    form.slug !== profile.slug ||
+    communities !== profile.badges.join(", ");
+
+  async function save() {
+    const next: Profile = {
+      ...profile,
+      ...form,
+      displayName: form.displayName.trim(),
+      badges: communities
+        .split(",")
+        .map((b) => b.trim())
+        .filter(Boolean)
+        .slice(0, LIMITS.badges),
+    };
+    if (!next.displayName) return setMessage({ tone: "error", text: "Add your name." });
+    if (slugProblem) return setMessage({ tone: "error", text: slugProblem });
+    if (next.bio.length > LIMITS.bio) return setMessage({ tone: "error", text: `Keep your bio under ${LIMITS.bio} characters.` });
+    setBusy(true);
+    try {
+      await store.saveProfile(next);
+      setProfile(next);
+      setMessage({ tone: "success", text: "Saved." });
+    } catch (e) {
+      setMessage({ tone: "error", text: (e as Error).message || COPY.genericError });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className={`${card} space-y-5`} aria-labelledby="about-you">
+      <h2 id="about-you" className="font-serif text-2xl font-semibold">
+        About you
+      </h2>
+      {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
+      <AvatarEditor
+        name={form.displayName}
+        slug={profile.slug}
+        version={profile.avatarVersion}
+        onChange={(avatarVersion) => {
+          setProfile({ ...profile, avatarVersion });
+          rememberMe({ name: profile.displayName, slug: profile.slug, avatarVersion, providerImage: null });
+        }}
+        setMessage={setMessage}
+      />
+      <Field label="Name" htmlFor="p-name">
+        <input
+          id="p-name"
+          value={form.displayName}
+          onChange={(e) => setForm({ ...form, displayName: e.target.value })}
+          maxLength={LIMITS.displayName}
+          autoComplete="name"
+          className={inputClass}
+        />
+      </Field>
+      <div className="bg-accent-soft/50 border-accent/20 space-y-2 rounded-xl border p-4">
+        <label htmlFor="p-country" className="block font-semibold">
+          Where are you based?
+        </label>
+        <p className="text-muted text-sm">Your country lights up on the Discover map, so people nearby can find you.</p>
+        <select
+          id="p-country"
+          value={form.country ?? ""}
+          onChange={(e) => setForm({ ...form, country: e.target.value || null })}
+          className={`${inputClass} cursor-pointer`}
+        >
+          <option value="">Choose your country</option>
+          {COUNTRY_CODES.map((code) => (
+            <option key={code} value={code}>
+              {COUNTRY_NAMES[code]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <Field label="Short bio (optional)" htmlFor="p-bio" hint="What you work on and which communities you're part of.">
+        <textarea id="p-bio" rows={3} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} className={inputClass} />
+        <Counter value={form.bio} max={LIMITS.bio} />
+      </Field>
+      <Field
+        label="Communities and programs (optional)"
+        htmlFor="p-badges"
+        hint="Separated by commas, for example: AWS Community Builders, Python Madrid. Shown as labels, never counted as contributions."
+      >
+        <input id="p-badges" value={communities} onChange={(e) => setCommunities(e.target.value)} className={inputClass} />
+      </Field>
+      <Field label="Profile address" htmlFor="p-slug" hint={`Your link ends in /u/${form.slug}`} error={slugProblem ?? undefined}>
+        <input
+          id="p-slug"
+          value={form.slug}
+          onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })}
+          autoCapitalize="none"
+          spellCheck={false}
+          className={inputClass}
+        />
+      </Field>
+      <Button variant="primary" disabled={busy || !changed} onClick={() => void save()}>
+        {busy ? "Saving…" : changed ? "Save" : "Saved"}
+      </Button>
+    </section>
+  );
+}
+
+/** What visitors see, with the only choice that belongs to it: which numbers to show (off by default). */
+function PreviewCard({ profile }: { profile: Profile }) {
+  const { store, contributions, setProfile } = useWorkspace();
+  const counts = visibleCounts(contributions, Object.fromEntries(CATEGORIES.map((c) => [c, true])));
+  const shown = profile.countVisibility;
+  return (
+    <section className="space-y-4" aria-labelledby="your-page">
+      <div>
+        <h2 id="your-page" className="font-serif text-2xl font-semibold">
+          Your page
+        </h2>
+        <p className="text-muted text-sm">
+          {profile.isPublished ? "This is what visitors see." : "This is what visitors will see once you publish it."}
+        </p>
+      </div>
+      {CATEGORIES.some((c) => (counts[c] ?? 0) > 0) ? (
+        <fieldset className={card}>
+          <legend className="sr-only">Numbers</legend>
+          <p className="text-sm font-semibold">Numbers (optional, off by default)</p>
+          <div className="mt-2 grid gap-1 sm:grid-cols-2">
+            {CATEGORIES.filter((c) => (counts[c] ?? 0) > 0).map((c) => (
+              <label key={c} className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={!!shown[c]}
+                  onChange={(e) => {
+                    const next = { ...profile, countVisibility: { ...shown, [c]: e.target.checked } };
+                    setProfile(next);
+                    void store.saveProfile(next).catch(() => setProfile(profile));
+                  }}
+                />
+                Show “{counts[c]} {CATEGORY_LABELS[c].toLowerCase()}”
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+      <ProfilePreview profile={profile} contributions={contributions} countVisibility={shown} />
+    </section>
+  );
+}
+
+/** The signed-in home: who can see you, who you are, and what your page looks like. */
+export function ProfilePanel() {
+  const { profile, loading, reload } = useWorkspace();
+  const [message, setMessage] = useState<Message>(null);
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(null), 5000);
+    return () => clearTimeout(timer);
+  }, [message]);
+  if (loading) return <Skeleton />;
+  if (!profile) return <Notice tone="error">{COPY.genericError}</Notice>;
+  return (
+    <div className="space-y-6">
+      <SandboxBridge onDone={reload} />
+      <PendingBanner />
+      {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
+      <PublishCard setMessage={setMessage} />
+      <AboutCard profile={profile} />
+      <PreviewCard profile={profile} />
+    </div>
+  );
+}

@@ -162,7 +162,6 @@ export const COPY = {
   demoBanner: "This is a fictional profile with demo data, so you can explore how a Giveback Profile works.",
   emptyCatalog: "Nothing here yet. Add your first contribution or import candidates from GitHub, DEV or a blog.",
   emptyFiltered: "No contributions match these filters.",
-  reviewBeforePosting: "Read it before you post it. Edit anything; every link here comes from your catalog.",
   genericError: "Something went wrong. Please try again.",
   noScore: "No scores, no rankings. Just what you shared.",
 } as const;

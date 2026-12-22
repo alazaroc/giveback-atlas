@@ -41,11 +41,12 @@ export function activityDate(c: Dated): string | null {
 export const DEFAULT_HIGHLIGHTS = 3;
 
 /**
- * The highlights to show for a yearbook: the owner's picks or, if there are none, the year's most recent
- * public contributions. Picking stays optional.
+ * The highlights to show for a yearbook, in order and each once: the owner's picks (a favorite saved by older
+ * versions goes first) or, if there are none, the year's most recent public contributions. Picking stays optional.
  */
 export function highlightIds(yearbook: Pick<Yearbook, "year" | "featuredIds" | "favoriteId">, contributions: Contribution[]): string[] {
-  if (yearbook.featuredIds.length || yearbook.favoriteId) return yearbook.featuredIds;
+  const picked = [...new Set([...(yearbook.favoriteId ? [yearbook.favoriteId] : []), ...yearbook.featuredIds])];
+  if (picked.length) return picked;
   return sortByDateDesc(contributions.filter((c) => isPublicContribution(c) && belongsToYear(c, yearbook.year)))
     .slice(0, DEFAULT_HIGHLIGHTS)
     .map((c) => c.id);

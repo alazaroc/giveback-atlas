@@ -1,3 +1,4 @@
+import { avatarType } from "@/lib/avatar/avatar";
 import { getAvatar, isAvatarStorageConfigured } from "@/lib/backend/avatarStorage";
 import { anonClient, currentUser, userClient } from "@/lib/backend/server";
 
@@ -31,6 +32,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   });
   if (!bytes) return new Response(null, { status: 404 });
   return new Response(Buffer.from(bytes), {
-    headers: { "content-type": "image/webp", "cache-control": cache, "x-content-type-options": "nosniff" },
+    headers: { "content-type": avatarType(bytes) ?? "image/webp", "cache-control": cache, "x-content-type-options": "nosniff" },
   });
 }

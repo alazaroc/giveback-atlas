@@ -15,6 +15,18 @@ export function formatDate(value: string | null): string {
   return day ? `${Number(day)} ${name} ${year}` : `${name} ${year}`;
 }
 
+/**
+ * When a contribution happened, in words. Code people keep maintaining shows when it started and its latest update
+ * ("29 Nov 2026 – updated 17 Dec 2026"); anything else shows when it came out.
+ */
+export function dateSpan(c: { firstPublishedAt: string | null; lastUpdatedAt: string | null; sourcePlatform: string }): string {
+  const first = formatDate(c.firstPublishedAt);
+  const maintained = c.sourcePlatform === "github" && c.lastUpdatedAt && c.lastUpdatedAt !== c.firstPublishedAt;
+  const last = maintained ? formatDate(c.lastUpdatedAt) : "";
+  if (first && last) return `${first} – updated ${last}`;
+  return first || (last ? `updated ${last}` : "");
+}
+
 export type DeploymentEnvironment = "local" | "preview" | "production";
 
 /** Which deployment this is, from SITE_URL (preview URLs on Amplify start with `preview-`). */

@@ -6,20 +6,46 @@ import { Avatar } from "../Avatar";
 import { Button } from "../ui";
 
 const WEBP_QUALITY = 0.82;
+const JPEG_QUALITIES = [0.85, 0.7, 0.5];
 const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 
 /** Centers and crops the picture to a square, shrinks it to 256px and re-encodes it as WebP, all in the browser. */
 async function optimize(source: Blob | HTMLImageElement): Promise<Blob> {
-  const bitmap = source instanceof Blob ? await createImageBitmap(source) : source;
+  const bitmap = source instanceof Blob ? await decode(source) : source;
   const width = "naturalWidth" in bitmap ? bitmap.naturalWidth : bitmap.width;
   const height = "naturalHeight" in bitmap ? bitmap.naturalHeight : bitmap.height;
   const side = Math.min(width, height);
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = AVATAR_SIZE;
   canvas.getContext("2d")!.drawImage(bitmap, (width - side) / 2, (height - side) / 2, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", WEBP_QUALITY));
-  if (!blob || blob.size > MAX_AVATAR_BYTES) throw new Error("That photo couldn't be prepared. Try another one.");
-  return blob;
+  const encode = (type: string, quality: number) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+  // Safari (and so every browser on iPhone) can't write WebP: it silently hands back a large PNG. Use JPEG there.
+  const webp = await encode("image/webp", WEBP_QUALITY);
+  if (webp?.type === "image/webp" && webp.size <= MAX_AVATAR_BYTES) return webp;
+  for (const quality of JPEG_QUALITIES) {
+    const jpeg = await encode("image/jpeg", quality);
+    if (jpeg?.type === "image/jpeg" && jpeg.size <= MAX_AVATAR_BYTES) return jpeg;
+  }
+  throw new Error("That photo couldn't be prepared. Try another one.");
+}
+
+/** Reads the picture the person chose. createImageBitmap first; an <img> as fallback for formats it can't open there. */
+async function decode(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
+  try {
+    return await createImageBitmap(file);
+  } catch {
+    const url = URL.createObjectURL(file);
+    try {
+      return await new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("We can't open that photo here. Try a JPEG or PNG."));
+        image.src = url;
+      });
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
 }
 
 function loadExternal(url: string): Promise<HTMLImageElement> {
@@ -59,7 +85,7 @@ export function AvatarEditor({
     setMessage(null);
     try {
       const blob = await prepare();
-      const response = await fetch("/api/avatar", { method: "PUT", headers: { "content-type": "image/webp" }, body: blob });
+      const response = await fetch("/api/avatar", { method: "PUT", headers: { "content-type": blob.type }, body: blob });
       const body = (await response.json()) as { version?: number; error?: string };
       if (!response.ok || body.version === undefined) throw new Error(body.error ?? "We couldn't save your photo.");
       onChange(body.version);
@@ -95,7 +121,7 @@ export function AvatarEditor({
           <input
             ref={input}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/*"
             className="sr-only"
             aria-label="Choose a profile photo"
             onChange={(e) => {
@@ -123,7 +149,9 @@ export function AvatarEditor({
             </Button>
           ) : null}
         </div>
-        <p className="text-muted text-xs">JPEG, PNG or WebP. We keep a small square copy; deleting your account deletes it too.</p>
+        <p className="text-muted text-xs">
+          Any photo from your phone or computer. We keep a small square copy; deleting your account deletes it too.
+        </p>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import "server-only";
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { avatarKey } from "../avatar/avatar";
+import { avatarKey, type AvatarType } from "../avatar/avatar";
 
 const CACHE_SECONDS = 31_536_000;
 
@@ -13,13 +13,13 @@ function client(): S3Client {
   return new S3Client({ region: process.env.BUCKET_REGION });
 }
 
-export async function putAvatar(ownerId: string, bytes: Uint8Array): Promise<void> {
+export async function putAvatar(ownerId: string, bytes: Uint8Array, type: AvatarType): Promise<void> {
   await client().send(
     new PutObjectCommand({
       Bucket: process.env.BUCKET_NAME,
       Key: avatarKey(ownerId),
       Body: bytes,
-      ContentType: "image/webp",
+      ContentType: type,
       CacheControl: `public, max-age=${CACHE_SECONDS}, immutable`,
     }),
   );

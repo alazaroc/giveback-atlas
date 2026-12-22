@@ -1,11 +1,10 @@
 import { CATEGORY_LABELS } from "@/content/en";
 import { activityDate, belongsToYear, highlightIds, isPublicContribution, primaryUrl, visibleCounts } from "@/lib/domain/publication";
-import { formatDate } from "@/lib/site";
+import { dateSpan } from "@/lib/site";
 import type { Category, Contribution, Profile, Yearbook } from "@/lib/domain/types";
 import { CategoryChip, ContributionCard } from "./ContributionCard";
-import { Icon } from "./Icon";
 
-/** The annual narrative: favorite, featured items with source links, story, thanks and optional counts. */
+/** The annual narrative: highlights with source links, story, thanks and optional counts. */
 export function YearbookView({
   profile,
   yearbook,
@@ -17,12 +16,10 @@ export function YearbookView({
 }) {
   const byId = new Map(contributions.map((c) => [c.id, c]));
   const isShown = (c: Contribution | undefined): c is Contribution => !!c && c.editorialStatus === "approved" && c.visibility === "visible";
-  const favorite = yearbook.favoriteId ? byId.get(yearbook.favoriteId) : undefined;
   const featured = highlightIds(yearbook, contributions)
-    .filter((id) => id !== yearbook.favoriteId)
     .map((id) => byId.get(id))
     .filter(isShown);
-  const shownIds = new Set([...(isShown(favorite) ? [favorite.id] : []), ...featured.map((c) => c.id)]);
+  const shownIds = new Set(featured.map((c) => c.id));
   // The highlights tell the story; the rest of the year stays one click away, each with its original link.
   const rest = contributions
     .filter((c) => isPublicContribution(c) && belongsToYear(c, yearbook.year) && !shownIds.has(c.id))
@@ -47,21 +44,10 @@ export function YearbookView({
         </section>
       ) : null}
 
-      {isShown(favorite) ? (
-        <section className="mx-auto mt-12 max-w-3xl" aria-labelledby="favorite">
-          <h2 id="favorite" className="text-accent-strong mb-3 flex items-center gap-2 text-sm font-semibold tracking-wider uppercase">
-            <Icon name="heart" /> My favorite
-          </h2>
-          <div className="bg-accent-soft rounded-3xl p-2">
-            <ContributionCard contribution={favorite} headingLevel={3} />
-          </div>
-        </section>
-      ) : null}
-
       {featured.length > 0 ? (
         <section className="mt-12" aria-labelledby="featured">
           <h2 id="featured" className="mb-4 text-center font-serif text-2xl font-semibold">
-            Also this year
+            Highlights
           </h2>
           <div className="grid gap-4 md:grid-cols-2">
             {featured.map((c) => (
@@ -79,10 +65,10 @@ export function YearbookView({
           <ul className="divide-line border-line bg-card divide-y rounded-2xl border">
             {rest.map((c) => {
               const url = primaryUrl(c);
-              const date = activityDate(c);
+              const dates = dateSpan(c);
               return (
                 <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-                  <CategoryChip category={c.category} compact />
+                  <CategoryChip category={c.category} compact github={c.sourcePlatform === "github"} />
                   {url ? (
                     <a href={url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 font-medium hover:underline">
                       {c.title} <span aria-hidden>↗</span>
@@ -90,7 +76,7 @@ export function YearbookView({
                   ) : (
                     <span className="min-w-0 flex-1 font-medium">{c.title}</span>
                   )}
-                  {date ? <span className="text-muted text-sm">{formatDate(date)}</span> : null}
+                  {dates ? <span className="text-muted text-sm">{dates}</span> : null}
                 </li>
               );
             })}

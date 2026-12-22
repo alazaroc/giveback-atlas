@@ -154,7 +154,9 @@ function Card({ layout, qr }: { layout: CardLayout; qr: string | null }) {
             borderRadius: 12,
           }}
         >
-          <div style={{ display: "flex", fontSize: 20, color: PALETTE.accent, fontWeight: 600 }}>Favorite · {layout.favorite.category}</div>
+          <div style={{ display: "flex", fontSize: 20, color: PALETTE.accent, fontWeight: 600 }}>
+            Highlight · {layout.favorite.category}
+          </div>
           <div
             style={{
               display: "flex",

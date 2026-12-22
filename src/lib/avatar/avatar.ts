@@ -11,9 +11,16 @@ export function avatarSrc(slug: string, version: number): string | null {
   return version > 0 ? `/api/avatar/${encodeURIComponent(slug)}?v=${version}` : null;
 }
 
-/** True when the bytes start like a WebP file (RIFF....WEBP). The browser already re-encoded it; this rejects anything else. */
-export function isWebp(bytes: Uint8Array): boolean {
-  if (bytes.length < WEBP_HEADER_BYTES) return false;
+export type AvatarType = "image/webp" | "image/jpeg";
+
+/**
+ * What the stored bytes are: WebP (RIFF....WEBP) or JPEG (FF D8 FF). The browser already re-encoded the photo, as WebP
+ * where it can and as JPEG where it can't (Safari and every browser on iPhone); anything else is refused.
+ */
+export function avatarType(bytes: Uint8Array): AvatarType | null {
+  if (bytes.length < WEBP_HEADER_BYTES) return null;
   const ascii = (from: number, to: number) => String.fromCharCode(...bytes.slice(from, to));
-  return ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  return null;
 }

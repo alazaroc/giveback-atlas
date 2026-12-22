@@ -7,6 +7,8 @@ import { CATEGORIES, type Category, type Contribution } from "@/lib/domain/types
 import { ContributionCard } from "../ContributionCard";
 import { Button, EmptyState, Notice, Skeleton, inputClass } from "../ui";
 import { ContributionForm, newContribution } from "./ContributionForm";
+import Link from "next/link";
+import { PendingBanner } from "./ProfilePanel";
 import { useWorkspace } from "./WorkspaceContext";
 
 type StatusFilter = "all" | "draft" | "public" | "hidden";
@@ -27,7 +29,7 @@ const STATUS_STYLES: Record<Status, { block: string; text: string; label: string
 };
 
 export function ContributionsPanel() {
-  const { store, contributions, loading, error, reload } = useWorkspace();
+  const { store, basePath, contributions, loading, error, reload } = useWorkspace();
   const [editing, setEditing] = useState<Contribution | null>(null);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category | "">("");
@@ -96,11 +98,19 @@ export function ContributionsPanel() {
           onMergeInto={mergeInto}
         />
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" onClick={() => setEditing(newContribution())}>
-            + Add a contribution
-          </Button>
-          <p className="text-muted text-sm">Talks, workshops, events you organized, people you helped: add each one with a link to it.</p>
+        <div className="space-y-3">
+          <PendingBanner />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button variant="primary" className="min-h-12" onClick={() => setEditing(newContribution())}>
+              + Add a talk, event or anything else
+            </Button>
+            <Link
+              href={`${basePath}/import`}
+              className="border-line bg-card hover:border-ink inline-flex min-h-12 items-center justify-center rounded-lg border px-4 text-sm font-semibold"
+            >
+              Find more on GitHub or your blog
+            </Link>
+          </div>
         </div>
       )}
 

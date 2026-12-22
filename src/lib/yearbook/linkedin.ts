@@ -16,11 +16,7 @@ export interface PostInput {
 /** Every number and link in the draft comes from approved data; nothing is generated or inferred. */
 export function buildLinkedInDraft({ yearbook, contributions, profileUrl }: PostInput): string {
   const byId = new Map(contributions.map((c) => [c.id, c]));
-  const ordered = [
-    ...(yearbook.favoriteId ? [yearbook.favoriteId] : []),
-    ...highlightIds(yearbook, contributions).filter((id) => id !== yearbook.favoriteId),
-  ];
-  const featured = ordered
+  const featured = highlightIds(yearbook, contributions)
     .map((id) => byId.get(id))
     .filter((c): c is Contribution => !!c && c.editorialStatus === "approved" && c.visibility === "visible")
     .slice(0, MAX_FEATURED_IN_POST);

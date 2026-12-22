@@ -3,6 +3,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { backend, getSessionUser, isBackendConfigured } from "@/lib/backend/browser";
 import { track } from "@/lib/analytics/client";
+import { rememberMe } from "@/lib/auth/me";
 import type { Profile } from "@/lib/domain/types";
 import { AccountStore } from "@/lib/store/accountStore";
 import { SandboxStore } from "@/lib/store/sandboxStore";
@@ -85,7 +86,10 @@ export function AccountWorkspace({ children }: { children: React.ReactNode }) {
     if (!isBackendConfigured()) return;
     getSessionUser()
       .then((user) => {
-        if (!user) return router.replace(`/sign-in?next=${encodeURIComponent(pathname + window.location.search)}`);
+        if (!user) {
+          rememberMe(null);
+          return router.replace(`/sign-in?next=${encodeURIComponent(pathname + window.location.search)}`);
+        }
         if (new URLSearchParams(window.location.search).get("signup") === "google") track("signup_completed", "google");
         setUser({ id: user.id, name: user.name ?? "" });
       })

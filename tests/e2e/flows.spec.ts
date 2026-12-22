@@ -193,7 +193,7 @@ test("trial to account: sign up inside the window, publish, everything saved at 
   await page.getByRole("button", { name: "Publish my profile" }).click();
   await expect(page.getByRole("heading", { name: "You're live" })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("giveback-sandbox-v1"))).toBeNull();
-  await page.getByRole("button", { name: "Go to my workspace" }).click();
+  await page.getByRole("button", { name: "Go to my profile" }).click();
 
   // No leftover "save your trial" banner: it was saved before the workspace opened.
   await expect(page.getByText(/from your trial in this browser/)).toHaveCount(0);
@@ -226,7 +226,7 @@ test("account: sign up, publish, unpublish and delete", async ({ page, browser }
   await page.getByLabel("Your name").fill("E2E Person");
   await page.getByLabel("Profile address").fill(slug);
   await page.getByRole("button", { name: "Create my profile" }).click();
-  await page.getByRole("button", { name: "Go to my workspace" }).click();
+  await page.getByRole("button", { name: "Go to my profile" }).click();
   await expect(page.getByText("Your profile is private").first()).toBeVisible();
 
   await tab(page, "Contributions");

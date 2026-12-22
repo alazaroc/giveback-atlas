@@ -104,3 +104,17 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* Signed in or out is known before the first paint (see AUTH_BOOT_SCRIPT), so each header shows at once. */
+[data-auth="in"] .guest-only {
+  display: none !important;
+}
+html:not([data-auth="in"]) .member-only {
+  display: none !important;
+}
+
+@media (max-width: 639px) {
+  body[data-tabbar="on"] > footer {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+}

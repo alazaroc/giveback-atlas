@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BRAND } from "@/content/en";
-import { AccountLink } from "./AccountLink";
+import { AccountMenu } from "./AccountMenu";
 
 export function Logo() {
   return (
@@ -29,19 +29,22 @@ export function SiteHeader() {
           <Logo />
         </Link>
         <div className="ml-auto flex items-center gap-1 text-sm sm:gap-3">
-          <Link href="/u/demo" className="text-ink hover:text-accent-strong hidden rounded-md px-2 py-2 font-medium sm:inline-block">
-            Example
-          </Link>
-          <Link href="/discover" className="text-ink hover:text-accent-strong hidden rounded-md px-2 py-2 font-medium sm:inline-block">
-            Discover
-          </Link>
-          <Link href="/try" className="text-ink hover:text-accent-strong hidden rounded-md px-2 py-2 font-medium sm:inline-block">
-            Try it
-          </Link>
-          <AccountLink />
+          {/* Visitors see the three ways in; a signed-in person sees only their own menu. */}
+          <span className="guest-only contents">
+            <Link href="/u/demo" className="text-ink hover:text-accent-strong hidden rounded-md px-2 py-2 font-medium sm:inline-block">
+              Example
+            </Link>
+            <Link href="/discover" className="text-ink hover:text-accent-strong hidden rounded-md px-2 py-2 font-medium sm:inline-block">
+              Discover
+            </Link>
+            <Link href="/try" className="text-ink hover:text-accent-strong hidden rounded-md px-2 py-2 font-medium sm:inline-block">
+              Try it
+            </Link>
+          </span>
+          <AccountMenu />
         </div>
       </nav>
-      <nav aria-label="Main (mobile)" className="border-line/60 border-t sm:hidden">
+      <nav aria-label="Main (mobile)" className="guest-only border-line/60 border-t sm:hidden">
         <ul className="mx-auto flex max-w-6xl justify-around px-2 text-sm font-medium">
           {LINKS.map((link) => (
             <li key={link.href}>

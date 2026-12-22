@@ -1,6 +1,11 @@
 "use client";
-import { ImportPanel } from "@/components/workspace/ImportPanel";
+import { Suspense } from "react";
+import { ImportFlow } from "@/components/workspace/ImportFlow";
 
 export default function Page() {
-  return <ImportPanel />;
+  return (
+    <Suspense>
+      <ImportFlow />
+    </Suspense>
+  );
 }

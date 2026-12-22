@@ -78,6 +78,16 @@ describe("image layout", () => {
     expect(a.footerUrl).toBe("giveback.example/u/demo");
   });
 
+  it("shows each highlight once, even when an old yearbook saved the favorite among the highlights", () => {
+    const [first, second] = contributions.filter((c) => c.editorialStatus === "approved").map((c) => c.id);
+    const layout = layoutCard(
+      { profile: DEMO_PROFILE, profileUrl, contributions, yearbook: { ...DEMO_YEARBOOK, favoriteId: first, featuredIds: [first, second] } },
+      "square",
+    );
+    const titles = [layout.favorite!.title, ...layout.items.map((i) => i.title)];
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+
   it("truncates very long titles and works with an empty yearbook", () => {
     const long = contributions.map((c) => ({ ...c, title: "Long ".repeat(60) }));
     const layout = layoutCard({ profile: DEMO_PROFILE, yearbook: DEMO_YEARBOOK, contributions: long, profileUrl }, "landscape");
@@ -92,8 +102,11 @@ describe("image layout", () => {
       "square",
     );
     // No picks: the image falls back to the year's latest contributions instead of looking empty.
-    expect(empty).toMatchObject({ favorite: null, counts: [], headline: `What I shared in ${DEMO_YEARBOOK.year}` });
+    expect(empty).toMatchObject({ counts: [], headline: `What I shared in ${DEMO_YEARBOOK.year}` });
+    expect(empty.favorite).not.toBeNull();
     expect(empty.items.length).toBeGreaterThan(0);
+    // The leading highlight is never repeated in the list below it.
+    expect(empty.items.map((i) => i.title)).not.toContain(empty.favorite!.title);
     const nothing = layoutCard(
       { ...{ profile: DEMO_PROFILE, profileUrl }, yearbook: { ...DEMO_YEARBOOK, favoriteId: null, featuredIds: [] }, contributions: [] },
       "square",

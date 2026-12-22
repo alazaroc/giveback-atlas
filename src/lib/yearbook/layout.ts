@@ -52,13 +52,13 @@ export function layoutCard(input: CardInput, format: ImageFormat): CardLayout {
     return c && c.editorialStatus === "approved" && c.visibility === "visible" ? c : undefined;
   };
 
-  const favorite = usable(input.yearbook.favoriteId);
-  const items = highlightIds(input.yearbook, input.contributions)
-    .filter((id) => id !== favorite?.id)
+  // The first highlight leads the card; the next ones follow as a list. Each appears once.
+  const highlights = highlightIds(input.yearbook, input.contributions)
     .map(usable)
     .filter((c): c is Contribution => !!c)
-    .slice(0, favorite ? spec.maxItems - 1 : spec.maxItems)
-    .map((c) => ({ title: truncate(c.title, spec.titleChars), category: CATEGORY_LABELS[c.category] }));
+    .slice(0, spec.maxItems);
+  const [lead, ...others] = highlights;
+  const items = others.map((c) => ({ title: truncate(c.title, spec.titleChars), category: CATEGORY_LABELS[c.category] }));
 
   const months = Array.from({ length: 12 }, () => [] as Category[]);
   const year = input.yearbook.year;
@@ -89,7 +89,7 @@ export function layoutCard(input: CardInput, format: ImageFormat): CardLayout {
     displayName: truncate(input.profile.displayName, 40),
     year: input.yearbook.year,
     headline: truncate(input.yearbook.headline || `What I shared in ${input.yearbook.year}`, format === "landscape" ? 70 : 90),
-    favorite: favorite ? { title: truncate(favorite.title, 90), category: CATEGORY_LABELS[favorite.category] } : null,
+    favorite: lead ? { title: truncate(lead.title, 90), category: CATEGORY_LABELS[lead.category] } : null,
     items,
     months: months.map((dots) => {
       const ordered = [...dots].sort((a, b) => CATEGORIES.indexOf(a) - CATEGORIES.indexOf(b));

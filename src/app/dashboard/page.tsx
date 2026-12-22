@@ -1,6 +1,6 @@
 "use client";
-import { OverviewPanel } from "@/components/workspace/OverviewPanel";
+import { ProfilePanel } from "@/components/workspace/ProfilePanel";
 
 export default function Page() {
-  return <OverviewPanel />;
+  return <ProfilePanel />;
 }

@@ -7,6 +7,7 @@ import { reviewHints } from "@/lib/domain/hints";
 import { CATEGORY_RULES } from "@/lib/domain/categories";
 import { validateContribution } from "@/lib/domain/validate";
 import { CATEGORIES, type Candidate, type Category, type Contribution } from "@/lib/domain/types";
+import { dateSpan } from "@/lib/site";
 import { CategoryChip, SourceLinks } from "../ContributionCard";
 import { ActionBar, bigButton } from "../wizard/WizardFrame";
 import { Button, EmptyState, Notice } from "../ui";
@@ -49,12 +50,7 @@ function originLabel(c: Candidate): string {
   return c.sourcePlatform === "devto" ? "from dev.to" : "from GitHub";
 }
 
-function dateLabel(c: Candidate): string | null {
-  const created = c.firstPublishedAt?.slice(0, 4);
-  const updated = c.lastUpdatedAt?.slice(0, 4);
-  if (created && updated && created !== updated) return `created ${created} · active ${updated}`;
-  return c.firstPublishedAt;
-}
+const dateLabel = (c: Candidate): string => dateSpan(c);
 
 /** More than this many without warnings and a shortcut is offered, because deciding one by one gets long. */
 const BULK_MIN = 4;
@@ -389,7 +385,7 @@ export function ReviewDeck({ refreshKey = 0, onContinue, nextHref }: { refreshKe
         {progress}
         <article key={c.id} className="border-line bg-card space-y-3 rounded-3xl border p-5 shadow-sm">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <CategoryChip category={category} />
+            <CategoryChip category={category} github={c.sourcePlatform === "github"} />
             {dateLabel(c) ? <span className="text-muted">{dateLabel(c)}</span> : null}
             <span className="text-muted text-xs">{originLabel(c)}</span>
           </div>

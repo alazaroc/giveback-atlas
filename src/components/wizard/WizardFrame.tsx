@@ -14,9 +14,12 @@ export function WizardFrame({
   onBack,
   exitHref,
   wide = false,
+  title = "Giveback Atlas",
   children,
 }: {
   step: WizardStepName | null;
+  /** Shown in the bar when the window is not one of the five sign-up steps. */
+  title?: string;
   onBack?: () => void;
   exitHref?: string;
   wide?: boolean;
@@ -32,7 +35,12 @@ export function WizardFrame({
 
   const index = step ? WIZARD_STEPS.indexOf(step) : -1;
   return (
-    <div role="dialog" aria-modal="true" aria-label="Create your Giveback Profile" className="bg-paper fixed inset-0 z-50 flex flex-col">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={step ? "Create your Giveback Profile" : title}
+      className="bg-paper fixed inset-0 z-50 flex flex-col"
+    >
       <header className="border-line border-b pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 px-2">
           {onBack ? (
@@ -56,7 +64,7 @@ export function WizardFrame({
                 <span className="text-ink"> · {step}</span>
               </>
             ) : (
-              "Giveback Atlas"
+              title
             )}
           </p>
           {exitHref ? (

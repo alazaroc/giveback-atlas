@@ -18,6 +18,10 @@
               "clientId": "784230865552-7922mdmgkbn6i8jjnh8j2b9l8gp2f5dr.apps.googleusercontent.com",
               "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
             }
+          },
+          // A Google sign-in joins the existing account with the same verified email (off by default: account_not_linked).
+          "account": {
+            "accountLinking": { "enabled": true, "trustedProviders": ["google"] }
           }
         }
       }
@@ -35,6 +39,10 @@
               "clientId": "784230865552-7922mdmgkbn6i8jjnh8j2b9l8gp2f5dr.apps.googleusercontent.com",
               "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
             }
+          },
+          // A Google sign-in joins the existing account with the same verified email (off by default: account_not_linked).
+          "account": {
+            "accountLinking": { "enabled": true, "trustedProviders": ["google"] }
           }
         }
       }

@@ -215,6 +215,10 @@ export class AccountStore implements CatalogStore {
     );
   }
 
+  async deleteCandidate(id: string): Promise<void> {
+    check(await this.db.from("import_candidates").delete().eq("id", id).eq("owner_id", this.userId), "forget the candidate");
+  }
+
   async getYearbook(year: number): Promise<Yearbook | null> {
     const { data } = check(
       await this.db.from("yearbooks").select(YEARBOOK_SELECT).eq("owner_id", this.userId).eq("year", year).maybeSingle(),

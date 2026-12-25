@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { canonicalKey, canonicalUrl } from "@/lib/dedupe/canonical";
-import { findDuplicates, isInCatalog, mergeUrls, reviewable, titleSimilarity } from "@/lib/dedupe/duplicates";
+import {
+  candidatesOf,
+  findDuplicates,
+  isInCatalog,
+  mergeUrls,
+  reviewable,
+  staleCandidates,
+  titleSimilarity,
+} from "@/lib/dedupe/duplicates";
 
 describe("canonicalUrl", () => {
   it.each([
@@ -102,5 +110,37 @@ describe("reviewable", () => {
       { id: "3", reviewState: "rejected", ...item("url:other.com/c", "https://other.com/c") },
     ];
     expect(reviewable(candidates, [owned]).map((c) => c.id)).toEqual(["2"]);
+  });
+});
+
+describe("catalog decisions helpers", () => {
+  const link = (url: string) => ({ url, kind: "article" as const, isCanonical: true });
+  const item = (key: string, url: string) => ({ title: key, canonicalKey: key, firstPublishedAt: null, urls: [link(url)] });
+  const owned = { id: "c1", ...item("url:blog.example.com/a", "https://blog.example.com/a") };
+
+  it("finds pending and later candidates that are already contributions", () => {
+    const candidates = [
+      { id: "1", reviewState: "pending", ...item("url:blog.example.com/a", "https://blog.example.com/a") },
+      { id: "2", reviewState: "later", ...item("url:x.com/a", "https://blog.example.com/a?utm_source=x") },
+      { id: "3", reviewState: "pending", ...item("url:other.com/b", "https://other.com/b") },
+      { id: "4", reviewState: "rejected", ...item("url:blog.example.com/a", "https://blog.example.com/a") },
+    ];
+    expect(staleCandidates(candidates, [owned]).map((c) => c.id)).toEqual(["1", "2"]);
+  });
+
+  it("matches the candidates of a contribution by key or link, whatever their state", () => {
+    const candidates = [
+      { id: "1", reviewState: "accepted", ...item("url:blog.example.com/a", "https://blog.example.com/a") },
+      { id: "2", reviewState: "pending", ...item("url:other.com/b", "https://other.com/b") },
+    ];
+    expect(candidatesOf(owned, candidates).map((c) => c.id)).toEqual(["1"]);
+  });
+
+  it("banner and review count the same items", () => {
+    const candidates = [
+      { id: "1", reviewState: "pending", ...item("url:blog.example.com/a", "https://blog.example.com/a") },
+      { id: "2", reviewState: "pending", ...item("url:other.com/b", "https://other.com/b") },
+    ];
+    expect(reviewable(candidates, [owned])).toHaveLength(1);
   });
 });

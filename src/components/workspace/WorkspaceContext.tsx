@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Contribution, Profile } from "@/lib/domain/types";
+import { resolveStaleCandidates } from "@/lib/store/catalogDecisions";
 import type { CatalogStore } from "@/lib/store/types";
 
 interface WorkspaceValue {
@@ -36,6 +37,7 @@ export function WorkspaceProvider({
       setProfile(p);
       setContributions(c);
       setError(null);
+      void resolveStaleCandidates(store, c).catch((e) => console.error("could not close stale candidates", e));
     } catch (e) {
       console.error("workspace load failed", e);
       setError((e as Error).message || "We couldn't load your catalog.");
@@ -51,6 +53,7 @@ export function WorkspaceProvider({
         if (cancelled) return;
         setProfile(p);
         setContributions(c);
+        void resolveStaleCandidates(store, c).catch((e) => console.error("could not close stale candidates", e));
       })
       .catch((e: Error) => {
         console.error("workspace load failed", e);

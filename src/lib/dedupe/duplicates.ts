@@ -96,3 +96,16 @@ export function isInCatalog(candidate: Omit<Comparable, "id">, contributions: Co
 export function reviewable<T extends Omit<Comparable, "id"> & { reviewState: string }>(candidates: T[], contributions: Comparable[]): T[] {
   return candidates.filter((c) => c.reviewState === "pending" && !isInCatalog(c, contributions));
 }
+
+/** Pending or postponed candidates that are already a contribution: they should be closed as "merged". */
+export function staleCandidates<T extends Omit<Comparable, "id"> & { reviewState: string }>(
+  candidates: T[],
+  contributions: Comparable[],
+): T[] {
+  return candidates.filter((c) => (c.reviewState === "pending" || c.reviewState === "later") && isInCatalog(c, contributions));
+}
+
+/** Candidates that describe the same work as `contribution` (same source or shared link). */
+export function candidatesOf<T extends Omit<Comparable, "id">>(contribution: Comparable, candidates: T[]): T[] {
+  return candidates.filter((c) => isInCatalog(c, [contribution]));
+}

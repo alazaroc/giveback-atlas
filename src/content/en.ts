@@ -168,6 +168,9 @@ export const COPY = {
   demoBanner: "This is a fictional profile with demo data, so you can explore how a Giveback Profile works.",
   emptyCatalog: "Nothing here yet. Add your first contribution or import candidates from GitHub, DEV or a blog.",
   emptyFiltered: "No contributions match these filters.",
+  emptySkipped: "Items you skip are listed here, so you can add them back.",
+  skippedExplainer:
+    "Skipped items are not in your catalog and we won't suggest them again on your next import. Hidden items stay in your catalog, just not public.",
   genericError: "Something went wrong. Please try again.",
   accountDeleted: "Your account and all its data were deleted.",
   noScore: "No scores, no rankings. Just what you shared.",

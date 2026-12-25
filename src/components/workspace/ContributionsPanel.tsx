@@ -1,11 +1,13 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CATEGORY_LABELS, COPY } from "@/content/en";
-import { mergeUrls } from "@/lib/dedupe/duplicates";
+import { candidatesOf, mergeUrls } from "@/lib/dedupe/duplicates";
 import { sortByDateDesc } from "@/lib/domain/publication";
-import { CATEGORIES, type Category, type Contribution } from "@/lib/domain/types";
-import { ContributionCard } from "../ContributionCard";
-import { Button, EmptyState, Notice, Skeleton, inputClass } from "../ui";
+import { CATEGORIES, type Candidate, type Category, type Contribution } from "@/lib/domain/types";
+import { dateSpan } from "@/lib/site";
+import { deleteContributionForgetting, skipContribution } from "@/lib/store/catalogDecisions";
+import { CategoryChip, ContributionCard } from "../ContributionCard";
+import { Button, Dialog, EmptyState, Notice, Skeleton, inputClass } from "../ui";
 import { ContributionForm, newContribution } from "./ContributionForm";
 import Link from "next/link";
 import { PendingBanner } from "./ProfilePanel";
@@ -13,7 +15,7 @@ import { ProfileCompleteness } from "./ProfileCompleteness";
 import { SandboxBridge } from "./SandboxBridge";
 import { useWorkspace } from "./WorkspaceContext";
 
-type StatusFilter = "all" | "draft" | "public" | "hidden";
+type StatusFilter = "all" | "draft" | "public" | "hidden" | "skipped";
 
 type Status = "public" | "draft" | "hidden";
 
@@ -37,6 +39,19 @@ export function ContributionsPanel() {
   const [category, setCategory] = useState<Category | "">("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [skipping, setSkipping] = useState<Contribution | null>(null);
+
+  const loadCandidates = useCallback(() => store.listCandidates().then(setCandidates), [store]);
+  useEffect(() => {
+    void loadCandidates().catch(() => undefined);
+  }, [loadCandidates, contributions]);
+
+  const skipped = useMemo(() => candidates.filter((c) => c.reviewState === "rejected"), [candidates]);
+  const skippedShown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return skipped.filter((c) => (!category || c.category === category) && (!q || `${c.title} ${c.description}`.toLowerCase().includes(q)));
+  }, [skipped, query, category]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -54,7 +69,7 @@ export function ContributionsPanel() {
   async function act(action: () => Promise<unknown>, success: string) {
     try {
       await action();
-      await reload();
+      await Promise.all([reload(), loadCandidates()]);
       setMessage({ tone: "success", text: success });
     } catch (e) {
       setMessage({ tone: "error", text: (e as Error).message || COPY.genericError });
@@ -83,6 +98,8 @@ export function ContributionsPanel() {
       setEditing(null);
     }, "Links added to the existing contribution.");
   }
+
+  const showingSkipped = status === "skipped";
 
   if (loading) return <Skeleton />;
   if (error) return <Notice tone="error">{error}</Notice>;
@@ -147,6 +164,7 @@ export function ContributionsPanel() {
             <option value="public">Approved and visible</option>
             <option value="draft">Drafts</option>
             <option value="hidden">Hidden</option>
+            <option value="skipped">Skipped{skipped.length ? ` (${skipped.length})` : ""}</option>
           </select>
         </label>
         <Button
@@ -162,55 +180,143 @@ export function ContributionsPanel() {
         </Button>
       </div>
 
-      {contributions.length === 0 ? (
-        <EmptyState title="Your catalog is empty">{COPY.emptyCatalog}</EmptyState>
-      ) : filtered.length === 0 ? (
-        <EmptyState title={COPY.emptyFiltered} />
+      {showingSkipped ? (
+        <SkippedList
+          items={skippedShown}
+          onAddBack={(c) => void act(() => store.setCandidateState(c.id, "pending"), "Back in your review.")}
+        />
       ) : (
-        <ul className="space-y-4" aria-label="Your contributions">
-          {filtered.map((c) => (
-            <li key={c.id} className={`rounded-2xl border p-3 ${STATUS_STYLES[statusOf(c)].block}`}>
-              <p className={`mb-2 px-1 text-xs font-semibold tracking-wide uppercase ${STATUS_STYLES[statusOf(c)].text}`}>
-                {STATUS_STYLES[statusOf(c)].label}
-              </p>
-              <ContributionCard contribution={c} showProvenance headingLevel={2} />
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Button onClick={() => setEditing(c)}>Edit</Button>
-                <Button
-                  onClick={() =>
-                    void act(
-                      () => store.saveContribution({ ...c, editorialStatus: c.editorialStatus === "approved" ? "draft" : "approved" }),
-                      c.editorialStatus === "approved" ? "Moved back to drafts." : "Approved.",
-                    )
-                  }
+        <>
+          {!showingSkipped && skipped.length > 0 && status === "all" ? (
+            <button
+              type="button"
+              className="text-muted hover:text-ink cursor-pointer text-sm underline"
+              onClick={() => setStatus("skipped")}
+            >
+              {skipped.length} skipped
+            </button>
+          ) : null}
+          {contributions.length === 0 ? (
+            <EmptyState title="Your catalog is empty">{COPY.emptyCatalog}</EmptyState>
+          ) : filtered.length === 0 ? (
+            <EmptyState title={COPY.emptyFiltered} />
+          ) : (
+            <ul className="space-y-4" aria-label="Your contributions">
+              {filtered.map((c) => (
+                <li key={c.id} className={`rounded-2xl border p-3 ${STATUS_STYLES[statusOf(c)].block}`}>
+                  <p className={`mb-2 px-1 text-xs font-semibold tracking-wide uppercase ${STATUS_STYLES[statusOf(c)].text}`}>
+                    {STATUS_STYLES[statusOf(c)].label}
+                  </p>
+                  <ContributionCard contribution={c} showProvenance headingLevel={2} />
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button onClick={() => setEditing(c)}>Edit</Button>
+                    <Button
+                      onClick={() =>
+                        void act(
+                          () => store.saveContribution({ ...c, editorialStatus: c.editorialStatus === "approved" ? "draft" : "approved" }),
+                          c.editorialStatus === "approved" ? "Moved back to drafts." : "Approved.",
+                        )
+                      }
+                    >
+                      {c.editorialStatus === "approved" ? "Move to drafts" : "Approve"}
+                    </Button>
+                    <Button
+                      onClick={() =>
+                        void act(
+                          () => store.saveContribution({ ...c, visibility: c.visibility === "hidden" ? "visible" : "hidden" }),
+                          c.visibility === "hidden" ? "Visible again." : "Hidden from your public profile.",
+                        )
+                      }
+                    >
+                      {c.visibility === "hidden" ? "Show" : "Hide"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="text-danger"
+                      onClick={() => {
+                        if (window.confirm(`Delete “${c.title}”? This can't be undone. An import may suggest it again.`))
+                          void act(() => deleteContributionForgetting(store, c), "Deleted.");
+                      }}
+                    >
+                      Delete
+                    </Button>
+                    {candidatesOf(
+                      c,
+                      candidates.filter((x) => x.reviewState !== "rejected"),
+                    ).length > 0 ? (
+                      <Button variant="ghost" onClick={() => setSkipping(c)}>
+                        Skip
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+
+      {skipping ? (
+        <Dialog title="Skip this contribution?" onClose={() => setSkipping(null)}>
+          <p className="text-sm">“{skipping.title}” leaves your catalog and we won&apos;t suggest it again when you import.</p>
+          <p className="text-muted mt-2 text-sm">
+            Hidden keeps it in your catalog, just not public. Delete removes it and an import may suggest it again. You can add a skipped
+            item back any time from the Skipped filter.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" onClick={() => setSkipping(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                const target = skipping;
+                setSkipping(null);
+                void act(() => skipContribution(store, target), "Skipped. We won't suggest it again.");
+              }}
+            >
+              Skip it
+            </Button>
+          </div>
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}
+
+function SkippedList({ items, onAddBack }: { items: Candidate[]; onAddBack: (c: Candidate) => void }) {
+  if (items.length === 0) return <EmptyState title="Nothing skipped">{COPY.emptySkipped}</EmptyState>;
+  return (
+    <>
+      <p className="text-muted text-sm">{COPY.skippedExplainer}</p>
+      <ul className="space-y-3" aria-label="Skipped contributions">
+        {items.map((c) => {
+          const link = c.urls.find((u) => u.isCanonical) ?? c.urls[0];
+          return (
+            <li key={c.id} className="border-line bg-stone-soft rounded-2xl border p-3">
+              <p className="text-muted px-1 text-xs font-semibold tracking-wide uppercase">Skipped · not in your catalog</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 px-1 text-sm">
+                <CategoryChip category={c.category} />
+                {dateSpan(c) ? <span className="text-muted">{dateSpan(c)}</span> : null}
+              </div>
+              <h3 className="mt-1 px-1 font-semibold break-words">{c.title}</h3>
+              {link && /^https?:\/\//i.test(link.url) ? (
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                  className="text-accent-strong mt-1 inline-block max-w-full cursor-pointer truncate px-1 text-sm underline"
                 >
-                  {c.editorialStatus === "approved" ? "Move to drafts" : "Approve"}
-                </Button>
-                <Button
-                  onClick={() =>
-                    void act(
-                      () => store.saveContribution({ ...c, visibility: c.visibility === "hidden" ? "visible" : "hidden" }),
-                      c.visibility === "hidden" ? "Visible again." : "Hidden from your public profile.",
-                    )
-                  }
-                >
-                  {c.visibility === "hidden" ? "Show" : "Hide"}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="text-danger"
-                  onClick={() => {
-                    if (window.confirm(`Delete “${c.title}”? This can't be undone.`))
-                      void act(() => store.deleteContribution(c.id), "Deleted.");
-                  }}
-                >
-                  Delete
-                </Button>
+                  Source
+                </a>
+              ) : null}
+              <div className="mt-2">
+                <Button onClick={() => onAddBack(c)}>Add it back</Button>
               </div>
             </li>
-          ))}
-        </ul>
-      )}
-    </div>
+          );
+        })}
+      </ul>
+    </>
   );
 }

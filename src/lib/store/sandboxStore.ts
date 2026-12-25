@@ -102,6 +102,12 @@ export class SandboxStore implements CatalogStore {
     this.write(state);
   }
 
+  async deleteCandidate(id: string) {
+    const state = this.read();
+    state.candidates = state.candidates.filter((c) => c.id !== id);
+    this.write(state);
+  }
+
   async getYearbook(year: number) {
     return this.read().yearbooks.find((y) => y.year === year) ?? null;
   }

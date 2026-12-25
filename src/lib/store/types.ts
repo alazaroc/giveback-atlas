@@ -15,6 +15,7 @@ export interface CatalogStore {
   listCandidates(): Promise<Candidate[]>;
   addCandidates(type: ImportType, input: string, items: ImportedItem[]): Promise<number>;
   setCandidateState(id: string, state: Candidate["reviewState"]): Promise<void>;
+  deleteCandidate(id: string): Promise<void>;
   getYearbook(year: number): Promise<Yearbook | null>;
   saveYearbook(yearbook: Yearbook): Promise<void>;
 }

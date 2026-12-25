@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CATEGORY_LABELS, COPY } from "@/content/en";
 import { track } from "@/lib/analytics/client";
 import { rememberMe } from "@/lib/auth/me";
+import { reviewable } from "@/lib/dedupe/duplicates";
 import { parseCommunities } from "@/lib/domain/profileCompleteness";
 import { slugError } from "@/lib/domain/slug";
 import { isPublicContribution, visibleCounts } from "@/lib/domain/publication";
@@ -21,18 +22,18 @@ type Message = { tone: "success" | "error"; text: string } | null;
 const card = "border-line bg-card rounded-2xl border p-5";
 
 export function PendingBanner() {
-  const { store, basePath } = useWorkspace();
+  const { store, basePath, contributions } = useWorkspace();
   const [pending, setPending] = useState(0);
   useEffect(() => {
     let cancelled = false;
     store
       .listCandidates()
-      .then((c) => !cancelled && setPending(c.filter((x) => x.reviewState === "pending").length))
+      .then((c) => !cancelled && setPending(reviewable(c, contributions).length))
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [store]);
+  }, [store, contributions]);
   if (pending === 0) return null;
   return (
     <Link

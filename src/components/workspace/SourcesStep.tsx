@@ -26,7 +26,15 @@ interface Outcome {
   ok: boolean;
   found: number;
   added: number;
+  skipped: number;
   text: string;
+}
+
+function foundText(o: Pick<Outcome, "found" | "added" | "skipped">): string {
+  const known = o.found - o.added - o.skipped;
+  return [`${o.found} found`, known > 0 ? `${known} already in your list` : "", o.skipped ? `${o.skipped} skipped before` : ""]
+    .filter(Boolean)
+    .join(", ");
 }
 
 function loadForm(defaultSince: number): FormState {
@@ -94,7 +102,7 @@ export function SourcesStep({
   const setWriting = (index: number, value: string) => edit((f) => ({ ...f, writing: f.writing.map((w, i) => (i === index ? value : w)) }));
 
   async function importOne(source: ResolvedSource): Promise<Outcome> {
-    const base = { label: source.label, found: 0, added: 0 };
+    const base = { label: source.label, found: 0, added: 0, skipped: 0 };
     try {
       const response = await fetch("/api/import", {
         method: "POST",
@@ -115,6 +123,8 @@ export function SourcesStep({
         }
         return { ...base, ok: false, text: body.error?.message ?? COPY.genericError };
       }
+      const skippedKeys = new Set((await store.listCandidates()).filter((c) => c.reviewState === "rejected").map((c) => c.canonicalKey));
+      const skipped = body.items.filter((item) => skippedKeys.has(item.canonicalKey)).length;
       const fresh = reviewable(
         body.items.map((item) => ({ ...item, reviewState: "pending" })),
         contributions,
@@ -122,7 +132,7 @@ export function SourcesStep({
       const added = await store.addCandidates(source.type, source.input, fresh);
       if (body.items.length) track("import_completed", source.type);
       const notes = [body.partial ? "We stopped at the limit for one search." : "", ...body.notes].filter(Boolean).join(" ");
-      return { ...base, ok: true, found: body.items.length, added, text: notes };
+      return { ...base, ok: true, found: body.items.length, added, skipped, text: notes };
     } catch (e) {
       console.error("import request failed", e);
       return { ...base, ok: false, text: "We couldn't reach the importer. Check your connection." };
@@ -290,19 +300,15 @@ export function SourcesStep({
                     {o.ok ? "✓" : "✕"}
                   </span>
                   <span className="font-semibold">{o.label}</span>
-                  <span className="text-muted">
-                    {o.ok
-                      ? o.found
-                        ? `${o.found} found${o.added < o.found ? `, ${o.found - o.added} already in your list` : ""}`
-                        : "nothing in this period"
-                      : o.text}
-                  </span>
+                  <span className="text-muted">{o.ok ? (o.found ? foundText(o) : "nothing in this period") : o.text}</span>
                   {o.ok && o.text ? <span className="text-muted w-full pl-5">{o.text}</span> : null}
                 </li>
               ))}
             </ul>
             {nothingNew ? (
-              <p className="mt-3 text-sm font-semibold">Nothing new to review. Everything we found is already in your list.</p>
+              <p className="mt-3 text-sm font-semibold">
+                Nothing new to review. Everything we found is already in your list or was skipped before.
+              </p>
             ) : null}
             {added === 0 && outcomes.every((o) => !o.ok) ? (
               <p className="text-muted mt-3 text-sm">Fix the addresses above and search again.</p>

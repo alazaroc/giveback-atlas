@@ -33,9 +33,6 @@ export function YearbookView({
         <h1 className="mx-auto mt-3 max-w-3xl font-serif text-4xl leading-tight font-semibold sm:text-6xl">
           {yearbook.headline || `What I shared in ${yearbook.year}`}
         </h1>
-        <p className="text-accent/25 mt-3 font-serif text-6xl font-semibold sm:text-8xl" aria-hidden>
-          {yearbook.year}
-        </p>
       </header>
 
       {yearbook.narrative ? (
@@ -67,16 +64,25 @@ export function YearbookView({
               const url = primaryUrl(c);
               const dates = dateSpan(c);
               return (
-                <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-                  <CategoryChip category={c.category} compact github={c.sourcePlatform === "github"} />
+                <li
+                  key={c.id}
+                  className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5 px-4 py-3 sm:grid-cols-[2.25rem_minmax(0,1fr)_8rem]"
+                >
+                  <span className="flex h-6 items-center">
+                    <CategoryChip category={c.category} compact github={c.sourcePlatform === "github"} />
+                  </span>
                   {url ? (
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 font-medium hover:underline">
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="min-w-0 font-medium break-words hover:underline">
                       {c.title} <span aria-hidden>↗</span>
                     </a>
                   ) : (
-                    <span className="min-w-0 flex-1 font-medium">{c.title}</span>
+                    <span className="min-w-0 font-medium break-words">{c.title}</span>
                   )}
-                  {dates ? <span className="text-muted text-sm">{dates}</span> : null}
+                  {dates ? (
+                    <span className="text-muted col-start-2 text-sm sm:col-start-3 sm:row-start-1 sm:text-right" data-date>
+                      {dates}
+                    </span>
+                  ) : null}
                 </li>
               );
             })}

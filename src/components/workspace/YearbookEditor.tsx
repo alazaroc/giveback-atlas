@@ -226,15 +226,18 @@ export function YearbookEditor() {
 
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
 
-      <section className="border-line bg-card flex flex-wrap items-center gap-3 rounded-2xl border p-4" aria-label="Who can see it">
-        <span className={`h-2.5 w-2.5 rounded-full ${published ? "bg-sage" : "bg-muted/50"}`} aria-hidden />
-        <div className="min-w-0 flex-1 space-y-1 text-sm">
+      <section
+        className="border-line bg-card flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center"
+        aria-label="Who can see it"
+      >
+        <span className={`hidden h-2.5 w-2.5 shrink-0 rounded-full sm:block ${published ? "bg-sage" : "bg-muted/50"}`} aria-hidden />
+        <div className="w-full min-w-0 flex-1 space-y-1 text-sm">
           <p>
             Your profile:{" "}
             {profile.isPublished ? (
               <>
                 <span className="font-semibold">Published</span> ·{" "}
-                <Link href={`/u/${profile.slug}`} className="text-accent-strong font-semibold underline">
+                <Link href={`/u/${profile.slug}`} className="text-accent-strong font-semibold break-all underline">
                   /u/{profile.slug}
                 </Link>
               </>
@@ -252,7 +255,7 @@ export function YearbookEditor() {
             {published ? (
               <>
                 <span className="font-semibold">Published</span> ·{" "}
-                <Link href={`/u/${profile.slug}/${year}`} className="text-accent-strong font-semibold underline">
+                <Link href={`/u/${profile.slug}/${year}`} className="text-accent-strong font-semibold break-all underline">
                   /u/{profile.slug}/{year}
                 </Link>
               </>
@@ -264,7 +267,11 @@ export function YearbookEditor() {
           </p>
         </div>
         {profile.isPublished ? (
-          <Button variant={published ? "secondary" : "primary"} onClick={() => void save(published ? "draft" : "published")}>
+          <Button
+            variant={published ? "secondary" : "primary"}
+            className="w-full sm:w-auto sm:shrink-0"
+            onClick={() => void save(published ? "draft" : "published")}
+          >
             {published ? `Unpublish ${year}` : `Publish my ${year} yearbook`}
           </Button>
         ) : null}

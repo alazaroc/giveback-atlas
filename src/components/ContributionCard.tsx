@@ -73,7 +73,8 @@ export function ContributionCard({
       id={`c-${contribution.id}`}
       className="border-line bg-card scroll-mt-24 rounded-2xl border p-5 shadow-[0_1px_0_rgba(30,42,47,0.04)]"
     >
-      <div className="text-muted flex flex-wrap items-center gap-2 text-sm">
+      <Heading className="text-ink font-serif text-xl leading-snug font-semibold">{contribution.title}</Heading>
+      <div className="text-muted mt-3 flex flex-wrap items-center gap-2 text-sm">
         <CategoryChip category={contribution.category} github={contribution.sourcePlatform === "github"} />
         <span>{ROLE_LABELS[contribution.role]}</span>
         {dateSpan(contribution) ? (
@@ -84,7 +85,6 @@ export function ContributionCard({
         ) : null}
         {showProvenance ? <span className="ml-auto text-xs">{PROVENANCE_LABELS[contribution.provenance]}</span> : null}
       </div>
-      <Heading className="text-ink mt-3 font-serif text-xl leading-snug font-semibold">{contribution.title}</Heading>
       {contribution.description ? <p className="text-ink/85 mt-2 text-[15px]">{contribution.description}</p> : null}
       <div className="mt-4">
         <SourceLinks contribution={contribution} />

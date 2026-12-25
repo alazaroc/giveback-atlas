@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { dailyMix, dailyPeople, parseDiscoverQuery, searchDiscover, type DiscoverItem, type DiscoverPerson } from "@/lib/discover/search";
+import {
+  countryCounts,
+  dailyMix,
+  dailyPeople,
+  parseDiscoverQuery,
+  searchDiscover,
+  type DiscoverItem,
+  type DiscoverPerson,
+} from "@/lib/discover/search";
 
 const people: DiscoverPerson[] = [
   { ownerId: "a", slug: "ana", displayName: "Ana Ruiz", bio: "Serverless meetups in Valencia", country: "ES" },
@@ -36,36 +44,87 @@ const items = [
 
 describe("parseDiscoverQuery", () => {
   it("normalizes the text and ignores unknown categories", () => {
-    expect(parseDiscoverQuery({ q: "  Serverless ", category: "mentoring" })).toEqual({ q: "serverless", category: null });
+    expect(parseDiscoverQuery({ q: "  Serverless ", category: "mentoring" })).toEqual({
+      q: "serverless",
+      category: null,
+      country: null,
+      view: "contributions",
+    });
     expect(parseDiscoverQuery({ q: "x".repeat(300) }).q).toHaveLength(100);
     expect(parseDiscoverQuery({ category: "shared_apps" }).category).toBe("shared_apps");
   });
 });
 
+describe("parseDiscoverQuery country and view", () => {
+  it("accepts known countries and views only", () => {
+    expect(parseDiscoverQuery({ country: "ES", view: "people" })).toMatchObject({ country: "ES", view: "people" });
+    expect(parseDiscoverQuery({ country: "ZZ", view: "map" })).toMatchObject({ country: null, view: "contributions" });
+    expect(parseDiscoverQuery({ country: "toString" }).country).toBeNull();
+  });
+});
+
+describe("country filter", () => {
+  it("keeps only people of the country and their items", () => {
+    const result = searchDiscover(people, items, {
+      q: "",
+      category: null,
+      country: "ES",
+      view: "people",
+    });
+    expect(result.people.map((p) => p.slug)).toEqual(["ana"]);
+    expect(result.items.map((c) => c.id)).toEqual(["1"]);
+  });
+
+  it("returns nothing for a country without people", () => {
+    const result = searchDiscover(people, items, {
+      q: "",
+      category: null,
+      country: "FR",
+      view: "people",
+    });
+    expect(result.people).toEqual([]);
+    expect(result.items).toEqual([]);
+  });
+
+  it("counts people per country, sorted by name, ignoring unshared countries", () => {
+    const more = [...people, { ownerId: "c", slug: "cy", displayName: "Cy", bio: "", country: "ES" }];
+    expect(countryCounts(more)).toEqual([{ code: "ES", name: "Spain", count: 2 }]);
+  });
+});
+
 describe("searchDiscover", () => {
   it("lists everyone and only public items of listed people, newest first", () => {
-    const result = searchDiscover(people, items, { q: "", category: null });
+    const result = searchDiscover(people, items, {
+      q: "",
+      category: null,
+      country: null,
+      view: "contributions",
+    });
     expect(result.people.map((p) => p.slug)).toEqual(["ana", "ben"]);
     expect(result.items.map((c) => c.id)).toEqual(["2", "1"]);
     expect(result.categories).toEqual(["open_source_projects", "articles_resources"]);
   });
 
   it("finds people by bio and by their contributions, never by drafts", () => {
-    expect(searchDiscover(people, items, { q: "valencia", category: null }).people.map((p) => p.slug)).toEqual(["ana"]);
-    const queues = searchDiscover(people, items, { q: "queues", category: null });
+    expect(
+      searchDiscover(people, items, { q: "valencia", category: null, country: null, view: "contributions" }).people.map((p) => p.slug),
+    ).toEqual(["ana"]);
+    const queues = searchDiscover(people, items, { q: "queues", category: null, country: null, view: "contributions" });
     expect(queues.items.map((c) => c.id)).toEqual(["2"]);
     expect(queues.people.map((p) => p.slug)).toEqual(["ben"]);
   });
 
   it("with a category keeps only people who shared something in it", () => {
-    const result = searchDiscover(people, items, { q: "", category: "open_source_projects" });
+    const result = searchDiscover(people, items, { q: "", category: "open_source_projects", country: null, view: "contributions" });
     expect(result.people.map((p) => p.slug)).toEqual(["ben"]);
     expect(result.items.map((c) => c.id)).toEqual(["2"]);
   });
 
   it("matches every word, in any order", () => {
-    expect(searchDiscover(people, items, { q: "patterns event", category: null }).items.map((c) => c.id)).toEqual(["1"]);
-    expect(searchDiscover(people, items, { q: "patterns rust", category: null }).items).toEqual([]);
+    expect(
+      searchDiscover(people, items, { q: "patterns event", category: null, country: null, view: "contributions" }).items.map((c) => c.id),
+    ).toEqual(["1"]);
+    expect(searchDiscover(people, items, { q: "patterns rust", category: null, country: null, view: "contributions" }).items).toEqual([]);
   });
 });
 

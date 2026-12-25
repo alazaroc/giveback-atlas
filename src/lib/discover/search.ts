@@ -1,5 +1,6 @@
 import { isPublicContribution, sortByDateDesc } from "../domain/publication";
 import { CATEGORIES, type Category, type Contribution } from "../domain/types";
+import { COUNTRY_NAMES } from "../geo/countries.generated";
 
 export interface DiscoverPerson {
   ownerId: string;
@@ -13,9 +14,15 @@ export interface DiscoverItem extends Contribution {
   ownerId: string;
 }
 
+export const DISCOVER_VIEWS = ["contributions", "people"] as const;
+export type DiscoverView = (typeof DISCOVER_VIEWS)[number];
+
 export interface DiscoverQuery {
   q: string;
   category: Category | null;
+  /** ISO country code of a listed person's country, or null for all countries. */
+  country: string | null;
+  view: DiscoverView;
 }
 
 export interface DiscoverResult {
@@ -28,11 +35,22 @@ export interface DiscoverResult {
 
 const MAX_QUERY = 100;
 
-/** Reads `?q=` and `?category=` defensively: unknown categories are ignored and long queries are cut. */
-export function parseDiscoverQuery(search: { q?: string; category?: string }): DiscoverQuery {
+/** Reads `?q=`, `?category=`, `?country=` and `?view=` defensively: unknown values are ignored and long queries are cut. */
+export function parseDiscoverQuery(search: { q?: string; category?: string; country?: string; view?: string }): DiscoverQuery {
   const q = (search.q ?? "").trim().toLowerCase().slice(0, MAX_QUERY);
   const category = CATEGORIES.includes(search.category as Category) ? (search.category as Category) : null;
-  return { q, category };
+  const country = typeof search.country === "string" && Object.hasOwn(COUNTRY_NAMES, search.country) ? search.country : null;
+  const view = DISCOVER_VIEWS.find((v) => v === search.view) ?? "contributions";
+  return { q, category, country, view };
+}
+
+/** Countries that have at least one listed person, with how many, sorted by country name. */
+export function countryCounts(people: DiscoverPerson[]): { code: string; name: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const p of people) if (p.country && COUNTRY_NAMES[p.country]) counts.set(p.country, (counts.get(p.country) ?? 0) + 1);
+  return [...counts.entries()]
+    .map(([code, count]) => ({ code, name: COUNTRY_NAMES[code], count }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
 
 function matches(text: string, q: string): boolean {
@@ -45,7 +63,8 @@ function matches(text: string, q: string): boolean {
  * Filters the opt-in directory. A person matches when their name or bio matches, or when one of their
  * public contributions does; with a category filter only people with a contribution in it remain.
  */
-export function searchDiscover(people: DiscoverPerson[], items: DiscoverItem[], query: DiscoverQuery): DiscoverResult {
+export function searchDiscover(allPeople: DiscoverPerson[], items: DiscoverItem[], query: DiscoverQuery): DiscoverResult {
+  const people = query.country ? allPeople.filter((p) => p.country === query.country) : allPeople;
   const byOwner = new Map(people.map((p) => [p.ownerId, p]));
   const visible = items.filter((c) => isPublicContribution(c) && byOwner.has(c.ownerId));
 

@@ -7,8 +7,17 @@ import { CATEGORY_LABELS, DISCOVER } from "@/content/en";
 import { DEMO_PROFILE, DEMO_SLUG } from "@/content/demo";
 import { anonClient, isBackendConfigured } from "@/lib/backend/server";
 import { CONTRIBUTION_SELECT, toContribution, type ContributionRow } from "@/lib/backend/rows";
-import { dailyMix, dailyPeople, parseDiscoverQuery, searchDiscover, type DiscoverItem, type DiscoverPerson } from "@/lib/discover/search";
-import { CATEGORIES, type Category } from "@/lib/domain/types";
+import {
+  countryCounts,
+  dailyMix,
+  dailyPeople,
+  parseDiscoverQuery,
+  searchDiscover,
+  type DiscoverItem,
+  type DiscoverPerson,
+  type DiscoverQuery,
+} from "@/lib/discover/search";
+import { CATEGORIES } from "@/lib/domain/types";
 import { COUNTRY_NAMES } from "@/lib/geo/countries.generated";
 import { MAP_HEIGHT, MAP_WIDTH, worldShapes } from "@/lib/geo/worldMap";
 
@@ -18,7 +27,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/discover" },
 };
 
-type Search = { q?: string; category?: string };
+type Search = { q?: string; category?: string; country?: string; view?: string };
 
 const NOT_SHARED = "__";
 const MAX_PEOPLE = 500;
@@ -75,11 +84,14 @@ async function loadDirectory(): Promise<{ people: DiscoverPerson[]; items: Disco
   return { people, items };
 }
 
-function href(current: { q: string; category: Category | null }, change: Partial<{ q: string; category: Category | null }>) {
+/** Every filter lives in the URL, so any filtered view can be shared. */
+function href(current: DiscoverQuery, change: Partial<DiscoverQuery>) {
   const next = { ...current, ...change };
   const params = new URLSearchParams();
-  if (next.q) params.set("q", next.q);
+  if (next.view !== "contributions") params.set("view", next.view);
+  if (next.country) params.set("country", next.country);
   if (next.category) params.set("category", next.category);
+  if (next.q) params.set("q", next.q);
   const query = params.toString();
   return `/discover${query ? `?${query}` : ""}`;
 }
@@ -94,6 +106,18 @@ function PersonCard({ person }: { person: DiscoverPerson }) {
   );
 }
 
+function NoResults() {
+  return (
+    <div className="border-line mt-6 rounded-3xl border border-dashed p-6 text-center sm:p-8" aria-live="polite">
+      <h2 className="font-serif text-2xl font-semibold">{DISCOVER.noResults}</h2>
+      <p className="text-ink/85 mx-auto mt-2 max-w-xl">{DISCOVER.noResultsBody}</p>
+      <Link href="/discover" className="text-accent-strong mt-4 inline-block font-semibold underline">
+        See everyone in Discover
+      </Link>
+    </div>
+  );
+}
+
 function ExampleCard() {
   return (
     <Link href={`/u/${DEMO_SLUG}`} className="border-ink/20 bg-paper-2 hover:border-accent block rounded-2xl border border-dashed p-5">
@@ -105,8 +129,7 @@ function ExampleCard() {
   );
 }
 
-function WorldMap({ byCountry }: { byCountry: Map<string, DiscoverPerson[]> }) {
-  const lit = new Set([...byCountry.keys()].filter((k) => k !== NOT_SHARED));
+function WorldMap({ lit, query }: { lit: Set<string>; query?: DiscoverQuery }) {
   return (
     <svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} role="img" aria-labelledby="map-title" className="h-auto w-full">
       <title id="map-title">{lit.size ? `World map with ${lit.size} highlighted countries` : "World map"}</title>
@@ -116,14 +139,26 @@ function WorldMap({ byCountry }: { byCountry: Map<string, DiscoverPerson[]> }) {
           <path
             key={`${shape.code ?? "x"}-${index}`}
             d={shape.path}
-            className={isLit ? "fill-accent hover:fill-accent-strong stroke-card" : "fill-paper-2 stroke-card"}
+            className={
+              isLit
+                ? query?.country === shape.code
+                  ? "fill-ink stroke-card"
+                  : "fill-accent hover:fill-accent-strong stroke-card"
+                : "fill-paper-2 stroke-card"
+            }
             strokeWidth={0.6}
           >
             {shape.code && COUNTRY_NAMES[shape.code] ? <title>{COUNTRY_NAMES[shape.code]}</title> : null}
           </path>
         );
-        return isLit ? (
-          <a key={`a-${shape.code}-${index}`} href={`#country-${shape.code}`} aria-label={`People in ${COUNTRY_NAMES[shape.code!]}`}>
+        return isLit && query ? (
+          <a
+            key={`a-${shape.code}-${index}`}
+            href={href(query, { view: "people", country: query.country === shape.code ? null : shape.code })}
+            aria-label={`People in ${COUNTRY_NAMES[shape.code!]}`}
+            aria-current={query.country === shape.code ? "true" : undefined}
+            className="cursor-pointer"
+          >
             {path}
           </a>
         ) : (
@@ -139,19 +174,25 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   if (directory === "unavailable") return <BackendPaused />;
   const query = parseDiscoverQuery(await searchParams);
   const result = searchDiscover(directory.people, directory.items, query);
-  const filtering = !!(query.q || query.category);
+  const filtering = !!(query.q || query.category || query.country);
   const total = directory.people.length;
+  const countries = countryCounts(directory.people);
+  const mapPeople = query.country ? searchDiscover(directory.people, directory.items, { ...query, country: null }).people : result.people;
+  const lit = new Set(mapPeople.map((p) => p.country).filter((c): c is string => !!c && !!COUNTRY_NAMES[c]));
+  const isPeople = query.view === "people";
 
   const day = new Date().toISOString().slice(0, 10);
-  const items = filtering ? result.items : dailyMix(result.items, day);
+  const items = query.q || query.category || query.country ? result.items : dailyMix(result.items, day);
   const byCountry = new Map<string, DiscoverPerson[]>();
   for (const p of dailyPeople(result.people, day)) {
-    const key = p.country && COUNTRY_NAMES[p.country] ? p.country : NOT_SHARED;
+    const key = !query.country && p.country && COUNTRY_NAMES[p.country] ? p.country : NOT_SHARED;
     byCountry.set(key, [...(byCountry.get(key) ?? []), p]);
   }
-  const groups = [...byCountry.entries()].sort(([a], [b]) =>
-    a === NOT_SHARED ? 1 : b === NOT_SHARED ? -1 : COUNTRY_NAMES[a].localeCompare(COUNTRY_NAMES[b], "en"),
-  );
+  const groups = query.country
+    ? []
+    : [...byCountry.entries()].sort(([a], [b]) =>
+        a === NOT_SHARED ? 1 : b === NOT_SHARED ? -1 : COUNTRY_NAMES[a].localeCompare(COUNTRY_NAMES[b], "en"),
+      );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
@@ -164,8 +205,9 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
           method="get"
           action="/discover"
           role="search"
-          className="border-line bg-card mt-8 grid gap-3 rounded-2xl border p-4 sm:grid-cols-[1fr_auto_auto]"
+          className="border-line bg-card mt-8 grid gap-3 rounded-2xl border p-4 sm:grid-cols-[1fr_auto_auto_auto]"
         >
+          {isPeople ? <input type="hidden" name="view" value="people" /> : null}
           <label className="border-line bg-paper flex items-center gap-2 rounded-lg border px-3">
             <Icon name="search" className="text-muted h-4 w-4" />
             <span className="sr-only">{DISCOVER.searchLabel}</span>
@@ -192,27 +234,77 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
               </option>
             ))}
           </select>
-          <button className="bg-ink text-paper hover:bg-ink/90 min-h-11 rounded-lg px-5 font-semibold">Search</button>
+          <label htmlFor="discover-country" className="sr-only">
+            {DISCOVER.countryLabel}
+          </label>
+          <select
+            id="discover-country"
+            name="country"
+            defaultValue={query.country ?? ""}
+            className="border-line bg-paper min-h-11 cursor-pointer rounded-lg border px-3"
+          >
+            <option value="">{DISCOVER.allCountries}</option>
+            {countries.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name} ({c.count})
+              </option>
+            ))}
+          </select>
+          <button className="bg-ink text-paper hover:bg-ink/90 min-h-11 cursor-pointer rounded-lg px-5 font-semibold">Search</button>
         </form>
       ) : null}
 
-      {result.categories.length > 0 ? (
-        <nav aria-label="Categories" className="mt-4 flex flex-wrap gap-2">
+      {result.categories.length > 0 || filtering ? (
+        <nav aria-label="Filters" className="mt-4 flex flex-wrap items-center gap-2">
+          {query.country ? (
+            <Link
+              href={href(query, { country: null })}
+              aria-label={`${DISCOVER.clearCountry}: ${COUNTRY_NAMES[query.country]}`}
+              className="bg-ink text-paper inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold"
+            >
+              {COUNTRY_NAMES[query.country]} <span aria-hidden>×</span>
+            </Link>
+          ) : null}
           {result.categories.map((c) => (
             <Link
               key={c}
               href={href(query, { category: query.category === c ? null : c })}
               aria-current={query.category === c ? "true" : undefined}
-              className={`rounded-full ${query.category === c ? "ring-ink ring-2" : ""}`}
+              className={`cursor-pointer rounded-full ${query.category === c ? "ring-ink ring-2" : ""}`}
             >
               <CategoryChip category={c} />
             </Link>
           ))}
           {filtering ? (
-            <Link href="/discover" className="text-muted self-center text-sm underline">
+            <Link
+              href={isPeople ? "/discover?view=people" : "/discover"}
+              className="text-muted inline-flex min-h-11 cursor-pointer items-center px-2 text-sm underline"
+            >
               Clear filters
             </Link>
           ) : null}
+        </nav>
+      ) : null}
+
+      {total > 0 ? (
+        <nav aria-label={DISCOVER.tabsLabel} className="border-line mt-6 flex gap-2 border-b">
+          {(
+            [
+              ["contributions", DISCOVER.contributionsHeading, result.items.length],
+              ["people", DISCOVER.peopleHeading, result.people.length],
+            ] as const
+          ).map(([view, label, count]) => (
+            <Link
+              key={view}
+              href={href(query, { view })}
+              aria-current={query.view === view ? "page" : undefined}
+              className={`-mb-px inline-flex min-h-11 cursor-pointer items-center border-b-2 px-4 font-semibold ${
+                query.view === view ? "border-accent-strong text-ink" : "text-muted hover:text-ink border-transparent"
+              }`}
+            >
+              {label} ({count})
+            </Link>
+          ))}
         </nav>
       ) : null}
 
@@ -220,75 +312,76 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
 
       {total === 0 ? (
         <section className="border-line mt-8 rounded-3xl border border-dashed p-6 sm:p-8">
-          <WorldMap byCountry={byCountry} />
+          <WorldMap lit={lit} />
           <h2 className="mt-6 font-serif text-2xl font-semibold">{DISCOVER.empty}</h2>
           <p className="text-ink/85 mt-2 max-w-2xl">{DISCOVER.emptyBody}</p>
           <div className="mt-5 max-w-sm">
             <ExampleCard />
           </div>
         </section>
-      ) : filtering && result.people.length === 0 ? (
-        <section className="border-line mt-8 rounded-3xl border border-dashed p-6 text-center sm:p-8" aria-live="polite">
-          <h2 className="font-serif text-2xl font-semibold">{DISCOVER.noResults}</h2>
-          <p className="text-ink/85 mx-auto mt-2 max-w-xl">{DISCOVER.noResultsBody}</p>
-          <Link href="/discover" className="text-accent-strong mt-4 inline-block font-semibold underline">
-            See everyone in Discover
-          </Link>
-        </section>
       ) : null}
 
-      {result.items.length > 0 ? (
-        <section className="mt-10" aria-labelledby="discover-items">
-          <h2 id="discover-items" className="flex items-center gap-4 font-serif text-2xl font-semibold">
-            {DISCOVER.contributionsHeading}
-            <span className="bg-line h-px flex-1" aria-hidden />
-          </h2>
-          <p className="text-muted mt-2 text-sm" aria-live="polite">
-            {filtering
-              ? result.items.length > SHOWN_ITEMS
-                ? `The ${SHOWN_ITEMS} newest of ${result.items.length} matches.`
-                : "Newest first."
-              : "Today's mix: everyone takes turns, and the order changes every day."}
-          </p>
-          <ul className="mt-4 grid gap-4 md:grid-cols-2">
-            {items.slice(0, SHOWN_ITEMS).map((c) => (
-              <li key={c.id} className="flex flex-col gap-2">
-                <ContributionCard contribution={c} headingLevel={3} />
-                <Link href={`/u/${c.person.slug}`} className="text-muted hover:text-ink px-1 text-sm">
-                  Shared by <span className="font-semibold">{c.person.displayName}</span> →
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {total > 0 && !isPeople ? (
+        result.items.length > 0 ? (
+          <section className="mt-6" aria-label={DISCOVER.contributionsHeading}>
+            <p className="text-muted text-sm" aria-live="polite">
+              {filtering
+                ? result.items.length > SHOWN_ITEMS
+                  ? `The ${SHOWN_ITEMS} newest of ${result.items.length} matches.`
+                  : "Newest first."
+                : "Today's mix: everyone takes turns, and the order changes every day."}
+            </p>
+            <ul className="mt-4 grid gap-4 md:grid-cols-2">
+              {items.slice(0, SHOWN_ITEMS).map((c) => (
+                <li key={c.id} className="flex min-w-0 flex-col gap-2">
+                  <ContributionCard contribution={c} headingLevel={3} />
+                  <Link href={`/u/${c.person.slug}`} className="text-muted hover:text-ink px-1 text-sm">
+                    Shared by <span className="font-semibold">{c.person.displayName}</span> →
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <NoResults />
+        )
       ) : null}
 
-      {result.people.length > 0 ? (
-        <section className="mt-12" aria-labelledby="discover-people">
-          <h2 id="discover-people" className="font-serif text-2xl font-semibold">
-            {DISCOVER.peopleHeading}
-          </h2>
-          <figure className="border-line bg-card mt-4 overflow-hidden rounded-3xl border p-3 sm:p-6">
-            <WorldMap byCountry={byCountry} />
+      {total > 0 && isPeople ? (
+        <section className="mt-6" aria-label={DISCOVER.peopleHeading}>
+          <figure className="border-line bg-card overflow-hidden rounded-3xl border p-3 sm:p-6">
+            <WorldMap lit={lit} query={query} />
             <figcaption className="text-muted mt-3 text-center text-sm">{DISCOVER.caption}</figcaption>
           </figure>
-          <div className="mt-8 space-y-10">
-            {groups.map(([code, list]) => (
-              <section key={code} id={`country-${code}`} className="scroll-mt-24" aria-labelledby={`h-${code}`}>
-                <h3 id={`h-${code}`} className="flex items-center gap-4 font-serif text-xl font-semibold">
-                  {code === NOT_SHARED ? DISCOVER.notShared : COUNTRY_NAMES[code]}
-                  <span className="bg-line h-px flex-1" aria-hidden />
-                </h3>
-                <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {list.map((person) => (
-                    <li key={person.slug}>
-                      <PersonCard person={person} />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
+          {result.people.length === 0 ? (
+            <NoResults />
+          ) : query.country ? (
+            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[...byCountry.values()].flat().map((person) => (
+                <li key={person.slug}>
+                  <PersonCard person={person} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-8 space-y-10">
+              {groups.map(([code, list]) => (
+                <section key={code} aria-labelledby={`h-${code}`}>
+                  <h2 id={`h-${code}`} className="flex items-center gap-4 font-serif text-xl font-semibold">
+                    {code === NOT_SHARED ? DISCOVER.notShared : COUNTRY_NAMES[code]}
+                    <span className="bg-line h-px flex-1" aria-hidden />
+                  </h2>
+                  <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {list.map((person) => (
+                      <li key={person.slug}>
+                        <PersonCard person={person} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          )}
         </section>
       ) : null}
 

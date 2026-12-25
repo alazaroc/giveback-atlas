@@ -6,6 +6,7 @@ import { CATEGORY_LABELS, COPY } from "@/content/en";
 import { CategoryChip, ContributionCard } from "@/components/ContributionCard";
 import { Icon } from "@/components/Icon";
 import { BackendPaused } from "@/components/BackendPaused";
+import { FilterDisclosure } from "@/components/FilterDisclosure";
 import { Timeline } from "@/components/Timeline";
 import { CreateYourOwn, ShareBar } from "@/components/ShareBar";
 import { BackendUnavailableError, getPublicProfile, getPublicYearbook } from "@/lib/backend/publicData";
@@ -83,6 +84,9 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   );
   const counts = visibleCounts(publicItems, profile.countVisibility, year);
   const groups = groupByYearAndCategory(filtered);
+  const filterSummary = [year ?? "All years", category ? CATEGORY_LABELS[category] : "All categories", ...(q ? [`“${q}”`] : [])].join(
+    " · ",
+  );
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
@@ -134,74 +138,76 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
         <Timeline contributions={publicItems} />
       </section>
 
-      <form
-        method="get"
-        action={`/u/${slug}`}
-        className="border-line bg-card mt-8 grid gap-3 rounded-2xl border p-4 sm:grid-cols-[1fr_auto_auto_auto]"
-        role="search"
-      >
-        <label className="border-line bg-paper flex items-center gap-2 rounded-lg border px-3">
-          <Icon name="search" className="text-muted h-4 w-4" />
-          <span className="sr-only">Search contributions</span>
-          <input
-            name="q"
-            defaultValue={search.q ?? ""}
-            placeholder="Search titles and descriptions"
-            className="min-h-11 w-full bg-transparent outline-none"
-          />
-        </label>
-        <label htmlFor="filter-year" className="sr-only">
-          Year
-        </label>
-        <div>
-          <select
-            id="filter-year"
-            name="year"
-            defaultValue={year ?? ""}
-            className="border-line bg-paper min-h-11 w-full rounded-lg border px-3"
-          >
-            <option value="">All years</option>
-            {allYears.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-        </div>
-        <label htmlFor="filter-category" className="sr-only">
-          Category
-        </label>
-        <div>
-          <select
-            id="filter-category"
-            name="category"
-            defaultValue={category ?? ""}
-            className="border-line bg-paper min-h-11 w-full rounded-lg border px-3"
-          >
-            <option value="">All categories</option>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button className="bg-ink text-paper hover:bg-ink/90 min-h-11 rounded-lg px-5 font-semibold">Filter</button>
-      </form>
+      <FilterDisclosure summary={filterSummary}>
+        <form
+          method="get"
+          action={`/u/${slug}`}
+          className="border-line bg-card grid gap-3 rounded-2xl border p-4 sm:grid-cols-[1fr_auto_auto_auto]"
+          role="search"
+        >
+          <label className="border-line bg-paper flex items-center gap-2 rounded-lg border px-3">
+            <Icon name="search" className="text-muted h-4 w-4" />
+            <span className="sr-only">Search contributions</span>
+            <input
+              name="q"
+              defaultValue={search.q ?? ""}
+              placeholder="Search titles and descriptions"
+              className="min-h-11 w-full bg-transparent outline-none"
+            />
+          </label>
+          <label htmlFor="filter-year" className="sr-only">
+            Year
+          </label>
+          <div>
+            <select
+              id="filter-year"
+              name="year"
+              defaultValue={year ?? ""}
+              className="border-line bg-paper min-h-11 w-full rounded-lg border px-3"
+            >
+              <option value="">All years</option>
+              {allYears.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+          <label htmlFor="filter-category" className="sr-only">
+            Category
+          </label>
+          <div>
+            <select
+              id="filter-category"
+              name="category"
+              defaultValue={category ?? ""}
+              className="border-line bg-paper min-h-11 w-full rounded-lg border px-3"
+            >
+              <option value="">All categories</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {CATEGORY_LABELS[c]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button className="bg-ink text-paper hover:bg-ink/90 min-h-11 rounded-lg px-5 font-semibold">Filter</button>
+        </form>
 
-      <nav aria-label="Categories" className="mt-4 flex flex-wrap gap-2">
-        {CATEGORIES.filter((c) => publicItems.some((i) => i.category === c)).map((c) => (
-          <Link
-            key={c}
-            href={filterHref(slug, search, { category: category === c ? undefined : c })}
-            aria-current={category === c ? "true" : undefined}
-            className={`rounded-full ${category === c ? "ring-ink ring-2" : ""}`}
-          >
-            <CategoryChip category={c} />
-            {counts[c] !== undefined ? <span className="text-muted ml-1 text-sm">{counts[c]}</span> : null}
-          </Link>
-        ))}
-      </nav>
+        <nav aria-label="Categories" className="mt-4 flex flex-wrap gap-2">
+          {CATEGORIES.filter((c) => publicItems.some((i) => i.category === c)).map((c) => (
+            <Link
+              key={c}
+              href={filterHref(slug, search, { category: category === c ? undefined : c })}
+              aria-current={category === c ? "true" : undefined}
+              className={`inline-flex min-h-11 cursor-pointer items-center rounded-full ${category === c ? "ring-ink ring-2" : ""}`}
+            >
+              <CategoryChip category={c} />
+              {counts[c] !== undefined ? <span className="text-muted ml-1 text-sm">{counts[c]}</span> : null}
+            </Link>
+          ))}
+        </nav>
+      </FilterDisclosure>
 
       <p className="text-muted mt-4 text-sm" aria-live="polite">
         {filtered.length === publicItems.length

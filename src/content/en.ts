@@ -26,7 +26,7 @@ export const CATEGORY_DESCRIPTIONS: Record<Category, string> = {
   shared_apps: "Publicly usable apps and tools, even when their source code is private.",
   articles_resources: "Tutorials, guides, videos and other educational resources.",
   talks_workshops: "Talks, webinars and workshops you've delivered.",
-  community_events: "Events you organized, hosted or helped make happen.",
+  community_events: "Events you organized or helped make happen.",
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -36,7 +36,6 @@ export const ROLE_LABELS: Record<Role, string> = {
   author: "Author",
   speaker: "Speaker",
   organizer: "Organizer",
-  host: "Host",
   volunteer: "Volunteer",
 };
 
@@ -63,8 +62,15 @@ export const HOME = {
     lead: "Not how many commits you pushed. Not how many certifications you earned. Not how many achievements you collected. What did you share with others?",
     support:
       "Gather the projects, articles, talks, tools and events you've contributed to. Give every resource a link people can follow, and turn your year into a story worth sharing.",
-    primaryCta: "Create your Giveback Profile",
-    secondaryCta: "Explore an example",
+    actions: [
+      {
+        href: "/discover",
+        label: "Discover",
+        hint: "See what other people share: projects, articles, talks and events, each with its link.",
+      },
+      { href: "/u/demo", label: "See an example", hint: "Browse a finished profile and yearbook, with sample data." },
+      { href: "/try", label: "Try it", hint: "Build your own with GitHub, a blog or a few links. No account needed." },
+    ],
     microcopy: "Start with GitHub, a blog, or just a few links. You decide what becomes public.",
   },
   experiences: {
@@ -163,5 +169,6 @@ export const COPY = {
   emptyCatalog: "Nothing here yet. Add your first contribution or import candidates from GitHub, DEV or a blog.",
   emptyFiltered: "No contributions match these filters.",
   genericError: "Something went wrong. Please try again.",
+  accountDeleted: "Your account and all its data were deleted.",
   noScore: "No scores, no rankings. Just what you shared.",
 } as const;

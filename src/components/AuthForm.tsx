@@ -3,12 +3,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics/client";
-import { authErrorMessage, backend, isBackendConfigured } from "@/lib/backend/browser";
+import { safeNext } from "@/lib/auth/redirect";
+import { authErrorMessage, backend, getSessionUser, isBackendConfigured } from "@/lib/backend/browser";
 import { Button, Field, Notice, Skeleton, inputClass } from "./ui";
-
-function safeNext(next: string | null, fallback: string): string {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
-}
 
 function withParam(path: string, key: string, value: string): string {
   return `${path}${path.includes("?") ? "&" : "?"}${key}=${value}`;
@@ -41,6 +38,21 @@ export function AuthForm({
   const [busy, setBusy] = useState(false);
   // null while we ask the backend which sign-in methods it serves: the whole form appears at once, never piece by piece.
   const [google, setGoogle] = useState<boolean | null>(isBackendConfigured() ? null : false);
+
+  // The session is restored in the browser (refresh token), so the server can't always tell. Until it is known, no form.
+  const [sessionChecked, setSessionChecked] = useState(embedded || !isBackendConfigured());
+
+  // A signed-in person never sees the sign-in or sign-up form: they go straight to where they were headed.
+  useEffect(() => {
+    if (embedded || !isBackendConfigured()) return;
+    let cancelled = false;
+    getSessionUser()
+      .then((user) => (user ? router.replace(destination) : !cancelled && setSessionChecked(true)))
+      .catch(() => !cancelled && setSessionChecked(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [embedded, router, destination]);
 
   // Show "Continue with Google" only where the backend serves it (deployed environments, not the local stack).
   useEffect(() => {
@@ -97,6 +109,14 @@ export function AuthForm({
     } finally {
       setBusy(false);
     }
+  }
+
+  if (!sessionChecked) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-14">
+        <Skeleton lines={3} />
+      </div>
+    );
   }
 
   return (

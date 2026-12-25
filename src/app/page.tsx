@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import { DeletedNotice } from "@/components/DeletedNotice";
 import { CATEGORY_DESCRIPTIONS, CATEGORY_LABELS, COPY, HOME, URL_KIND_LABELS } from "@/content/en";
 import { DEMO_CONTRIBUTIONS } from "@/content/demo";
 import { CategoryChip } from "@/components/ContributionCard";
@@ -12,6 +14,9 @@ const exampleFor = (category: (typeof CATEGORIES)[number]) => DEMO_CONTRIBUTIONS
 export default function HomePage() {
   return (
     <>
+      <Suspense>
+        <DeletedNotice />
+      </Suspense>
       <section className="paper-grain border-line overflow-x-clip border-b">
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-6 sm:px-6 md:py-10 lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-10">
           <div>
@@ -21,20 +26,23 @@ export default function HomePage() {
             </h1>
             <p className="text-ink/90 mt-6 text-lg">{HOME.hero.lead}</p>
             <p className="text-muted mt-4 text-base">{HOME.hero.support}</p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/try"
-                className="bg-accent hover:bg-accent-strong inline-flex min-h-12 items-center justify-center rounded-xl px-6 font-semibold text-white"
-              >
-                {HOME.hero.primaryCta}
-              </Link>
-              <Link
-                href="/u/demo"
-                className="border-ink text-ink hover:bg-ink hover:text-paper inline-flex min-h-12 items-center justify-center rounded-xl border-2 px-6 font-semibold"
-              >
-                {HOME.hero.secondaryCta}
-              </Link>
-            </div>
+            <ul className="mt-8 grid gap-3 sm:grid-cols-3">
+              {HOME.hero.actions.map((action, index) => (
+                <li key={action.href} className="flex">
+                  <Link
+                    href={action.href}
+                    className={`flex min-h-12 w-full cursor-pointer flex-col justify-start gap-1 rounded-xl px-4 py-3 ${
+                      index === 0
+                        ? "bg-accent hover:bg-accent-strong text-white"
+                        : "border-ink text-ink hover:bg-ink hover:text-paper border-2"
+                    }`}
+                  >
+                    <span className="font-semibold">{action.label}</span>
+                    <span className="text-sm opacity-90">{action.hint}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
             <p className="text-muted mt-4 text-sm">{HOME.hero.microcopy}</p>
           </div>
 

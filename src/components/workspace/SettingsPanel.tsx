@@ -8,7 +8,7 @@ import { backend } from "@/lib/backend/browser";
 import { catalogToMarkdown } from "@/lib/export/markdown";
 import type { Profile } from "@/lib/domain/types";
 import { AccountStore } from "@/lib/store/accountStore";
-import { Button, Field, Notice, Skeleton, inputClass } from "../ui";
+import { Button, Dialog, Field, Notice, Skeleton, inputClass } from "../ui";
 import { useWorkspace } from "./WorkspaceContext";
 
 function download(name: string, type: string, content: string) {
@@ -83,6 +83,9 @@ function PrivacyForm({ profile, setMessage }: { profile: Profile; setMessage: (m
   const [prefs, setPrefs] = useState({ discoverable: profile.discoverable, allowIndexing: profile.allowIndexing });
   const [deleteText, setDeleteText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   async function run(action: () => Promise<void>, success: string) {
     setBusy(true);
@@ -111,18 +114,26 @@ function PrivacyForm({ profile, setMessage }: { profile: Profile; setMessage: (m
   }
 
   async function deleteAccount() {
-    const response = await fetch("/api/account", {
-      method: "DELETE",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ confirm: deleteText }),
-    });
-    const body = (await response.json().catch(() => ({}))) as { error?: string };
-    if (!response.ok) throw new Error(body.error ?? COPY.genericError);
-    await backend()
-      .auth.signOut()
-      .catch(() => undefined);
-    rememberMe(null);
-    router.push("/?deleted=1");
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const response = await fetch("/api/account", {
+        method: "DELETE",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ confirm: "DELETE" }),
+      });
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) throw new Error(body.error ?? COPY.genericError);
+      await backend()
+        .auth.signOut()
+        .catch(() => undefined);
+      rememberMe(null);
+      router.push("/?deleted=1");
+    } catch (e) {
+      console.error("account deletion failed", e);
+      setDeleteError((e as Error).message || COPY.genericError);
+      setDeleting(false);
+    }
   }
 
   return (
@@ -173,7 +184,7 @@ function PrivacyForm({ profile, setMessage }: { profile: Profile; setMessage: (m
         ) : (
           <p className="text-sm">
             Your profile is private: only you can see it.{" "}
-            <Link href="/dashboard" className="text-accent-strong font-semibold underline">
+            <Link href="/dashboard/profile" className="text-accent-strong font-semibold underline">
               Publish it from your profile
             </Link>
             .
@@ -222,10 +233,48 @@ function PrivacyForm({ profile, setMessage }: { profile: Profile; setMessage: (m
             autoComplete="off"
           />
         </Field>
-        <Button variant="danger" disabled={deleteText !== "DELETE" || busy} onClick={() => void run(deleteAccount, "Account deleted.")}>
+        <Button variant="danger" disabled={deleteText !== "DELETE" || busy} onClick={() => setConfirming(true)}>
           Delete everything
         </Button>
       </section>
+
+      {confirming ? (
+        <Dialog
+          title="Delete your account?"
+          locked={deleting}
+          onClose={() => {
+            setConfirming(false);
+            setDeleteError(null);
+          }}
+        >
+          <div className="space-y-3 text-sm">
+            <p>This permanently deletes:</p>
+            <ul className="list-inside list-disc space-y-1">
+              <li>your profile, photo and public page</li>
+              <li>all your contributions and imported candidates</li>
+              <li>your yearbooks</li>
+              <li>your sign-in account</li>
+            </ul>
+            <p className="font-semibold">This can&apos;t be undone. Export your data first if you want a copy.</p>
+            {deleteError ? <Notice tone="error">{deleteError}</Notice> : null}
+            <div className="flex flex-col gap-2 pt-1 sm:flex-row-reverse">
+              <Button variant="danger" className="min-h-12 sm:flex-1" disabled={deleting} onClick={() => void deleteAccount()}>
+                {deleting ? "Deleting…" : "Yes, delete everything"}
+              </Button>
+              <Button
+                className="min-h-12 sm:flex-1"
+                disabled={deleting}
+                onClick={() => {
+                  setConfirming(false);
+                  setDeleteError(null);
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      ) : null}
     </>
   );
 }

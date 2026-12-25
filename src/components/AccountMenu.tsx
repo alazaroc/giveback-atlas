@@ -34,7 +34,7 @@ function Photo({ me }: { me: Me }) {
 const item = "hover:bg-paper-2 flex min-h-11 w-full cursor-pointer items-center rounded-lg px-3 text-left text-sm font-medium";
 
 /**
- * Signed in: your photo, which opens a small menu (your profile, your public page, settings, sign out).
+ * Signed in: your photo, which opens a small menu with account things only (profile settings, public page, privacy, sign out).
  * Signed out: "Sign in". The remembered person paints at once; the session is re-checked on every navigation.
  */
 export function AccountMenu() {
@@ -72,7 +72,10 @@ export function AccountMenu() {
   if (me === undefined) return <span className="bg-paper-2 inline-block h-10 w-10 rounded-full" aria-hidden />;
   if (!me) {
     return (
-      <Link href="/sign-in" className="border-ink/20 text-ink hover:border-ink rounded-lg border px-3 py-2 font-semibold">
+      <Link
+        href="/sign-in"
+        className="border-ink/20 text-ink hover:border-ink inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-3 font-semibold"
+      >
         Sign in
       </Link>
     );
@@ -94,17 +97,14 @@ export function AccountMenu() {
       {open ? (
         <div role="menu" className="border-line bg-card absolute right-0 z-40 mt-2 w-60 rounded-2xl border p-2 shadow-lg">
           <p className="text-muted truncate px-3 pt-1 pb-2 text-xs">{me.name}</p>
-          <Link role="menuitem" href="/dashboard" className={item} onClick={() => setOpen(false)}>
-            My profile
+          <Link role="menuitem" href="/dashboard/profile" className={item} onClick={() => setOpen(false)}>
+            Profile settings
           </Link>
           {me.slug ? (
             <Link role="menuitem" href={`/u/${me.slug}`} className={item} onClick={() => setOpen(false)}>
               See my public page
             </Link>
           ) : null}
-          <Link role="menuitem" href="/discover" className={item} onClick={() => setOpen(false)}>
-            Discover people
-          </Link>
           <Link role="menuitem" href="/dashboard/settings" className={item} onClick={() => setOpen(false)}>
             Privacy &amp; account
           </Link>

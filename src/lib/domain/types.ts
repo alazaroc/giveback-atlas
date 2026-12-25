@@ -11,7 +11,7 @@ export type Category = (typeof CATEGORIES)[number];
 export const URL_KINDS = ["app", "repo", "article", "event", "recording", "slides", "other"] as const;
 export type UrlKind = (typeof URL_KINDS)[number];
 
-export const ROLES = ["creator", "maintainer", "contributor", "author", "speaker", "organizer", "host", "volunteer"] as const;
+export const ROLES = ["creator", "maintainer", "contributor", "author", "speaker", "organizer", "volunteer"] as const;
 export type Role = (typeof ROLES)[number];
 
 export type EditorialStatus = "draft" | "approved";

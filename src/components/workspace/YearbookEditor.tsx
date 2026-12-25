@@ -207,7 +207,10 @@ export function YearbookEditor() {
     <div className="space-y-6">
       <div>
         <h1 className="font-serif text-3xl font-semibold">My Year of Giving Back</h1>
-        <p className="text-muted mt-1 text-sm">One page per year with what you shared. Pick the year:</p>
+        <p className="text-muted mt-1 text-sm">
+          A yearbook is an extra page that sums up one year. It is separate from your public profile, which shows everything from all years.
+          Pick the year:
+        </p>
         <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Year">
           {years.map((y) => (
             <label
@@ -225,31 +228,44 @@ export function YearbookEditor() {
 
       <section className="border-line bg-card flex flex-wrap items-center gap-3 rounded-2xl border p-4" aria-label="Who can see it">
         <span className={`h-2.5 w-2.5 rounded-full ${published ? "bg-sage" : "bg-muted/50"}`} aria-hidden />
-        <p className="min-w-0 flex-1 text-sm">
-          {published ? (
-            <>
-              <span className="font-semibold">Public</span> at{" "}
-              <Link href={`/u/${profile.slug}/${year}`} className="text-accent-strong font-semibold underline">
-                /u/{profile.slug}/{year}
-              </Link>
-            </>
-          ) : profile.isPublished ? (
-            <>
-              <span className="font-semibold">Private.</span> Below is exactly how it will look.
-            </>
-          ) : (
-            <>
-              <span className="font-semibold">Private.</span> Publish{" "}
-              <Link href="/dashboard" className="underline">
-                your profile
-              </Link>{" "}
-              first to share it.
-            </>
-          )}
-        </p>
+        <div className="min-w-0 flex-1 space-y-1 text-sm">
+          <p>
+            Your profile:{" "}
+            {profile.isPublished ? (
+              <>
+                <span className="font-semibold">Published</span> ·{" "}
+                <Link href={`/u/${profile.slug}`} className="text-accent-strong font-semibold underline">
+                  /u/{profile.slug}
+                </Link>
+              </>
+            ) : (
+              <>
+                <span className="font-semibold">Private</span> ·{" "}
+                <Link href="/dashboard/profile" className="underline">
+                  publish it from the Profile tab
+                </Link>
+              </>
+            )}
+          </p>
+          <p>
+            Yearbook {year}:{" "}
+            {published ? (
+              <>
+                <span className="font-semibold">Published</span> ·{" "}
+                <Link href={`/u/${profile.slug}/${year}`} className="text-accent-strong font-semibold underline">
+                  /u/{profile.slug}/{year}
+                </Link>
+              </>
+            ) : (
+              <>
+                <span className="font-semibold">Private</span>. Below is how it will look.
+              </>
+            )}
+          </p>
+        </div>
         {profile.isPublished ? (
           <Button variant={published ? "secondary" : "primary"} onClick={() => void save(published ? "draft" : "published")}>
-            {published ? "Unpublish" : "Publish this yearbook"}
+            {published ? `Unpublish ${year}` : `Publish my ${year} yearbook`}
           </Button>
         ) : null}
       </section>

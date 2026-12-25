@@ -9,6 +9,8 @@ import { Button, EmptyState, Notice, Skeleton, inputClass } from "../ui";
 import { ContributionForm, newContribution } from "./ContributionForm";
 import Link from "next/link";
 import { PendingBanner } from "./ProfilePanel";
+import { ProfileCompleteness } from "./ProfileCompleteness";
+import { SandboxBridge } from "./SandboxBridge";
 import { useWorkspace } from "./WorkspaceContext";
 
 type StatusFilter = "all" | "draft" | "public" | "hidden";
@@ -87,7 +89,9 @@ export function ContributionsPanel() {
 
   return (
     <div className="space-y-6">
+      <SandboxBridge onDone={reload} />
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
+      {editing ? null : <ProfileCompleteness compact />}
 
       {editing ? (
         <ContributionForm

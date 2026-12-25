@@ -164,7 +164,7 @@ export const DEMO_CONTRIBUTIONS: Contribution[] = [
   demo({
     id: "workshop-first-api",
     category: "talks_workshops",
-    role: "host",
+    role: "speaker",
     title: "Workshop: build your first API in 90 minutes",
     description: "Hands-on workshop for students. All exercises are public so anyone can follow it at home.",
     firstPublishedAt: "2026-10-21",
@@ -197,7 +197,7 @@ export const DEMO_CONTRIBUTIONS: Contribution[] = [
   demo({
     id: "hack-night",
     category: "community_events",
-    role: "host",
+    role: "organizer",
     title: "Open-source hack night",
     description: "An evening to help newcomers land a first contribution. Five pull requests were merged that week.",
     firstPublishedAt: "2025-12-02",

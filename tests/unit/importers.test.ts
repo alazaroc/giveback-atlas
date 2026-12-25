@@ -99,7 +99,14 @@ describe("GitHub importer", () => {
       { url: "https://github.com/noa/queue-kit", kind: "repo", isCanonical: true },
       { url: "https://queue-kit.dev", kind: "app", isCanonical: false },
     ]);
-    expect(result.items[1]).toMatchObject({ category: "open_source_collaborations", role: "contributor", verified: false });
+    expect(result.items[1]).toMatchObject({
+      category: "open_source_collaborations",
+      role: "contributor",
+      title: "acme/validator: Clearer errors",
+      firstPublishedAt: "2026-03-08",
+      urls: [{ url: "https://github.com/acme/validator/pull/12", kind: "repo", isCanonical: true }],
+      verified: false,
+    });
     expect(requested.every((p) => !/commits|issues\/|stargazers|events/.test(p))).toBe(true);
   });
 
@@ -133,6 +140,8 @@ describe("GitHub importer", () => {
     expect(result.items).toHaveLength(140);
     expect(result.partial).toBe(false);
     expect(searched[0]).toContain("merged:>=2026-01-01");
+    expect(searched[0]).toContain("-user:noa");
+    expect(searched[0]).not.toContain("archived:false");
   });
 
   it("turns rate limits into a retryable error with a wait time", async () => {

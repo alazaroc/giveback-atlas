@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORY_LABELS, COPY } from "@/content/en";
-import { findDuplicates, mergeUrls } from "@/lib/dedupe/duplicates";
+import { findDuplicates, mergeUrls, reviewable } from "@/lib/dedupe/duplicates";
 import { reviewHints } from "@/lib/domain/hints";
 import { CATEGORY_RULES } from "@/lib/domain/categories";
 import { validateContribution } from "@/lib/domain/validate";
@@ -94,7 +94,8 @@ export function ReviewDeck({ refreshKey = 0, onContinue, nextHref }: { refreshKe
   }, [store, refreshKey]);
 
   const all = useMemo(() => candidates ?? [], [candidates]);
-  const pending = useMemo(() => all.filter((c) => c.reviewState === "pending"), [all]);
+  // Items already in the catalog (same source or link) are never offered again.
+  const pending = useMemo(() => reviewable(all, contributions), [all, contributions]);
   const later = all.filter((c) => c.reviewState === "later");
   const rejected = all.filter((c) => c.reviewState === "rejected");
   const categoryOf = (c: Candidate) => categories[c.id] ?? c.category;
@@ -109,9 +110,11 @@ export function ReviewDeck({ refreshKey = 0, onContinue, nextHref }: { refreshKe
   const pairs = useMemo(() => {
     const used = new Set<string>();
     const found: { a: Candidate; b: Candidate; detail: string }[] = [];
-    pending.forEach((a, i) => {
+    // Items that may already be in the catalog are decided alone (merge the links), never paired with another new one.
+    const free = pending.filter((c) => (duplicatesOf.get(c.id) ?? []).length === 0);
+    free.forEach((a, i) => {
       if (used.has(a.id)) return;
-      for (const b of pending.slice(i + 1)) {
+      for (const b of free.slice(i + 1)) {
         if (used.has(b.id) || distinct.has(`${a.id}|${b.id}`)) continue;
         const [match] = findDuplicates(a, [b]);
         if (!match) continue;
@@ -121,7 +124,7 @@ export function ReviewDeck({ refreshKey = 0, onContinue, nextHref }: { refreshKe
       }
     });
     return found;
-  }, [pending, distinct]);
+  }, [pending, distinct, duplicatesOf]);
   const inPairs = new Set(pairs.flatMap((p) => [p.a.id, p.b.id]));
   const queue = [
     ...pending.filter((c) => !inPairs.has(c.id) && (duplicatesOf.get(c.id) ?? []).length > 0),
@@ -214,7 +217,7 @@ export function ReviewDeck({ refreshKey = 0, onContinue, nextHref }: { refreshKe
   // Everything decided (or nothing was found).
   if (!pair && !current) {
     return (
-      <div className="flex flex-1 flex-col" id="review">
+      <div className="flex min-w-0 flex-1 flex-col" id="review">
         <div className="space-y-6 pb-6">
           {contributions.length > 0 ? (
             <div>
@@ -297,14 +300,14 @@ export function ReviewDeck({ refreshKey = 0, onContinue, nextHref }: { refreshKe
   const position = Math.min(handled + 1, total);
   const progress = (
     <div className="mb-4">
-      <div className="text-muted flex items-center justify-between text-sm">
+      <div className="text-muted flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
         <span aria-live="polite">
           {position} of {total}
         </span>
         {bulkReady.length >= BULK_MIN ? (
           <button
             type="button"
-            className="text-accent-strong cursor-pointer font-semibold hover:underline"
+            className="text-accent-strong min-h-11 max-w-full cursor-pointer text-left font-semibold break-words hover:underline"
             onClick={() => {
               if (window.confirm(`Add the ${bulkReady.length} that have no duplicates or warnings?`)) {
                 void act(
@@ -330,10 +333,13 @@ export function ReviewDeck({ refreshKey = 0, onContinue, nextHref }: { refreshKe
   if (pair) {
     const { a, b, detail } = pair;
     return (
-      <div className="flex flex-1 flex-col" id="review">
+      <div className="flex min-w-0 flex-1 flex-col" id="review">
         <div className="pb-6">
           {progress}
-          <section aria-labelledby="pair-heading" className="border-accent/30 bg-accent-soft/40 space-y-4 rounded-3xl border p-5">
+          <section
+            aria-labelledby="pair-heading"
+            className="border-accent/30 bg-accent-soft/40 min-w-0 space-y-4 rounded-3xl border p-4 sm:p-5"
+          >
             <div>
               <h2 id="pair-heading" className="font-serif text-xl font-semibold">
                 Same thing in two places?
@@ -380,16 +386,16 @@ export function ReviewDeck({ refreshKey = 0, onContinue, nextHref }: { refreshKe
   const category = categoryOf(c);
   const hints = reviewHints({ ...c, category });
   return (
-    <div className="flex flex-1 flex-col" id="review">
+    <div className="flex min-w-0 flex-1 flex-col" id="review">
       <div className="pb-6">
         {progress}
-        <article key={c.id} className="border-line bg-card space-y-3 rounded-3xl border p-5 shadow-sm">
+        <article key={c.id} className="border-line bg-card min-w-0 space-y-3 rounded-3xl border p-4 shadow-sm sm:p-5">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <CategoryChip category={category} github={c.sourcePlatform === "github"} />
             {dateLabel(c) ? <span className="text-muted">{dateLabel(c)}</span> : null}
             <span className="text-muted text-xs">{originLabel(c)}</span>
           </div>
-          <h2 className="font-serif text-2xl leading-snug font-semibold break-words">{c.title}</h2>
+          <h2 className="font-serif text-xl leading-snug font-semibold break-words sm:text-2xl">{c.title}</h2>
           {c.description ? <p className="text-ink/85 text-[15px] break-words">{c.description}</p> : null}
           <SourceLinks contribution={c} />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">

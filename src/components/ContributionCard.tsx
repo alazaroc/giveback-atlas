@@ -39,17 +39,17 @@ export function SourceLinks({ contribution }: { contribution: Pick<Contribution,
   return (
     <ul className="flex flex-wrap gap-2" aria-label={`Links for ${contribution.title}`}>
       {links.map((u) => (
-        <li key={u.url}>
+        <li key={u.url} className="max-w-full min-w-0">
           <a
             href={u.url}
             target={u.url.startsWith("/") ? undefined : "_blank"}
             rel="noopener noreferrer nofollow ugc"
             data-resource={u.kind}
-            className="border-line bg-card text-ink hover:border-accent hover:text-accent-strong inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium"
+            className="border-line bg-card text-ink hover:border-accent hover:text-accent-strong inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium"
           >
             {/github\.com/i.test(u.url) ? <GithubMark className="h-4 w-4" /> : <Icon name={URL_KIND_ICONS[u.kind]} />}
             <span>{URL_KIND_LABELS[u.kind]}</span>
-            <span className="text-muted">· {hostOf(u.url)}</span>
+            <span className="text-muted min-w-0 truncate">· {hostOf(u.url)}</span>
             {u.url.startsWith("/") ? null : <Icon name="external" className="text-muted h-3.5 w-3.5" />}
           </a>
         </li>

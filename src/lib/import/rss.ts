@@ -1,23 +1,14 @@
-import { XMLParser } from "fast-xml-parser";
 import { canonicalKey } from "../dedupe/canonical";
 import { SafeFetchError, safeFetch, type SafeFetchOptions } from "../net/safeFetch";
 import { toIsoDate, toPlainText } from "../net/sanitize";
 import { LIMITS } from "../domain/types";
 import { isHttpUrl } from "../domain/validate";
+import { isWithinPeriod, type SinceYear } from "./period";
+import { findPostsOutsideFeed, xmlParser, type PageMeta } from "./sitemap";
 import { ImportError, type ImportResult, type ImportedItem } from "./types";
 
 const FEED_TYPES = ["application/rss+xml", "application/atom+xml", "application/xml", "text/xml"];
 const HTML_TYPES = ["text/html", "application/xhtml+xml"];
-
-const parser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: "@",
-  processEntities: false, // no entity expansion (XXE / billion laughs); text is decoded by toPlainText
-  htmlEntities: false,
-  textNodeName: "#text",
-  trimValues: true,
-  parseTagValue: false,
-});
 
 type Node = Record<string, unknown>;
 
@@ -86,7 +77,7 @@ export function parseFeed(xml: string): ImportedItem[] {
   }
   let doc: Node;
   try {
-    doc = parser.parse(xml) as Node;
+    doc = xmlParser.parse(xml) as Node;
   } catch {
     throw new ImportError("invalid_feed", "We couldn't read that feed.");
   }
@@ -113,7 +104,38 @@ export function parseFeed(xml: string): ImportedItem[] {
   throw new ImportError("invalid_feed", "That address isn't an RSS or Atom feed.");
 }
 
-export async function importRss(raw: string, maxItems: number, fetchOptions: Partial<SafeFetchOptions> = {}): Promise<ImportResult> {
+function pageToItem(meta: PageMeta): ImportedItem | null {
+  const item = toItem(meta.url, meta.title, meta.description, meta.published, null);
+  return item.title.length >= 3 ? item : null;
+}
+
+function oldestYear(items: ImportedItem[]): number | null {
+  const years = items.map((i) => (i.firstPublishedAt ? Number(i.firstPublishedAt.slice(0, 4)) : NaN)).filter(Number.isFinite);
+  return years.length ? Math.min(...years) : null;
+}
+
+/** A feed lists only its latest posts: it may be missing what the period asks for when that reaches before its oldest post. */
+function mayBeTruncated(items: ImportedItem[], since: SinceYear): boolean {
+  if (items.length === 0) return false;
+  const oldest = oldestYear(items);
+  return since === null || oldest === null || since <= oldest;
+}
+
+function feedWindowNote(items: ImportedItem[]): string | null {
+  const dates = items
+    .map((i) => i.firstPublishedAt)
+    .filter((d): d is string => !!d)
+    .sort();
+  if (dates.length === 0) return null;
+  return `This feed only lists its ${items.length} latest posts (the oldest from ${dates[0].slice(0, 7)}). Older posts aren't in it: add the ones you want by hand.`;
+}
+
+export async function importRss(
+  raw: string,
+  maxItems: number,
+  fetchOptions: Partial<SafeFetchOptions> = {},
+  since: SinceYear = null,
+): Promise<ImportResult> {
   const input = raw.trim().startsWith("http") ? raw.trim() : `https://${raw.trim()}`;
   try {
     let response = await safeFetch(input, { accept: [...FEED_TYPES, ...HTML_TYPES], ...fetchOptions });
@@ -123,8 +145,20 @@ export async function importRss(raw: string, maxItems: number, fetchOptions: Par
       if (!feedUrl) throw new ImportError("invalid_feed", "We couldn't find a feed on that page. Paste the feed address instead.");
       response = await safeFetch(feedUrl, { accept: FEED_TYPES, ...fetchOptions });
     }
-    const items = parseFeed(response.body);
-    return { items: items.slice(0, maxItems), partial: items.length > maxItems, notes: [] };
+    const feedItems = parseFeed(response.body);
+    const notes: string[] = [];
+    let items = feedItems;
+    if (mayBeTruncated(feedItems, since)) {
+      const extra = await findMoreFromSiteMap(feedItems, fetchOptions, since);
+      if (extra.length > 0) {
+        items = [...feedItems, ...extra];
+        notes.push(`${feedItems.length} from the feed, ${extra.length} more found in the site map.`);
+      } else {
+        const note = feedWindowNote(feedItems);
+        if (note) notes.push(note);
+      }
+    }
+    return { items: items.slice(0, maxItems), partial: items.length > maxItems, notes };
   } catch (error) {
     if (error instanceof ImportError) throw error;
     if (error instanceof SafeFetchError && error.status === 404) throw new ImportError("not_found", "That page doesn't exist.");
@@ -134,4 +168,14 @@ export async function importRss(raw: string, maxItems: number, fetchOptions: Par
     if (error instanceof SafeFetchError) throw new ImportError("upstream_error", error.message);
     throw new ImportError("upstream_error", "We couldn't read that feed.");
   }
+}
+
+async function findMoreFromSiteMap(
+  feedItems: ImportedItem[],
+  fetchOptions: Partial<SafeFetchOptions>,
+  since: SinceYear,
+): Promise<ImportedItem[]> {
+  const links = feedItems.map((i) => i.urls[0].url);
+  const pages = await findPostsOutsideFeed(links, fetchOptions);
+  return pages.map(pageToItem).filter((i): i is ImportedItem => i !== null && isWithinPeriod(i, since));
 }

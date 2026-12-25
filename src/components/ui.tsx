@@ -1,5 +1,5 @@
 "use client";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useEffect, useId, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -94,5 +94,48 @@ export function Counter({ value, max }: { value: string; max: number }) {
     <span className={`text-xs ${value.length > max ? "text-danger" : "text-muted"}`}>
       {value.length}/{max}
     </span>
+  );
+}
+
+/** A modal: a bottom sheet on a phone, centered on wider screens. Esc and the backdrop close it unless `locked`. */
+export function Dialog({
+  title,
+  onClose,
+  locked = false,
+  wide = false,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  locked?: boolean;
+  wide?: boolean;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !locked && onClose();
+    document.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [locked, onClose]);
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
+      <div className="absolute inset-0 cursor-pointer bg-black/50" aria-hidden onClick={() => !locked && onClose()} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={`bg-paper relative max-h-[90dvh] w-full overflow-y-auto ${wide ? "max-w-3xl" : "max-w-lg"} rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-3xl`}
+      >
+        <h2 id={titleId} className="font-serif text-2xl font-semibold">
+          {title}
+        </h2>
+        <div className="mt-3">{children}</div>
+      </div>
+    </div>
   );
 }

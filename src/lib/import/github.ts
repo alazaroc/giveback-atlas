@@ -105,7 +105,7 @@ export function mapPullRequest(item: GithubSearchItem): ImportedItem | null {
     sourcePlatform: "github",
     category: "open_source_collaborations",
     role: "contributor",
-    title: toPlainText(item.title, LIMITS.title),
+    title: toPlainText(`${repo}: ${item.title}`, LIMITS.title),
     description: toPlainText(`Merged pull request to ${repo}.`, LIMITS.description),
     urls: [{ url: item.html_url, kind: "repo", isCanonical: true }],
     firstPublishedAt: toIsoDate(merged),
@@ -154,7 +154,7 @@ export async function importGithub(
     notes.push(`Only your ${repos.items.length} most recently updated repositories were checked. Add older ones by hand.`);
 
   const merged = since === null ? "" : ` merged:>=${since}-01-01`;
-  const query = encodeURIComponent(`author:${login} is:pr is:merged -user:${login} archived:false${merged}`);
+  const query = encodeURIComponent(`author:${login} is:pr is:merged -user:${login}${merged}`);
   const search = await getPages<GithubSearchItem>(
     `/search/issues?q=${query}&sort=updated`,
     (body) => (body as { items?: GithubSearchItem[] }).items ?? [],

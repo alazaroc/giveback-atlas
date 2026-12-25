@@ -15,46 +15,68 @@ export function Logo() {
   );
 }
 
-const LINKS = [
-  { href: "/u/demo", label: "Example" },
+type NavLink = { href: string; label: string };
+
+/** What a visitor sees: Discover first, then the finished example, then the trial. */
+const GUEST_LINKS: NavLink[] = [
   { href: "/discover", label: "Discover" },
+  { href: "/u/demo", label: "Example" },
   { href: "/try", label: "Try it" },
-] as const;
+];
+
+/** What a signed-in person sees: the same Discover, then their own places. Account things live in the account menu. */
+const MEMBER_LINKS: NavLink[] = [
+  { href: "/discover", label: "Discover" },
+  { href: "/dashboard/contributions", label: "Contributions" },
+  { href: "/dashboard/yearbook", label: "Yearbook" },
+];
+
+const desktopLink = "text-ink hover:text-accent-strong hidden cursor-pointer rounded-md px-2 py-2 font-medium sm:inline-block";
+
+function MobileRow({ links, audience }: { links: NavLink[]; audience: "guest-only" | "member-only" }) {
+  return (
+    <nav aria-label="Main (mobile)" className={`${audience} border-line/60 border-t sm:hidden`}>
+      <ul className="mx-auto flex max-w-6xl justify-around px-2 text-sm font-medium">
+        {links.map((link) => (
+          <li key={link.href}>
+            <Link href={link.href} className="text-ink hover:text-accent-strong inline-flex min-h-11 cursor-pointer items-center px-3">
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 export function SiteHeader() {
   return (
     <header className="border-line/80 bg-paper/90 sticky top-0 z-30 border-b backdrop-blur">
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
-        <Link href="/" className="rounded-md" aria-label={`${BRAND.name} home`}>
+        <Link href="/" className="cursor-pointer rounded-md" aria-label={`${BRAND.name} home`}>
           <Logo />
         </Link>
         <div className="ml-auto flex items-center gap-1 text-sm sm:gap-3">
-          {/* Visitors see the three ways in; a signed-in person sees only their own menu. */}
+          {/* Known before the first paint (see AUTH_BOOT_SCRIPT): each audience gets its own links. */}
           <span className="guest-only contents">
-            <Link href="/u/demo" className="text-ink hover:text-accent-strong hidden rounded-md px-2 py-2 font-medium sm:inline-block">
-              Example
-            </Link>
-            <Link href="/discover" className="text-ink hover:text-accent-strong hidden rounded-md px-2 py-2 font-medium sm:inline-block">
-              Discover
-            </Link>
-            <Link href="/try" className="text-ink hover:text-accent-strong hidden rounded-md px-2 py-2 font-medium sm:inline-block">
-              Try it
-            </Link>
+            {GUEST_LINKS.map((link) => (
+              <Link key={link.href} href={link.href} className={desktopLink}>
+                {link.label}
+              </Link>
+            ))}
+          </span>
+          <span className="member-only contents">
+            {MEMBER_LINKS.map((link) => (
+              <Link key={link.href} href={link.href} className={desktopLink}>
+                {link.label}
+              </Link>
+            ))}
           </span>
           <AccountMenu />
         </div>
       </nav>
-      <nav aria-label="Main (mobile)" className="guest-only border-line/60 border-t sm:hidden">
-        <ul className="mx-auto flex max-w-6xl justify-around px-2 text-sm font-medium">
-          {LINKS.map((link) => (
-            <li key={link.href}>
-              <Link href={link.href} className="text-ink hover:text-accent-strong inline-flex min-h-11 items-center px-3">
-                {link.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <MobileRow links={GUEST_LINKS} audience="guest-only" />
+      <MobileRow links={MEMBER_LINKS} audience="member-only" />
     </header>
   );
 }

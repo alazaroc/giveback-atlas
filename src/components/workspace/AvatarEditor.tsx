@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AVATAR_SIZE, MAX_AVATAR_BYTES } from "@/lib/avatar/avatar";
 import { getSessionUser } from "@/lib/backend/browser";
 import { Avatar } from "../Avatar";
@@ -58,23 +58,40 @@ function loadExternal(url: string): Promise<HTMLImageElement> {
   });
 }
 
+/** Sends an already optimized photo to the signed-in person's profile and returns the new photo version. */
+export async function uploadAvatar(blob: Blob): Promise<number> {
+  const response = await fetch("/api/avatar", { method: "PUT", headers: { "content-type": blob.type }, body: blob });
+  const body = (await response.json()) as { version?: number; error?: string };
+  if (!response.ok || body.version === undefined) throw new Error(body.error ?? "We couldn't save your photo.");
+  return body.version;
+}
+
+/**
+ * Photo picker. Normally it saves at once. With `deferred` (sign-up, before the profile exists) it only prepares the
+ * photo and hands it to the parent, which uploads it once the profile is created.
+ */
 export function AvatarEditor({
   name,
   slug,
   version,
   onChange,
   setMessage,
+  deferred,
 }: {
   name: string;
   slug: string;
   version: number;
   onChange: (version: number) => void;
+  deferred?: { blob: Blob | null; onPick: (blob: Blob | null) => void };
   /** Lives in the settings panel, so it survives the remount that a saved profile triggers. */
   setMessage: (message: { tone: "success" | "error"; text: string } | null) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [providerPhoto, setProviderPhoto] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const pendingBlob = deferred?.blob ?? null;
+  const preview = useMemo(() => (pendingBlob ? URL.createObjectURL(pendingBlob) : null), [pendingBlob]);
+  useEffect(() => () => (preview ? URL.revokeObjectURL(preview) : undefined), [preview]);
 
   useEffect(() => {
     void getSessionUser().then((user) => setProviderPhoto(user?.image ?? null));
@@ -85,10 +102,8 @@ export function AvatarEditor({
     setMessage(null);
     try {
       const blob = await prepare();
-      const response = await fetch("/api/avatar", { method: "PUT", headers: { "content-type": blob.type }, body: blob });
-      const body = (await response.json()) as { version?: number; error?: string };
-      if (!response.ok || body.version === undefined) throw new Error(body.error ?? "We couldn't save your photo.");
-      onChange(body.version);
+      if (deferred) deferred.onPick(blob);
+      else onChange(await uploadAvatar(blob));
       setMessage({ tone: "success", text: done });
     } catch (e) {
       setMessage({ tone: "error", text: (e as Error).message });
@@ -98,6 +113,7 @@ export function AvatarEditor({
   }
 
   async function remove() {
+    if (deferred) return deferred.onPick(null);
     setBusy(true);
     setMessage(null);
     try {
@@ -115,7 +131,12 @@ export function AvatarEditor({
 
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <Avatar name={name} slug={slug} version={version} size="lg" />
+      {preview ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a local preview of the photo the person just chose
+        <img src={preview} alt="" className="h-20 w-20 shrink-0 rounded-full object-cover" />
+      ) : (
+        <Avatar name={name} slug={slug} version={version} size="lg" />
+      )}
       <div className="space-y-2">
         <div className="flex flex-wrap gap-2">
           <input
@@ -133,7 +154,7 @@ export function AvatarEditor({
             }}
           />
           <Button onClick={() => input.current?.click()} disabled={busy}>
-            {version > 0 ? "Change photo" : "Upload photo"}
+            {version > 0 || preview ? "Change photo" : "Upload photo"}
           </Button>
           {providerPhoto ? (
             <Button
@@ -143,7 +164,7 @@ export function AvatarEditor({
               Use my Google photo
             </Button>
           ) : null}
-          {version > 0 ? (
+          {version > 0 || preview ? (
             <Button variant="ghost" onClick={() => void remove()} disabled={busy}>
               Remove
             </Button>

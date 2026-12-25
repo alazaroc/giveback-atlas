@@ -10,9 +10,9 @@ import { useWorkspace } from "./WorkspaceContext";
 
 /** Three places, the same on a phone (bottom bar) and on a computer (tabs under the header). */
 const TABS: { path: string; label: string; icon: IconName }[] = [
-  { path: "", label: "Profile", icon: "users" },
   { path: "/contributions", label: "Contributions", icon: "book" },
   { path: "/yearbook", label: "Yearbook", icon: "sparkle" },
+  { path: "/profile", label: "Profile", icon: "users" },
 ];
 
 /** Records the moment the catalog gets its first approved, visible contribution (not on every load). */
@@ -30,7 +30,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const { basePath, profile, contributions, loading } = useWorkspace();
   const pathname = usePathname();
   useFirstApproval(contributions, loading);
-  const isActive = (path: string) => (path === "" ? pathname === basePath : pathname.startsWith(`${basePath}${path}`));
+  const isActive = (path: string) => pathname.startsWith(`${basePath}${path}`);
   // Full-screen steps (finding contributions) and the sign-up window bring their own frame.
   const fullScreen = !profile || pathname.startsWith(`${basePath}/import`);
   // The phone's bottom bar covers the end of the page; the footer makes room for it while the bar is there.
@@ -52,7 +52,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               <Link
                 href={`${basePath}${tab.path}`}
                 aria-current={isActive(tab.path) ? "page" : undefined}
-                className={`inline-flex items-center gap-2 border-b-2 px-3 py-3 text-sm font-semibold ${
+                className={`inline-flex cursor-pointer items-center gap-2 border-b-2 px-3 py-3 text-sm font-semibold ${
                   isActive(tab.path) ? "border-accent text-ink" : "text-muted hover:text-ink border-transparent"
                 }`}
               >
@@ -74,7 +74,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               <Link
                 href={`${basePath}${tab.path}`}
                 aria-current={isActive(tab.path) ? "page" : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${
+                className={`flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 text-xs font-semibold ${
                   isActive(tab.path) ? "text-accent-strong" : "text-muted"
                 }`}
               >

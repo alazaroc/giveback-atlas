@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canonicalKey, canonicalUrl } from "@/lib/dedupe/canonical";
-import { findDuplicates, mergeUrls, titleSimilarity } from "@/lib/dedupe/duplicates";
+import { findDuplicates, isInCatalog, mergeUrls, reviewable, titleSimilarity } from "@/lib/dedupe/duplicates";
 
 describe("canonicalUrl", () => {
   it.each([
@@ -81,5 +81,26 @@ describe("mergeUrls", () => {
     );
     expect(merged.map((u) => u.url)).toEqual(["https://blog.example.com/a", "https://dev.to/me/a"]);
     expect(merged.filter((u) => u.isCanonical)).toHaveLength(1);
+  });
+});
+
+describe("reviewable", () => {
+  const link = (url: string) => ({ url, kind: "article" as const, isCanonical: true });
+  const item = (key: string, url: string, title = key) => ({ title, canonicalKey: key, firstPublishedAt: null, urls: [link(url)] });
+  const owned = { id: "c1", ...item("url:blog.example.com/a", "https://blog.example.com/a", "My post") };
+
+  it("hides candidates whose key or link is already a contribution", () => {
+    expect(isInCatalog(item("url:blog.example.com/a", "https://blog.example.com/a"), [owned])).toBe(true);
+    expect(isInCatalog(item("url:dev.to/me/a", "https://blog.example.com/a?utm_source=x"), [owned])).toBe(true);
+    expect(isInCatalog(item("url:other.com/b", "https://other.com/b"), [owned])).toBe(false);
+  });
+
+  it("keeps only pending candidates that are new", () => {
+    const candidates = [
+      { id: "1", reviewState: "pending", ...item("url:blog.example.com/a", "https://blog.example.com/a") },
+      { id: "2", reviewState: "pending", ...item("url:other.com/b", "https://other.com/b") },
+      { id: "3", reviewState: "rejected", ...item("url:other.com/c", "https://other.com/c") },
+    ];
+    expect(reviewable(candidates, [owned]).map((c) => c.id)).toEqual(["2"]);
   });
 });

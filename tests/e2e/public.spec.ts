@@ -24,8 +24,12 @@ test.describe("home @mobile", () => {
 
   test("CTAs lead to onboarding and the example", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Create your Giveback Profile" })).toHaveAttribute("href", "/try");
-    await expect(page.getByRole("link", { name: "Explore an example" })).toHaveAttribute("href", "/u/demo");
+    const actions = page.locator("section").first().getByRole("list").first().getByRole("link");
+    // Discover is the main action, then the finished example, then building your own.
+    await expect(actions).toHaveCount(3);
+    await expect(actions.nth(0)).toHaveAttribute("href", "/discover");
+    await expect(actions.nth(1)).toHaveAttribute("href", "/u/demo");
+    await expect(actions.nth(2)).toHaveAttribute("href", "/try");
   });
 
   test("uses no scoring language outside the exclusions statement", async ({ page }) => {

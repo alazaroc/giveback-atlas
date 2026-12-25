@@ -86,3 +86,13 @@ export function mergeUrls(target: ContributionUrl[], incoming: ContributionUrl[]
   if (!merged.some((u) => u.isCanonical) && merged[0]) merged[0] = { ...merged[0], isCanonical: true };
   return merged;
 }
+
+/** True when the item is already a contribution: same identity or a link the contribution already has. */
+export function isInCatalog(candidate: Omit<Comparable, "id">, contributions: Comparable[]): boolean {
+  return findDuplicates(candidate, contributions).some((m) => m.reason !== "similar_title");
+}
+
+/** Candidates still worth reviewing: pending ones that are not already a contribution. */
+export function reviewable<T extends Omit<Comparable, "id"> & { reviewState: string }>(candidates: T[], contributions: Comparable[]): T[] {
+  return candidates.filter((c) => c.reviewState === "pending" && !isInCatalog(c, contributions));
+}

@@ -35,13 +35,13 @@ export const CATEGORY_RULES: Record<Category, CategoryRule> = {
   },
   talks_workshops: {
     requiredKinds: ["event", "recording", "slides"],
-    roles: ["speaker", "host"],
+    roles: ["speaker"],
     defaultRole: "speaker",
     defaultKind: "event",
   },
   community_events: {
     requiredKinds: ["event", "recording"],
-    roles: ["organizer", "host", "volunteer"],
+    roles: ["organizer", "volunteer"],
     defaultRole: "organizer",
     defaultKind: "event",
   },

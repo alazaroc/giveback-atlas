@@ -4,15 +4,16 @@ import { useEffect, useState } from "react";
 import { CATEGORY_LABELS, COPY } from "@/content/en";
 import { track } from "@/lib/analytics/client";
 import { rememberMe } from "@/lib/auth/me";
+import { parseCommunities } from "@/lib/domain/profileCompleteness";
 import { slugError } from "@/lib/domain/slug";
 import { isPublicContribution, visibleCounts } from "@/lib/domain/publication";
 import { CATEGORIES, LIMITS, type Profile } from "@/lib/domain/types";
 import { COUNTRY_CODES, COUNTRY_NAMES } from "@/lib/geo/countries.generated";
 import { AccountStore } from "@/lib/store/accountStore";
 import { ProfilePreview } from "../ProfilePreview";
-import { Button, Counter, Field, Notice, Skeleton, inputClass } from "../ui";
+import { Button, Counter, Dialog, Field, Notice, Skeleton, inputClass } from "../ui";
 import { AvatarEditor } from "./AvatarEditor";
-import { SandboxBridge } from "./SandboxBridge";
+import { ProfileCompleteness } from "./ProfileCompleteness";
 import { useWorkspace } from "./WorkspaceContext";
 
 type Message = { tone: "success" | "error"; text: string } | null;
@@ -160,11 +161,7 @@ function AboutCard({ profile }: { profile: Profile }) {
       ...profile,
       ...form,
       displayName: form.displayName.trim(),
-      badges: communities
-        .split(",")
-        .map((b) => b.trim())
-        .filter(Boolean)
-        .slice(0, LIMITS.badges),
+      badges: parseCommunities(communities),
     };
     if (!next.displayName) return setMessage({ tone: "error", text: "Add your name." });
     if (slugProblem) return setMessage({ tone: "error", text: slugProblem });
@@ -297,10 +294,11 @@ function PreviewCard({ profile }: { profile: Profile }) {
   );
 }
 
-/** The signed-in home: who can see you, who you are, and what your page looks like. */
+/** Profile settings: how complete it is, who can see it, who you are. The preview opens on demand. */
 export function ProfilePanel() {
-  const { profile, loading, reload } = useWorkspace();
+  const { profile, loading } = useWorkspace();
   const [message, setMessage] = useState<Message>(null);
+  const [previewing, setPreviewing] = useState(false);
   useEffect(() => {
     if (!message) return;
     const timer = setTimeout(() => setMessage(null), 5000);
@@ -310,12 +308,22 @@ export function ProfilePanel() {
   if (!profile) return <Notice tone="error">{COPY.genericError}</Notice>;
   return (
     <div className="space-y-6">
-      <SandboxBridge onDone={reload} />
-      <PendingBanner />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-serif text-3xl font-semibold">Profile</h1>
+        <Button onClick={() => setPreviewing(true)}>Preview my page</Button>
+      </div>
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
+      <ProfileCompleteness />
       <PublishCard setMessage={setMessage} />
       <AboutCard profile={profile} />
-      <PreviewCard profile={profile} />
+      {previewing ? (
+        <Dialog title="Preview" wide onClose={() => setPreviewing(false)}>
+          <PreviewCard profile={profile} />
+          <Button className="mt-4 w-full" onClick={() => setPreviewing(false)}>
+            Close preview
+          </Button>
+        </Dialog>
+      ) : null}
     </div>
   );
 }

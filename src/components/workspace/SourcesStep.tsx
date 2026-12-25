@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics/client";
 import { COPY } from "@/content/en";
+import { reviewable } from "@/lib/dedupe/duplicates";
 import { parseSinceYear } from "@/lib/import/period";
 import { periodOptions, resolveWritingSource, type ResolvedSource } from "@/lib/import/sources";
 import type { ImportResult } from "@/lib/import/types";
@@ -58,7 +59,7 @@ export function SourcesStep({
   /** Set inside the sign-up window: the search and the way forward live in its action bar. */
   onContinue?: () => void;
 }) {
-  const { store } = useWorkspace();
+  const { store, contributions } = useWorkspace();
   const options = periodOptions();
   const defaultSince = options[0].value as number;
   const [form, setForm] = useState<FormState>(() => loadForm(defaultSince));
@@ -83,12 +84,12 @@ export function SourcesStep({
     let cancelled = false;
     store
       .listCandidates()
-      .then((c) => !cancelled && setPending(c.filter((x) => x.reviewState === "pending").length))
+      .then((c) => !cancelled && setPending(reviewable(c, contributions).length))
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [store, outcomes]);
+  }, [store, outcomes, contributions]);
 
   const setWriting = (index: number, value: string) => edit((f) => ({ ...f, writing: f.writing.map((w, i) => (i === index ? value : w)) }));
 
@@ -114,7 +115,11 @@ export function SourcesStep({
         }
         return { ...base, ok: false, text: body.error?.message ?? COPY.genericError };
       }
-      const added = await store.addCandidates(source.type, source.input, body.items);
+      const fresh = reviewable(
+        body.items.map((item) => ({ ...item, reviewState: "pending" })),
+        contributions,
+      );
+      const added = await store.addCandidates(source.type, source.input, fresh);
       if (body.items.length) track("import_completed", source.type);
       const notes = [body.partial ? "We stopped at the limit for one search." : "", ...body.notes].filter(Boolean).join(" ");
       return { ...base, ok: true, found: body.items.length, added, text: notes };
@@ -153,6 +158,8 @@ export function SourcesStep({
   }
 
   const added = outcomes?.reduce((n, o) => n + o.added, 0) ?? 0;
+  const nothingNew =
+    !!outcomes && outcomes.some((o) => o.found > 0) && pending === 0 && outcomes.every((o) => !o.ok || o.found === 0 || o.added === 0);
   const wide = form.since !== defaultSince;
 
   const canMoveOn = pending > 0 && !dirty && !busy;
@@ -294,6 +301,9 @@ export function SourcesStep({
                 </li>
               ))}
             </ul>
+            {nothingNew ? (
+              <p className="mt-3 text-sm font-semibold">Nothing new to review. Everything we found is already in your list.</p>
+            ) : null}
             {added === 0 && outcomes.every((o) => !o.ok) ? (
               <p className="text-muted mt-3 text-sm">Fix the addresses above and search again.</p>
             ) : null}

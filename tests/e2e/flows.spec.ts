@@ -34,6 +34,20 @@ const IMPORT_FIXTURE = {
   notes: [],
 };
 
+const COUNTRY = "ES";
+
+/** Deleting an account asks for a confirmation dialog, then lands on the home with a visible message. */
+async function deleteAccount(page: Page) {
+  await page.goto("/dashboard/settings");
+  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  const dialog = page.getByRole("dialog", { name: "Delete your account?" });
+  await expect(dialog.getByText("This can't be undone", { exact: false })).toBeVisible();
+  await dialog.getByRole("button", { name: "Yes, delete everything" }).click();
+  await expect(page).toHaveURL(/\/\?deleted=1/);
+  await expect(page.getByText("Your account and all its data were deleted.")).toBeVisible();
+}
+
 const tab = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name, exact: true }).click();
 
@@ -188,12 +202,19 @@ test("trial to account: sign up inside the window, publish, everything saved at 
 
   // Same window, last step: no second sign-up screen, the trial's name is already there.
   await step(page, 5, "Publish");
-  await expect(page.getByLabel("Your name")).toHaveValue("Trial Person");
+  // The name typed in step 3 is carried over: it is shown, not asked again.
+  await expect(page.getByLabel("Your name")).toHaveCount(0);
+  await expect(page.getByText("Trial Person")).toBeVisible();
+  await page.getByLabel("Where are you based?").selectOption(COUNTRY);
+  await page.getByLabel("Short bio (optional)").fill("I build queues.");
+  await page.getByLabel("Communities and programs (optional)").fill("Python Madrid");
   await page.getByLabel("Profile address").fill(slug);
   await page.getByRole("button", { name: "Publish my profile" }).click();
   await expect(page.getByRole("heading", { name: "You're live" })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("giveback-sandbox-v1"))).toBeNull();
-  await page.getByRole("button", { name: "Go to my profile" }).click();
+  await page.getByRole("button", { name: "Open my workspace" }).click();
+  // The workspace opens on Contributions, not on the profile form.
+  await expect(page).toHaveURL(/\/dashboard\/contributions/);
 
   // No leftover "save your trial" banner: it was saved before the workspace opened.
   await expect(page.getByText(/from your trial in this browser/)).toHaveCount(0);
@@ -204,10 +225,7 @@ test("trial to account: sign up inside the window, publish, everything saved at 
   await page.goto("/try");
   await expect(page).toHaveURL(/\/dashboard/);
 
-  await tab(page, "Profile & privacy");
-  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
-  await page.getByRole("button", { name: "Delete everything" }).click();
-  await expect(page).toHaveURL(/\/\?deleted=1/);
+  await deleteAccount(page);
 });
 
 test("account: sign up, publish, unpublish and delete", async ({ page, browser }) => {
@@ -223,10 +241,17 @@ test("account: sign up, publish, unpublish and delete", async ({ page, browser }
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
 
-  await page.getByLabel("Your name").fill("E2E Person");
+  // The name given at sign-up is carried over, not asked again; the country is required.
+  await expect(page.getByLabel("Your name")).toHaveCount(0);
+  await page.getByRole("button", { name: "Create my profile" }).click();
+  await expect(page.getByText("Choose your country.")).toBeVisible();
+  await page.getByLabel("Where are you based?").selectOption(COUNTRY);
   await page.getByLabel("Profile address").fill(slug);
   await page.getByRole("button", { name: "Create my profile" }).click();
-  await page.getByRole("button", { name: "Go to my profile" }).click();
+  await page.getByRole("button", { name: "Open my workspace" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/contributions/);
+  await tab(page, "Profile");
+  await expect(page.getByRole("heading", { name: /Profile \d+% complete/ })).toBeVisible();
   await expect(page.getByText("Your profile is private").first()).toBeVisible();
 
   await tab(page, "Contributions");
@@ -236,7 +261,7 @@ test("account: sign up, publish, unpublish and delete", async ({ page, browser }
   const visitor = await anonymous.newPage();
   expect((await visitor.goto(`/u/${slug}`))?.status()).toBe(404);
 
-  await tab(page, "Profile & privacy");
+  await page.goto("/dashboard/settings");
   await expect(page.getByRole("button", { name: "Publish my profile" })).toBeDisabled();
   // Discover and search engines are offered only once you choose to publish, pre-selected; here we opt out.
   await expect(page.getByLabel("Also list me in Discover")).toHaveCount(0);
@@ -266,9 +291,7 @@ test("account: sign up, publish, unpublish and delete", async ({ page, browser }
   expect((await visitor.goto(`/u/${slug}`))?.status()).toBe(404);
   await anonymous.close();
 
-  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
-  await page.getByRole("button", { name: "Delete everything" }).click();
-  await expect(page).toHaveURL(/\/\?deleted=1/);
+  await deleteAccount(page);
 
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);

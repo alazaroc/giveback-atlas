@@ -83,7 +83,15 @@ function PreviewStep({ onContinue }: { onContinue: () => void }) {
         <ProfilePreview profile={{ displayName: name.trim(), bio: profile.bio }} contributions={contributions} countVisibility={shown} />
       </div>
       <ActionBar>
-        <Button variant="primary" className={bigButton} onClick={onContinue}>
+        <Button
+          variant="primary"
+          className={bigButton}
+          onClick={async () => {
+            // The name is asked here once; it is saved before moving on so the last step already has it.
+            if (name.trim() !== profile.displayName) await save({ ...profile, displayName: name.trim() });
+            onContinue();
+          }}
+        >
           Looks good: save it with a free account
         </Button>
       </ActionBar>

@@ -6,11 +6,11 @@ import { useWorkspace } from "./WorkspaceContext";
 
 /** Where each missing item is filled in, so the list is a way to act and not only a report. */
 const TARGETS: Record<CompletenessKey, string> = {
-  name: "/dashboard/profile#p-name",
-  country: "/dashboard/profile#p-country",
-  photo: "/dashboard/profile#about-you",
-  bio: "/dashboard/profile#p-bio",
-  communities: "/dashboard/profile#p-badges",
+  name: "/dashboard/page?edit=1#p-name",
+  country: "/dashboard/page?edit=1#p-country",
+  photo: "/dashboard/page?edit=1#about-you",
+  bio: "/dashboard/page?edit=1#p-bio",
+  communities: "/dashboard/page?edit=1#p-badges",
   contribution: "/dashboard/contributions",
 };
 
@@ -37,7 +37,7 @@ export function ProfileCompleteness({ compact = false }: { compact?: boolean }) 
   if (compact) {
     return (
       <Link
-        href="/dashboard/profile"
+        href="/dashboard/page?edit=1"
         className="border-line bg-card hover:border-ink block cursor-pointer space-y-2 rounded-2xl border px-4 py-3 text-sm"
       >
         <span className="flex items-center justify-between gap-3 font-semibold">

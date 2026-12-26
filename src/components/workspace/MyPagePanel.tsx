@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CATEGORY_LABELS, COPY } from "@/content/en";
 import { track } from "@/lib/analytics/client";
 import { rememberMe } from "@/lib/auth/me";
 import { reviewable } from "@/lib/dedupe/duplicates";
 import { parseCommunities } from "@/lib/domain/profileCompleteness";
 import { slugError } from "@/lib/domain/slug";
-import { isPublicContribution, visibleCounts } from "@/lib/domain/publication";
+import { isPublicContribution, publicYears, visibleCounts } from "@/lib/domain/publication";
 import { CATEGORIES, LIMITS, type Profile } from "@/lib/domain/types";
 import { COUNTRY_CODES, COUNTRY_NAMES } from "@/lib/geo/countries.generated";
 import { AccountStore } from "@/lib/store/accountStore";
@@ -16,6 +16,7 @@ import { Button, Counter, Dialog, Field, Notice, Skeleton, inputClass } from "..
 import { AvatarEditor } from "./AvatarEditor";
 import { ProfileCompleteness } from "./ProfileCompleteness";
 import { useWorkspace } from "./WorkspaceContext";
+import { YearPanel } from "./YearPanel";
 
 type Message = { tone: "success" | "error"; text: string } | null;
 
@@ -48,7 +49,7 @@ export function PendingBanner() {
   );
 }
 
-/** One line that says who can see the profile, and the one action that changes it. */
+/** One line that says who can see your page, and the one action that changes it. */
 function PublishCard({ setMessage }: { setMessage: (m: Message) => void }) {
   const { store, profile, contributions, reload } = useWorkspace();
   const [asking, setAsking] = useState(false);
@@ -73,29 +74,42 @@ function PublishCard({ setMessage }: { setMessage: (m: Message) => void }) {
     }
   }
 
+  async function unpublish() {
+    setBusy(true);
+    try {
+      await account.setPublished(false);
+      await reload();
+      setMessage({ tone: "success", text: "Unpublished. Your page is private again." });
+    } catch (e) {
+      setMessage({ tone: "error", text: (e as Error).message || COPY.genericError });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (profile.isPublished) {
     return (
-      <section className={`${card} flex flex-wrap items-center gap-3`} aria-label="Who can see your profile">
+      <section className={`${card} flex flex-wrap items-center gap-3`} aria-label="Who can see your page">
         <span className="bg-sage h-2.5 w-2.5 rounded-full" aria-hidden />
         <p className="min-w-0 flex-1 text-sm">
-          <span className="font-semibold">Public</span> at{" "}
+          Your page: <span className="font-semibold">Published</span> ·{" "}
           <Link href={`/u/${profile.slug}`} className="text-accent-strong font-semibold break-all underline">
             /u/{profile.slug}
           </Link>
         </p>
-        <Link href={`/u/${profile.slug}`} className="border-line hover:border-ink rounded-lg border px-3 py-2 text-sm font-semibold">
-          Open
-        </Link>
+        <Button variant="secondary" disabled={busy} onClick={() => void unpublish()}>
+          {busy ? "Unpublishing…" : "Unpublish"}
+        </Button>
       </section>
     );
   }
 
   return (
-    <section className={card} aria-label="Who can see your profile">
+    <section className={card} aria-label="Who can see your page">
       <div className="flex flex-wrap items-center gap-3">
         <span className="bg-muted/50 h-2.5 w-2.5 rounded-full" aria-hidden />
         <p className="min-w-0 flex-1 text-sm">
-          <span className="font-semibold">Private.</span> Only you can see it.
+          Your page: <span className="font-semibold">Private</span>. Only you can see it.
         </p>
         {asking ? null : (
           <Button variant="primary" onClick={() => setAsking(true)}>
@@ -129,7 +143,7 @@ function PublishCard({ setMessage }: { setMessage: (m: Message) => void }) {
           </label>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" disabled={busy} onClick={() => void publish()}>
-              {busy ? "Publishing…" : "Publish my profile"}
+              {busy ? "Publishing…" : "Publish my page"}
             </Button>
             <Button variant="ghost" disabled={busy} onClick={() => setAsking(false)}>
               Not now
@@ -252,28 +266,23 @@ function AboutCard({ profile }: { profile: Profile }) {
   );
 }
 
-/** What visitors see, with the only choice that belongs to it: which numbers to show (off by default). */
-function PreviewCard({ profile }: { profile: Profile }) {
+/** The main page as visitors see it, with the only choice that belongs to it: which numbers to show (off by default). */
+function MainPagePreview({ profile }: { profile: Profile }) {
   const { store, contributions, setProfile } = useWorkspace();
   const counts = visibleCounts(contributions, Object.fromEntries(CATEGORIES.map((c) => [c, true])));
   const shown = profile.countVisibility;
   return (
-    <section className="space-y-4" aria-labelledby="your-page">
-      <div>
-        <h2 id="your-page" className="font-serif text-2xl font-semibold">
-          Your page
-        </h2>
-        <p className="text-muted text-sm">
-          {profile.isPublished ? "This is what visitors see." : "This is what visitors will see once you publish it."}
-        </p>
-      </div>
+    <div className="space-y-4">
+      <p className="text-muted text-sm">
+        {profile.isPublished ? "This is what visitors see." : "This is what visitors will see once you publish it."}
+      </p>
       {CATEGORIES.some((c) => (counts[c] ?? 0) > 0) ? (
         <fieldset className={card}>
           <legend className="sr-only">Numbers</legend>
           <p className="text-sm font-semibold">Numbers (optional, off by default)</p>
           <div className="mt-2 grid gap-1 sm:grid-cols-2">
             {CATEGORIES.filter((c) => (counts[c] ?? 0) > 0).map((c) => (
-              <label key={c} className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
+              <label key={c} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
                 <input
                   type="checkbox"
                   className="h-5 w-5"
@@ -291,37 +300,67 @@ function PreviewCard({ profile }: { profile: Profile }) {
         </fieldset>
       ) : null}
       <ProfilePreview profile={profile} contributions={contributions} countVisibility={shown} />
-    </section>
+    </div>
   );
 }
 
-/** Profile settings: how complete it is, who can see it, who you are. The preview opens on demand. */
-export function ProfilePanel() {
-  const { profile, loading } = useWorkspace();
+/** My page: who can see it, who you are, and one preview per view (all years, or a single year to customize). */
+export function MyPagePanel() {
+  const { profile, contributions, loading } = useWorkspace();
   const [message, setMessage] = useState<Message>(null);
-  const [previewing, setPreviewing] = useState(false);
+  // Rendered only after the workspace loaded in the browser, so the address is available (?edit=1 from "Finish it").
+  const [editing, setEditing] = useState(() => new URLSearchParams(window.location.search).get("edit") === "1");
+  const [year, setYear] = useState<number | null>(null);
+  const years = useMemo(() => publicYears(contributions), [contributions]);
+  const closeEditor = useCallback(() => setEditing(false), []);
+
   useEffect(() => {
     if (!message) return;
     const timer = setTimeout(() => setMessage(null), 5000);
     return () => clearTimeout(timer);
   }, [message]);
+
   if (loading) return <Skeleton />;
   if (!profile) return <Notice tone="error">{COPY.genericError}</Notice>;
+  const selected = year !== null && years.includes(year) ? year : null;
+  const chip = (active: boolean) =>
+    `flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${active ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink"}`;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-serif text-3xl font-semibold">Profile</h1>
-        <Button onClick={() => setPreviewing(true)}>Preview my page</Button>
-      </div>
+      <h1 className="font-serif text-3xl font-semibold">My page</h1>
+      <p className="text-muted -mt-3 text-sm">{COPY.myPageIntro}</p>
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
-      <ProfileCompleteness />
       <PublishCard setMessage={setMessage} />
-      <AboutCard profile={profile} />
-      {previewing ? (
-        <Dialog title="Preview" wide onClose={() => setPreviewing(false)}>
-          <PreviewCard profile={profile} />
-          <Button className="mt-4 w-full" onClick={() => setPreviewing(false)}>
-            Close preview
+      <ProfileCompleteness />
+      <div>
+        <Button onClick={() => setEditing(true)}>Edit profile</Button>
+      </div>
+
+      <section className="space-y-4" aria-labelledby="page-view">
+        <h2 id="page-view" className="font-serif text-2xl font-semibold">
+          Preview
+        </h2>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="View">
+          <label className={chip(selected === null)}>
+            <input type="radio" name="my-page-year" className="sr-only" checked={selected === null} onChange={() => setYear(null)} />
+            All years
+          </label>
+          {years.map((y) => (
+            <label key={y} className={chip(selected === y)}>
+              <input type="radio" name="my-page-year" className="sr-only" checked={selected === y} onChange={() => setYear(y)} />
+              {y}
+            </label>
+          ))}
+        </div>
+        {selected === null ? <MainPagePreview profile={profile} /> : <YearPanel key={selected} year={selected} />}
+      </section>
+
+      {editing ? (
+        <Dialog title="Edit profile" wide onClose={closeEditor}>
+          <AboutCard profile={profile} />
+          <Button className="mt-4 w-full" onClick={closeEditor}>
+            Close
           </Button>
         </Dialog>
       ) : null}

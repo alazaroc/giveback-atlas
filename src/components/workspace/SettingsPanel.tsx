@@ -60,7 +60,7 @@ function PreferenceToggle({
   );
 }
 
-/** Privacy & account: where you can be found, your data, and leaving. Profile details live on the Profile tab. */
+/** Privacy & account: where you can be found, your data, and leaving. Your profile and public pages live in My page. */
 export function SettingsPanel() {
   const { profile, loading } = useWorkspace();
   const [message, setMessage] = useState<Message>(null);
@@ -166,7 +166,7 @@ function PrivacyForm({ profile, setMessage }: { profile: Profile; setMessage: (m
               checked={prefs.allowIndexing}
               disabled={busy}
               label="Allow search engines"
-              hint="Search engines may index your public profile and yearbooks. Off means we ask them not to."
+              hint="Search engines may index your public page and its years. Off means we ask them not to."
               onChange={(allowIndexing) =>
                 void savePrefs(
                   { ...prefs, allowIndexing },
@@ -176,7 +176,7 @@ function PrivacyForm({ profile, setMessage }: { profile: Profile; setMessage: (m
             />
             <Button
               disabled={busy}
-              onClick={() => void run(() => account.setPublished(false), "Unpublished. Your profile and yearbooks are private again.")}
+              onClick={() => void run(() => account.setPublished(false), "Unpublished. Your page and its years are private again.")}
             >
               Unpublish my profile
             </Button>
@@ -184,8 +184,8 @@ function PrivacyForm({ profile, setMessage }: { profile: Profile; setMessage: (m
         ) : (
           <p className="text-sm">
             Your profile is private: only you can see it.{" "}
-            <Link href="/dashboard/profile" className="text-accent-strong font-semibold underline">
-              Publish it from your profile
+            <Link href="/dashboard/page" className="text-accent-strong font-semibold underline">
+              Publish it from My page
             </Link>
             .
           </p>
@@ -221,8 +221,8 @@ function PrivacyForm({ profile, setMessage }: { profile: Profile; setMessage: (m
           Delete my account
         </h2>
         <p className="text-sm">
-          This deletes your profile, contributions, imports, yearbooks and your account. It can&apos;t be undone. Export first if you want a
-          copy.
+          This deletes your profile, contributions, imports, yearbook customizations and your account. It can&apos;t be undone. Export first
+          if you want a copy.
         </p>
         <Field label="Type DELETE to confirm" htmlFor="p-delete">
           <input
@@ -252,7 +252,7 @@ function PrivacyForm({ profile, setMessage }: { profile: Profile; setMessage: (m
             <ul className="list-inside list-disc space-y-1">
               <li>your profile, photo and public page</li>
               <li>all your contributions and imported candidates</li>
-              <li>your yearbooks</li>
+              <li>your year customizations</li>
               <li>your sign-in account</li>
             </ul>
             <p className="font-semibold">This can&apos;t be undone. Export your data first if you want a copy.</p>

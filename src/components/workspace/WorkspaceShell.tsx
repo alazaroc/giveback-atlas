@@ -8,11 +8,10 @@ import type { Contribution } from "@/lib/domain/types";
 import { Icon, type IconName } from "../Icon";
 import { useWorkspace } from "./WorkspaceContext";
 
-/** Three places, the same on a phone (bottom bar) and on a computer (tabs under the header). */
+/** Two places, the same on a phone (bottom bar) and on a computer (tabs under the header). */
 const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: "/contributions", label: "Contributions", icon: "book" },
-  { path: "/yearbook", label: "Yearbook", icon: "sparkle" },
-  { path: "/profile", label: "Profile", icon: "users" },
+  { path: "/page", label: "My page", icon: "users" },
 ];
 
 /** Records the moment the catalog gets its first approved, visible contribution (not on every load). */
@@ -68,7 +67,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         aria-label="Workspace (mobile)"
         className="border-line bg-paper/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
       >
-        <ul className="grid grid-cols-3">
+        <ul className="grid grid-cols-2">
           {TABS.map((tab) => (
             <li key={tab.path}>
               <Link

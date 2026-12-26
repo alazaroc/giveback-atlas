@@ -217,7 +217,7 @@ export const DEMO_YEARBOOK: Yearbook = {
   featuredIds: ["meetup-season", "queue-kit", "idempotency-guide", "talk-retries", "raffle-board", "docs-fix-schema-validator"],
   countVisibility: { articles_resources: true, talks_workshops: true, community_events: true },
   linkedinDraft: "",
-  publicationState: "published",
+  hidden: false,
   revision: 1,
 };
 

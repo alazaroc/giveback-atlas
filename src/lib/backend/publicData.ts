@@ -1,6 +1,8 @@
 import "server-only";
 import { DEMO_CONTRIBUTIONS, DEMO_PROFILE, DEMO_SLUG, DEMO_YEARBOOK } from "@/content/demo";
+import { publicYears } from "../domain/publication";
 import type { Contribution, Profile, Yearbook } from "../domain/types";
+import { emptyYearbook } from "../store/types";
 import {
   CONTRIBUTION_SELECT,
   PUBLIC_PROFILE_SELECT,
@@ -41,15 +43,20 @@ export async function getPublicProfile(slug: string): Promise<PublicProfile | nu
   const row = profileResult.data as ProfileRow | null;
   if (!row) return null;
 
-  const [contributions, yearbooks] = await Promise.all([
+  const [contributions, hidden] = await Promise.all([
     db.from("contributions").select(CONTRIBUTION_SELECT).eq("owner_id", row.owner_id),
-    db.from("yearbooks").select("year").eq("owner_id", row.owner_id),
+    // A hidden year's row is invisible to visitors (RLS), so its absence cannot be told from "no row".
+    // This function returns only the year numbers of a published profile. Failing closed: no years if it errors.
+    db.rpc("hidden_years", { p_owner_id: row.owner_id }),
   ]);
   if (contributions.error) throw new BackendUnavailableError(contributions.error.message);
+  if (hidden.error) throw new BackendUnavailableError(hidden.error.message);
+  const hiddenYears = new Set(((hidden.data ?? []) as { year: number }[]).map((h) => h.year));
+  const items = ((contributions.data ?? []) as ContributionRow[]).map(toContribution);
   return {
     profile: toProfile(row),
-    contributions: ((contributions.data ?? []) as ContributionRow[]).map(toContribution),
-    years: ((yearbooks.data ?? []) as { year: number }[]).map((y) => y.year).sort((a, b) => b - a),
+    contributions: items,
+    years: publicYears(items).filter((y) => !hiddenYears.has(y)),
     isDemo: false,
     ownerId: row.owner_id,
   };
@@ -59,6 +66,8 @@ export async function getPublicYearbook(slug: string, year: number): Promise<(Pu
   const base = await getPublicProfile(slug);
   if (!base) return null;
   if (base.isDemo) return year === DEMO_YEARBOOK.year ? { ...base, yearbook: DEMO_YEARBOOK } : null;
+  // No page for a hidden year or a year without public contributions (both are missing from `years`).
+  if (!base.years.includes(year)) return null;
   const { data, error } = await anonClient()
     .from("yearbooks")
     .select(YEARBOOK_SELECT)
@@ -66,5 +75,7 @@ export async function getPublicYearbook(slug: string, year: number): Promise<(Pu
     .eq("year", year)
     .maybeSingle();
   if (error) throw new BackendUnavailableError(error.message);
-  return data ? { ...base, yearbook: toYearbook(data as YearbookRow) } : null;
+  // No row means no customization: the default yearbook, with the counts the profile already shows.
+  const yearbook = data ? toYearbook(data as YearbookRow) : { ...emptyYearbook(year), countVisibility: base.profile.countVisibility };
+  return { ...base, yearbook };
 }

@@ -70,7 +70,8 @@ export interface Yearbook {
   featuredIds: string[];
   countVisibility: CountVisibility;
   linkedinDraft: string;
-  publicationState: "draft" | "published";
+  /** The owner hides this year from their page. Years are public by default once the profile is published. */
+  hidden: boolean;
   revision: number;
 }
 

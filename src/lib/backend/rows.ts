@@ -53,7 +53,7 @@ export interface YearbookRow {
   favorite_contribution_id: string | null;
   count_visibility: CountVisibility;
   linkedin_draft: string | null;
-  publication_state: Yearbook["publicationState"];
+  hidden: boolean;
   revision: number;
   yearbook_features?: { contribution_id: string; position: number }[];
 }
@@ -62,7 +62,7 @@ export const CONTRIBUTION_SELECT =
   "id, category, role, title, description, first_published_at, first_published_precision, last_updated_at, editorial_status, visibility, provenance, verified, source_platform, canonical_key, contribution_urls(url, kind, is_canonical)";
 
 export const YEARBOOK_SELECT =
-  "id, year, headline, narrative, acknowledgments, favorite_contribution_id, count_visibility, linkedin_draft, publication_state, revision, yearbook_features(contribution_id, position)";
+  "id, year, headline, narrative, acknowledgments, favorite_contribution_id, count_visibility, linkedin_draft, hidden, revision, yearbook_features(contribution_id, position)";
 
 export const PUBLIC_PROFILE_SELECT =
   "owner_id, slug, display_name, bio, badges, is_published, count_visibility, country, discoverable, allow_indexing, avatar_version";
@@ -146,7 +146,7 @@ export function toYearbook(row: YearbookRow): Yearbook {
     featuredIds: features.map((f) => f.contribution_id),
     countVisibility: row.count_visibility ?? {},
     linkedinDraft: row.linkedin_draft ?? "",
-    publicationState: row.publication_state,
+    hidden: row.hidden,
     revision: row.revision,
   };
 }

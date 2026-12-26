@@ -3,9 +3,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORY_LABELS, COPY } from "@/content/en";
 import { track } from "@/lib/analytics/client";
-import { belongsToYear, isPublicContribution, latestYearOf, primaryUrl, sortByDateDesc, visibleCounts } from "@/lib/domain/publication";
+import { belongsToYear, isPublicContribution, primaryUrl, sortByDateDesc, visibleCounts } from "@/lib/domain/publication";
 import { CATEGORIES, LIMITS, MAX_FEATURED, type Yearbook } from "@/lib/domain/types";
-import { givingYear } from "@/lib/import/sources";
 import { absoluteUrl } from "@/lib/site";
 import { emptyYearbook } from "@/lib/store/types";
 import { useIsClient } from "@/lib/useIsClient";
@@ -16,8 +15,6 @@ import { CategoryChip } from "../ContributionCard";
 import { YearbookView } from "../YearbookView";
 import { Button, Counter, EmptyState, Field, Notice, Skeleton, inputClass } from "../ui";
 import { useWorkspace } from "./WorkspaceContext";
-
-const CURRENT_YEAR = givingYear();
 
 /** An optional part of the yearbook: closed until you want it, with a one-line summary of what it holds. */
 function Part({ id, title, summary, children }: { id: string; title: string; summary: string; children: React.ReactNode }) {
@@ -51,24 +48,13 @@ function Part({ id, title, summary, children }: { id: string; title: string; sum
 }
 
 /**
- * Your Year of Giving Back: the page itself comes first, exactly as others would see it. Everything below it is
- * optional (highlights, your words, numbers, an image, a post); without any of it the yearbook already shows the year.
+ * One year of the page: how it looks to visitors, then everything optional (highlights, your words, numbers, an image,
+ * a post). Without any of it the year already has a page. Hiding a year removes its page and its link.
  */
-export function YearbookEditor() {
-  const { store, profile, contributions, loading } = useWorkspace();
-  const years = useMemo(() => {
-    const found = new Set(
-      contributions
-        .filter(isPublicContribution)
-        .map(latestYearOf)
-        .filter((y): y is number => y !== null),
-    );
-    found.add(CURRENT_YEAR);
-    return [...found].sort((a, b) => b - a);
-  }, [contributions]);
-  const [year, setYear] = useState(CURRENT_YEAR);
-  const [yearbook, setYearbook] = useState<Yearbook>(emptyYearbook(CURRENT_YEAR));
-  const [saved, setSaved] = useState<Yearbook>(emptyYearbook(CURRENT_YEAR));
+export function YearPanel({ year }: { year: number }) {
+  const { store, profile, contributions } = useWorkspace();
+  const [yearbook, setYearbook] = useState<Yearbook>(emptyYearbook(year));
+  const [saved, setSaved] = useState<Yearbook>(emptyYearbook(year));
   const [loadedYear, setLoadedYear] = useState<number | null>(null);
   const [message, setMessage] = useState<{ tone: "success" | "error" | "warning"; text: string } | null>(null);
   const [format, setFormat] = useState<ImageFormat>("landscape");
@@ -134,25 +120,25 @@ export function YearbookEditor() {
     update({ featuredIds: ids });
   }
 
-  async function save(publicationState: Yearbook["publicationState"] = yearbook.publicationState) {
-    const next = { ...yearbook, favoriteId: null, publicationState, revision: yearbook.revision + 1 };
+  async function persist(next: Yearbook, success: string) {
     try {
       await store.saveYearbook(next);
-      setYearbook(next);
+      setYearbook((current) => ({ ...current, revision: next.revision, hidden: next.hidden }));
       setSaved(next);
-      setMessage({
-        tone: "success",
-        text:
-          publicationState !== saved.publicationState
-            ? publicationState === "published"
-              ? "Published. Your yearbook page is live."
-              : "Unpublished. Only you can see it now."
-            : "Saved.",
-      });
+      setMessage({ tone: "success", text: success });
     } catch (e) {
       setMessage({ tone: "error", text: (e as Error).message || COPY.genericError });
     }
   }
+
+  const save = () => persist({ ...yearbook, favoriteId: null, revision: yearbook.revision + 1 }, "Saved.");
+
+  /** Hiding saves the year as it was last saved, so unsaved edits are not published by accident. */
+  const setHidden = (hidden: boolean) =>
+    persist(
+      { ...saved, hidden, revision: saved.revision + 1 },
+      hidden ? `Hidden. ${year} is no longer on your page.` : `Shown. ${year} is on your page again.`,
+    );
 
   async function renderImage() {
     setRendering(true);
@@ -194,87 +180,44 @@ export function YearbookEditor() {
     }
   }
 
-  if (loading || loadedYear !== year || !profile) return <Skeleton />;
+  if (loadedYear !== year || !profile) return <Skeleton />;
 
-  const published = yearbook.publicationState === "published";
   const draftText = yearbook.linkedinDraft;
   const allowedText = [profileUrl ?? "", ...linkable.flatMap((c) => c.urls.map((u) => u.url))].join(" ");
   const strangeLinks = draftText ? unverifiedClaims(draftText, allowedText) : [];
   const shownCounts = CATEGORIES.filter((c) => yearbook.countVisibility[c] && (counts[c] ?? 0) > 0);
   const words = [yearbook.headline && "headline", yearbook.narrative && "story", yearbook.acknowledgments && "thanks"].filter(Boolean);
 
+  const pageUrl = `/u/${profile.slug}/${year}`;
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-serif text-3xl font-semibold">My Year of Giving Back</h1>
-        <p className="text-muted mt-1 text-sm">
-          A yearbook is an extra page that sums up one year. It is separate from your public profile, which shows everything from all years.
-          Pick the year:
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Year">
-          {years.map((y) => (
-            <label
-              key={y}
-              className={`flex min-h-10 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${year === y ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink"}`}
-            >
-              <input type="radio" name="yb-year" className="sr-only" checked={year === y} onChange={() => setYear(y)} />
-              {y}
-            </label>
-          ))}
-        </div>
-      </div>
-
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
 
       <section
         className="border-line bg-card flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center"
-        aria-label="Who can see it"
+        aria-label={`${year} page`}
       >
-        <span className={`hidden h-2.5 w-2.5 shrink-0 rounded-full sm:block ${published ? "bg-sage" : "bg-muted/50"}`} aria-hidden />
-        <div className="w-full min-w-0 flex-1 space-y-1 text-sm">
-          <p>
-            Your profile:{" "}
-            {profile.isPublished ? (
-              <>
-                <span className="font-semibold">Published</span> ·{" "}
-                <Link href={`/u/${profile.slug}`} className="text-accent-strong font-semibold break-all underline">
-                  /u/{profile.slug}
-                </Link>
-              </>
-            ) : (
-              <>
-                <span className="font-semibold">Private</span> ·{" "}
-                <Link href="/dashboard/profile" className="underline">
-                  publish it from the Profile tab
-                </Link>
-              </>
-            )}
-          </p>
-          <p>
-            Yearbook {year}:{" "}
-            {published ? (
-              <>
-                <span className="font-semibold">Published</span> ·{" "}
-                <Link href={`/u/${profile.slug}/${year}`} className="text-accent-strong font-semibold break-all underline">
-                  /u/{profile.slug}/{year}
-                </Link>
-              </>
-            ) : (
-              <>
-                <span className="font-semibold">Private</span>. Below is how it will look.
-              </>
-            )}
-          </p>
-        </div>
-        {profile.isPublished ? (
-          <Button
-            variant={published ? "secondary" : "primary"}
-            className="w-full sm:w-auto sm:shrink-0"
-            onClick={() => void save(published ? "draft" : "published")}
-          >
-            {published ? `Unpublish ${year}` : `Publish my ${year} yearbook`}
-          </Button>
-        ) : null}
+        <p className="min-w-0 flex-1 text-sm">
+          {saved.hidden ? (
+            <>
+              <span className="font-semibold">Hidden.</span> {year} is not on your page and its link shows nothing.
+            </>
+          ) : profile.isPublished ? (
+            <>
+              <span className="font-semibold">On your page</span> ·{" "}
+              <Link href={pageUrl} className="text-accent-strong font-semibold break-all underline">
+                {pageUrl}
+              </Link>
+            </>
+          ) : (
+            <>
+              <span className="font-semibold">Private until you publish your page.</span> Below is how {year} will look.
+            </>
+          )}
+        </p>
+        <Button variant="secondary" className="w-full sm:w-auto sm:shrink-0" onClick={() => void setHidden(!saved.hidden)}>
+          {saved.hidden ? `Show ${year} on my page` : "Hide this year from my page"}
+        </Button>
       </section>
 
       <section
@@ -282,7 +225,7 @@ export function YearbookEditor() {
         className="border-line bg-paper overflow-hidden rounded-3xl border shadow-sm"
       >
         <p className="bg-paper-2 text-muted border-line border-b px-4 py-2 text-xs font-semibold tracking-wider uppercase">
-          {published ? "Your yearbook page" : "Preview · only you can see this"}
+          {profile.isPublished && !saved.hidden ? `Your ${year} page` : "Preview · only you can see this"}
         </p>
         <div className="p-4 sm:p-8">
           {eligible.length === 0 ? (
@@ -295,7 +238,7 @@ export function YearbookEditor() {
 
       {eligible.length > 0 ? (
         <>
-          <h2 className="font-serif text-xl font-semibold">Make it yours (all optional)</h2>
+          <h2 className="font-serif text-xl font-semibold">Customize this year (all optional)</h2>
           <div className="space-y-3">
             <Part
               id="pick"

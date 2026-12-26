@@ -176,6 +176,7 @@ export const COPY = {
   skippedExplainer:
     "Skipped items are not in your catalog and we won't suggest them again on your next import. Hidden items stay in your catalog, just not public.",
   genericError: "Something went wrong. Please try again.",
+  myPageIntro: "Your page shows everything you shared. Each year also gets its own page you can share.",
   accountDeleted: "Your account and all its data were deleted.",
   noScore: "No scores, no rankings. Just what you shared.",
 } as const;

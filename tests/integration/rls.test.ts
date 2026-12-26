@@ -161,7 +161,7 @@ describe.skipIf(!endpoint)("row level security (local backend)", () => {
     expect((await a.db.from("public_fetch_cache").select("key")).error?.code).toBe("42501");
   });
 
-  it("yearbooks are public only when published, and features only for public items", async () => {
+  it("years are public with a published profile unless hidden, and features only for public items", async () => {
     const yb = await a.db.from("yearbooks").insert({ year: 2026, headline: "My year" }).select("id").single();
     const id = (yb.data as { id: string }).id;
     expect(
@@ -169,14 +169,28 @@ describe.skipIf(!endpoint)("row level security (local backend)", () => {
     ).toBeNull();
     expect((await a.db.from("yearbook_features").insert({ yearbook_id: id, contribution_id: draftId, position: 2 })).error).toBeNull();
 
-    expect((await anon.from("yearbooks").select("id").eq("id", id)).data).toEqual([]);
-    await a.db.from("yearbooks").update({ publication_state: "published" }).eq("id", id);
+    // A published profile makes the year public: no per-year publishing step.
+    expect((await a.db.from("profiles").select("is_published").eq("owner_id", a.id).single()).data).toMatchObject({ is_published: true });
     expect((await anon.from("yearbooks").select("id").eq("id", id)).data).toHaveLength(1);
     const features = await anon.from("yearbook_features").select("contribution_id").eq("yearbook_id", id);
     expect((features.data as { contribution_id: string }[]).map((f) => f.contribution_id)).toEqual([contributionId]);
+    expect((await anon.rpc("hidden_years", { p_owner_id: a.id })).data).toEqual([]);
 
+    // The owner hides the year: visitors get no row, no highlights, but the year number is discoverable as hidden.
+    expect((await a.db.from("yearbooks").update({ hidden: true }).eq("id", id)).error).toBeNull();
+    expect((await anon.from("yearbooks").select("id").eq("id", id)).data).toEqual([]);
+    expect((await anon.from("yearbook_features").select("contribution_id").eq("yearbook_id", id)).data).toEqual([]);
+    expect((await anon.rpc("hidden_years", { p_owner_id: a.id })).data).toEqual([{ year: 2026 }]);
+    expect((await b.db.from("yearbooks").update({ hidden: false }).eq("id", id)).data ?? []).toEqual([]);
+    expect((await a.db.from("yearbooks").select("hidden").eq("id", id).single()).data).toEqual({ hidden: true });
+
+    // Unhidden again, then the profile is unpublished: nothing is public, and no hidden year leaks.
+    await a.db.from("yearbooks").update({ hidden: false }).eq("id", id);
+    expect((await anon.from("yearbooks").select("id").eq("id", id)).data).toHaveLength(1);
+    await a.db.from("yearbooks").update({ hidden: true }).eq("id", id);
     await a.db.from("profiles").update({ is_published: false }).eq("owner_id", a.id);
     expect((await anon.from("yearbooks").select("id").eq("id", id)).data).toEqual([]);
+    expect((await anon.rpc("hidden_years", { p_owner_id: a.id })).data).toEqual([]);
   });
 
   it("the import tables are owner-only", async () => {

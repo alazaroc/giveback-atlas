@@ -114,8 +114,7 @@ export class SandboxStore implements CatalogStore {
 
   async saveYearbook(yearbook: Yearbook) {
     const state = this.read();
-    const draft = { ...yearbook, publicationState: "draft" as const };
-    state.yearbooks = [...state.yearbooks.filter((y) => y.year !== yearbook.year), draft];
+    state.yearbooks = [...state.yearbooks.filter((y) => y.year !== yearbook.year), yearbook];
     this.write(state);
   }
 }

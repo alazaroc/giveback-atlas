@@ -34,7 +34,7 @@ function Photo({ me }: { me: Me }) {
 const item = "hover:bg-paper-2 flex min-h-11 w-full cursor-pointer items-center rounded-lg px-3 text-left text-sm font-medium";
 
 /**
- * Signed in: your photo, which opens a small menu with account things only (profile settings, public page, privacy, sign out).
+ * Signed in: your photo, which opens a small menu with account things only (account settings, sign out).
  * Signed out: "Sign in". The remembered person paints at once; the session is re-checked on every navigation.
  */
 export function AccountMenu() {
@@ -97,16 +97,8 @@ export function AccountMenu() {
       {open ? (
         <div role="menu" className="border-line bg-card absolute right-0 z-40 mt-2 w-60 rounded-2xl border p-2 shadow-lg">
           <p className="text-muted truncate px-3 pt-1 pb-2 text-xs">{me.name}</p>
-          <Link role="menuitem" href="/dashboard/profile" className={item} onClick={() => setOpen(false)}>
-            Profile settings
-          </Link>
-          {me.slug ? (
-            <Link role="menuitem" href={`/u/${me.slug}`} className={item} onClick={() => setOpen(false)}>
-              See my public page
-            </Link>
-          ) : null}
           <Link role="menuitem" href="/dashboard/settings" className={item} onClick={() => setOpen(false)}>
-            Privacy &amp; account
+            Account settings
           </Link>
           <button
             role="menuitem"

@@ -239,7 +239,7 @@ export class AccountStore implements CatalogStore {
           favorite_contribution_id: yearbook.favoriteId,
           count_visibility: yearbook.countVisibility,
           linkedin_draft: yearbook.linkedinDraft || null,
-          publication_state: yearbook.publicationState,
+          hidden: yearbook.hidden,
           revision: yearbook.revision,
         },
         p_featured: yearbook.featuredIds,

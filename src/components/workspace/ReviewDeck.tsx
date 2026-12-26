@@ -287,7 +287,7 @@ export function ReviewDeck({ refreshKey = 0, onContinue, nextHref }: { refreshKe
                 href={nextHref!}
                 className="bg-accent hover:bg-accent-strong inline-flex min-h-12 w-full items-center justify-center rounded-lg px-4 text-base font-semibold text-white"
               >
-                Next: create your yearbook
+                Next: open My page
               </Link>
             )}
           </ActionBar>

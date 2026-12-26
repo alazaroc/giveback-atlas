@@ -250,9 +250,10 @@ test("account: sign up, publish, unpublish and delete", async ({ page, browser }
   await page.getByRole("button", { name: "Create my profile" }).click();
   await page.getByRole("button", { name: "Open my workspace" }).click();
   await expect(page).toHaveURL(/\/dashboard\/contributions/);
-  await tab(page, "Profile");
+  await tab(page, "My page");
+  await expect(page).toHaveURL(/\/dashboard\/page/);
   await expect(page.getByRole("heading", { name: /Profile \d+% complete/ })).toBeVisible();
-  await expect(page.getByText("Your profile is private").first()).toBeVisible();
+  await expect(page.getByText("Your page: Private")).toBeVisible();
 
   await tab(page, "Contributions");
   await addTalk(page, talk);

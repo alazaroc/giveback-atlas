@@ -114,11 +114,9 @@ export function ProfileSetup({ suggestedName }: { suggestedName: string }) {
                 . Share it anywhere.
               </p>
             ) : (
-              <p className="text-sm">It&apos;s private. Publish it whenever you like from your profile.</p>
+              <p className="text-sm">It&apos;s private. Publish it whenever you like from My page.</p>
             )}
-            {done.photoFailed ? (
-              <Notice tone="warning">We couldn&apos;t save your photo. You can add it from your profile settings.</Notice>
-            ) : null}
+            {done.photoFailed ? <Notice tone="warning">We couldn&apos;t save your photo. You can add it from My page.</Notice> : null}
             {done.report && !done.report.complete ? (
               <Notice tone="warning">
                 Some parts of your trial couldn&apos;t be saved yet. They are still in this browser, and your workspace will offer to try

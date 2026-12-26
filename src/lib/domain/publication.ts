@@ -31,6 +31,12 @@ export function latestYearOf(c: Dated): number | null {
   return years.length ? Math.max(...years) : null;
 }
 
+/** Every year with at least one public contribution, newest first. Each of them has a page of its own. */
+export function publicYears(contributions: Contribution[]): number[] {
+  const years = new Set(contributions.filter(isPublicContribution).flatMap(yearsOf));
+  return [...years].sort((a, b) => b - a);
+}
+
 /** The date that places a contribution in time: its latest activity for maintained code, else when it came out. */
 export function activityDate(c: Dated): string | null {
   const last = c.sourcePlatform === "github" ? c.lastUpdatedAt : null;

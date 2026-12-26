@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validateContribution, type ContributionDraft } from "@/lib/domain/validate";
 import { normalizeSlug, slugError } from "@/lib/domain/slug";
-import { belongsToYear, groupByYearAndCategory, highlightIds, latestYearOf, visibleCounts } from "@/lib/domain/publication";
+import { belongsToYear, groupByYearAndCategory, highlightIds, latestYearOf, publicYears, visibleCounts } from "@/lib/domain/publication";
 import { CATEGORIES, type Contribution } from "@/lib/domain/types";
 import { CATEGORY_LABELS } from "@/content/en";
 
@@ -190,5 +190,18 @@ describe("yearbook years and default highlights", () => {
     expect(highlightIds(empty, items)).toEqual(["b", "c", "a"]);
     expect(highlightIds({ ...empty, year: 2023 }, items)).toEqual(["p"]);
     expect(highlightIds({ ...empty, featuredIds: ["a"] }, items)).toEqual(["a"]);
+  });
+});
+
+describe("years with a page", () => {
+  it("lists every year with a public contribution, newest first, and ignores drafts and hidden items", () => {
+    const items = [
+      contribution({ firstPublishedAt: "2024-05-01" }),
+      contribution({ firstPublishedAt: "2026-02-01" }),
+      contribution({ firstPublishedAt: "2025-02-01", editorialStatus: "draft" }),
+      contribution({ firstPublishedAt: "2023-02-01", visibility: "hidden" }),
+      contribution({ firstPublishedAt: "2024-01-01", lastUpdatedAt: "2026-03-01", sourcePlatform: "github" }),
+    ];
+    expect(publicYears(items)).toEqual([2026, 2024]);
   });
 });

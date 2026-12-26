@@ -40,7 +40,7 @@ export function emptyYearbook(year: number): Yearbook {
     featuredIds: [],
     countVisibility: {},
     linkedinDraft: "",
-    publicationState: "draft",
+    hidden: false,
     revision: 1,
   };
 }

@@ -10,7 +10,7 @@ import { CategoryChip, ContributionCard } from "../ContributionCard";
 import { Button, Dialog, EmptyState, Notice, Skeleton, inputClass } from "../ui";
 import { ContributionForm, newContribution } from "./ContributionForm";
 import Link from "next/link";
-import { PendingBanner } from "./ProfilePanel";
+import { PendingBanner } from "./MyPagePanel";
 import { ProfileCompleteness } from "./ProfileCompleteness";
 import { SandboxBridge } from "./SandboxBridge";
 import { useWorkspace } from "./WorkspaceContext";

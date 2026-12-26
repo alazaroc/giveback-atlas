@@ -182,7 +182,7 @@ export async function migrateSandbox(
           ...y,
           favoriteId: y.favoriteId ? progress.idMap[y.favoriteId] : null,
           featuredIds: y.featuredIds.map((id) => progress.idMap[id]),
-          publicationState: "draft",
+          hidden: false,
           revision: (current?.revision ?? 0) + 1,
         });
         report.yearbooks += 1;

@@ -28,7 +28,7 @@ const GUEST_LINKS: NavLink[] = [
 const MEMBER_LINKS: NavLink[] = [
   { href: "/discover", label: "Discover" },
   { href: "/dashboard/contributions", label: "Contributions" },
-  { href: "/dashboard/yearbook", label: "Yearbook" },
+  { href: "/dashboard/page", label: "My page" },
 ];
 
 const desktopLink = "text-ink hover:text-accent-strong hidden cursor-pointer rounded-md px-2 py-2 font-medium sm:inline-block";

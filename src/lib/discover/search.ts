@@ -23,6 +23,8 @@ export interface DiscoverQuery {
   /** ISO country code of a listed person's country, or null for all countries. */
   country: string | null;
   view: DiscoverView;
+  /** 1-based page of the contributions list. */
+  page: number;
 }
 
 export interface DiscoverResult {
@@ -34,14 +36,22 @@ export interface DiscoverResult {
 }
 
 const MAX_QUERY = 100;
+const MAX_PAGE = 1000;
 
 /** Reads `?q=`, `?category=`, `?country=` and `?view=` defensively: unknown values are ignored and long queries are cut. */
-export function parseDiscoverQuery(search: { q?: string; category?: string; country?: string; view?: string }): DiscoverQuery {
+export function parseDiscoverQuery(search: {
+  q?: string;
+  category?: string;
+  country?: string;
+  view?: string;
+  page?: string;
+}): DiscoverQuery {
   const q = (search.q ?? "").trim().toLowerCase().slice(0, MAX_QUERY);
   const category = CATEGORIES.includes(search.category as Category) ? (search.category as Category) : null;
   const country = typeof search.country === "string" && Object.hasOwn(COUNTRY_NAMES, search.country) ? search.country : null;
   const view = DISCOVER_VIEWS.find((v) => v === search.view) ?? "contributions";
-  return { q, category, country, view };
+  const page = Math.min(MAX_PAGE, Math.max(1, Math.floor(Number(search.page)) || 1));
+  return { q, category, country, view, page };
 }
 
 /** Countries that have at least one listed person, with how many, sorted by country name. */

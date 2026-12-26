@@ -108,32 +108,22 @@ export function ContributionsPanel() {
     <div className="space-y-6">
       <SandboxBridge onDone={reload} />
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
-      {editing ? null : <ProfileCompleteness compact />}
+      <ProfileCompleteness compact />
 
-      {editing ? (
-        <ContributionForm
-          initial={editing}
-          existing={contributions}
-          onSave={save}
-          onCancel={() => setEditing(null)}
-          onMergeInto={mergeInto}
-        />
-      ) : (
-        <div className="space-y-3">
-          <PendingBanner />
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button variant="primary" className="min-h-12" onClick={() => setEditing(newContribution())}>
-              + Add a talk, event or anything else
-            </Button>
-            <Link
-              href={`${basePath}/import`}
-              className="border-line bg-card hover:border-ink inline-flex min-h-12 items-center justify-center rounded-lg border px-4 text-sm font-semibold"
-            >
-              Find more on GitHub or your blog
-            </Link>
-          </div>
+      <div className="space-y-3">
+        <PendingBanner />
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button variant="primary" className="min-h-12" onClick={() => setEditing(newContribution())}>
+            + Add a talk, event or anything else
+          </Button>
+          <Link
+            href={`${basePath}/import`}
+            className="border-line bg-card hover:border-ink inline-flex min-h-12 items-center justify-center rounded-lg border px-4 text-sm font-semibold"
+          >
+            Find more on GitHub or your blog
+          </Link>
         </div>
-      )}
+      </div>
 
       <div className="border-line bg-card grid gap-3 rounded-2xl border p-3 sm:grid-cols-[1fr_auto_auto_auto]">
         <label>
@@ -208,7 +198,7 @@ export function ContributionsPanel() {
                     {STATUS_STYLES[statusOf(c)].label}
                   </p>
                   <ContributionCard contribution={c} showProvenance headingLevel={2} />
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Button onClick={() => setEditing(c)}>Edit</Button>
                     <Button
                       onClick={() =>
@@ -220,34 +210,42 @@ export function ContributionsPanel() {
                     >
                       {c.editorialStatus === "approved" ? "Move to drafts" : "Approve"}
                     </Button>
-                    <Button
-                      onClick={() =>
-                        void act(
-                          () => store.saveContribution({ ...c, visibility: c.visibility === "hidden" ? "visible" : "hidden" }),
-                          c.visibility === "hidden" ? "Visible again." : "Hidden from your public profile.",
-                        )
-                      }
-                    >
-                      {c.visibility === "hidden" ? "Show" : "Hide"}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      className="text-danger"
-                      onClick={() => {
-                        if (window.confirm(`Delete “${c.title}”? This can't be undone. An import may suggest it again.`))
-                          void act(() => deleteContributionForgetting(store, c), "Deleted.");
-                      }}
-                    >
-                      Delete
-                    </Button>
-                    {candidatesOf(
-                      c,
-                      candidates.filter((x) => x.reviewState !== "rejected"),
-                    ).length > 0 ? (
-                      <Button variant="ghost" onClick={() => setSkipping(c)}>
-                        Skip
-                      </Button>
-                    ) : null}
+                    <details className="relative">
+                      <summary className="border-line bg-card hover:border-ink inline-flex min-h-11 cursor-pointer list-none items-center rounded-lg border px-4 text-sm font-semibold">
+                        More
+                      </summary>
+                      <div className="border-line bg-card absolute z-10 mt-1 flex min-w-40 flex-col gap-1 rounded-xl border p-2 shadow-lg">
+                        <Button
+                          variant="ghost"
+                          onClick={() =>
+                            void act(
+                              () => store.saveContribution({ ...c, visibility: c.visibility === "hidden" ? "visible" : "hidden" }),
+                              c.visibility === "hidden" ? "Visible again." : "Hidden from your public profile.",
+                            )
+                          }
+                        >
+                          {c.visibility === "hidden" ? "Show" : "Hide"}
+                        </Button>
+                        {candidatesOf(
+                          c,
+                          candidates.filter((x) => x.reviewState !== "rejected"),
+                        ).length > 0 ? (
+                          <Button variant="ghost" onClick={() => setSkipping(c)}>
+                            Skip
+                          </Button>
+                        ) : null}
+                        <Button
+                          variant="ghost"
+                          className="text-danger"
+                          onClick={() => {
+                            if (window.confirm(`Delete “${c.title}”? This can't be undone. An import may suggest it again.`))
+                              void act(() => deleteContributionForgetting(store, c), "Deleted.");
+                          }}
+                        >
+                          Delete
+                        </Button>
+                      </div>
+                    </details>
                   </div>
                 </li>
               ))}
@@ -255,6 +253,19 @@ export function ContributionsPanel() {
           )}
         </>
       )}
+
+      {editing ? (
+        <Dialog title={editing.id ? "Edit contribution" : "Add a contribution"} wide locked onClose={() => setEditing(null)}>
+          <ContributionForm
+            inDialog
+            initial={editing}
+            existing={contributions}
+            onSave={save}
+            onCancel={() => setEditing(null)}
+            onMergeInto={mergeInto}
+          />
+        </Dialog>
+      ) : null}
 
       {skipping ? (
         <Dialog title="Skip this contribution?" onClose={() => setSkipping(null)}>

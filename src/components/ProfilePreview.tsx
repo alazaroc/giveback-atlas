@@ -44,7 +44,7 @@ export function ProfilePreview({
               {group.categories.map(({ category, items }) => (
                 <div key={category} className="mt-3">
                   <p className="text-muted mb-2 text-xs font-semibold tracking-wider uppercase">{CATEGORY_LABELS[category]}</p>
-                  <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {items.map((c) => (
                       <ContributionCard key={c.id} contribution={c} headingLevel={4} />
                     ))}

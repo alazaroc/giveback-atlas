@@ -90,12 +90,15 @@ export function ContributionForm({
   onSave,
   onCancel,
   onMergeInto,
+  inDialog = false,
 }: {
   initial: Contribution;
   existing: Contribution[];
   onSave: (c: Contribution) => Promise<void>;
   onCancel: () => void;
   onMergeInto?: (targetId: string, incoming: Contribution) => Promise<void>;
+  /** The dialog already has the title and the frame. */
+  inDialog?: boolean;
 }) {
   const id = useId();
   const [draft, setDraft] = useState<Contribution>(initial);
@@ -145,13 +148,15 @@ export function ContributionForm({
         e.preventDefault();
         void submit();
       }}
-      className="border-line bg-card space-y-5 rounded-2xl border p-5"
-      aria-labelledby={`${id}-title`}
+      className={inDialog ? "space-y-5" : "border-line bg-card space-y-5 rounded-2xl border p-5"}
+      aria-labelledby={inDialog ? undefined : `${id}-title`}
       noValidate
     >
-      <h2 id={`${id}-title`} className="font-serif text-2xl font-semibold">
-        {draft.id ? "Edit contribution" : "Add a contribution"}
-      </h2>
+      {inDialog ? null : (
+        <h2 id={`${id}-title`} className="font-serif text-2xl font-semibold">
+          {draft.id ? "Edit contribution" : "Add a contribution"}
+        </h2>
+      )}
 
       <fieldset>
         <legend className="text-sm font-semibold">What kind of contribution is it?</legend>

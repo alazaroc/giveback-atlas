@@ -28,13 +28,13 @@ const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D
 /** The year at a glance: twelve columns, one dot per contribution, coloured by category. No totals. */
 function YearStrip({ layout }: { layout: CardLayout }) {
   const wide = layout.format === "landscape";
-  const dot = wide ? 12 : 20;
+  const dot = wide ? 16 : 36;
   return (
     <div style={{ display: "flex", flexDirection: "column", marginTop: wide ? 12 : 36 }}>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: wide ? 10 : 14 }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: wide ? 10 : 12 }}>
         {layout.months.map((month, i) => (
           <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
-            <div style={{ display: "flex", flexDirection: "column-reverse", alignItems: "center", gap: 4 }}>
+            <div style={{ display: "flex", flexDirection: "column-reverse", alignItems: "center", gap: wide ? 4 : 8 }}>
               {month.dots.map((category, j) => (
                 <div
                   key={j}
@@ -51,7 +51,7 @@ function YearStrip({ layout }: { layout: CardLayout }) {
                 width: "100%",
                 justifyContent: "center",
                 borderTop: `2px solid ${PALETTE.line}`,
-                fontSize: wide ? 16 : 20,
+                fontSize: wide ? 16 : 24,
                 color: PALETTE.muted,
               }}
             >
@@ -132,70 +132,36 @@ function Card({ layout, qr }: { layout: CardLayout; qr: string | null }) {
       <div
         style={{
           display: "flex",
-          marginTop: wide ? 16 : 48,
+          marginTop: wide ? 6 : 36,
           fontFamily: "Fraunces",
           fontWeight: 600,
-          fontSize: wide ? 44 : 64,
-          lineHeight: 1.1,
+          fontSize: wide ? 120 : 220,
+          lineHeight: 1,
+          color: PALETTE.accent,
+        }}
+      >
+        {layout.year}
+      </div>
+      <div
+        style={{
+          display: "flex",
+          marginTop: wide ? 8 : 20,
+          fontFamily: "Fraunces",
+          fontStyle: "italic",
+          fontWeight: 400,
+          fontSize: wide ? 36 : 56,
+          lineHeight: 1.15,
         }}
       >
         {layout.headline}
-      </div>
-
-      {layout.favorite && (
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            marginTop: wide ? 16 : 40,
-            padding: wide ? "12px 20px" : "28px 32px",
-            backgroundColor: PALETTE.card,
-            borderLeft: `8px solid ${PALETTE.accent}`,
-            borderRadius: 12,
-          }}
-        >
-          <div style={{ display: "flex", fontSize: 20, color: PALETTE.accent, fontWeight: 600 }}>
-            Highlight · {layout.favorite.category}
-          </div>
-          <div
-            style={{
-              display: "flex",
-              marginTop: 6,
-              fontFamily: "Fraunces",
-              fontStyle: "italic",
-              fontSize: wide ? 26 : 38,
-              lineHeight: 1.2,
-            }}
-          >
-            {layout.favorite.title}
-          </div>
-        </div>
-      )}
-
-      <div style={{ display: "flex", flexDirection: "column", marginTop: wide ? 18 : 32, gap: wide ? 8 : 14 }}>
-        {layout.items.map((item) => (
-          <div key={item.title} style={{ display: "flex", alignItems: "flex-start", fontSize: wide ? 24 : 30, lineHeight: 1.25 }}>
-            <div
-              style={{
-                display: "flex",
-                width: 12,
-                height: 12,
-                borderRadius: 6,
-                backgroundColor: PALETTE.sage,
-                marginRight: 14,
-                marginTop: wide ? 6 : 10,
-              }}
-            />
-            <div style={{ display: "flex", flex: 1 }}>{item.title}</div>
-          </div>
-        ))}
       </div>
 
       <div style={{ display: "flex", flex: 1 }} />
 
       {layout.months.some((m) => m.dots.length) || layout.kept.length ? <YearStrip layout={layout} /> : null}
 
-      <div style={{ display: "flex", height: wide ? 10 : 28 }} />
+      {/* Tall formats centre the strip between the headline and the numbers instead of leaving a gap above it. */}
+      <div style={{ display: "flex", flex: wide ? undefined : 1, height: wide ? 10 : undefined }} />
 
       {layout.counts.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 20 }}>
@@ -227,10 +193,7 @@ function Card({ layout, qr }: { layout: CardLayout; qr: string | null }) {
           fontSize: 22,
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", color: PALETTE.ink, fontWeight: 600 }}>{layout.footerUrl}</div>
-          <div style={{ display: "flex", color: PALETTE.muted, fontSize: 18, marginTop: 4 }}>Every item links to the original</div>
-        </div>
+        <div style={{ display: "flex", color: PALETTE.muted }}>{qr ? "Scan to see what I shared, with links to every original" : ""}</div>
         {/* eslint-disable-next-line @next/next/no-img-element -- Satori renders plain <img> */}
         {qr ? <img src={qr} width={wide ? 84 : 120} height={wide ? 84 : 120} alt="" /> : null}
       </div>

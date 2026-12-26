@@ -62,7 +62,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           ))}
         </ul>
       </nav>
-      <div className="mx-auto max-w-4xl px-4 pt-6 pb-28 sm:px-6 sm:pb-10">{children}</div>
+      <div className="mx-auto max-w-4xl overflow-x-clip px-4 pt-6 pb-28 sm:px-6 sm:pb-10">{children}</div>
       <nav
         aria-label="Workspace (mobile)"
         className="border-line bg-paper/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"

@@ -45,10 +45,10 @@ export function SourceLinks({ contribution }: { contribution: Pick<Contribution,
             target={u.url.startsWith("/") ? undefined : "_blank"}
             rel="noopener noreferrer nofollow ugc"
             data-resource={u.kind}
-            className="border-line bg-card text-ink hover:border-accent hover:text-accent-strong inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium"
+            className="border-line bg-card text-ink hover:border-accent hover:text-accent-strong inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium"
           >
             {/github\.com/i.test(u.url) ? <GithubMark className="h-4 w-4" /> : <Icon name={URL_KIND_ICONS[u.kind]} />}
-            <span>{URL_KIND_LABELS[u.kind]}</span>
+            <span className="shrink-0">{URL_KIND_LABELS[u.kind]}</span>
             <span className="text-muted min-w-0 truncate">· {hostOf(u.url)}</span>
             {u.url.startsWith("/") ? null : <Icon name="external" className="text-muted h-3.5 w-3.5" />}
           </a>
@@ -71,7 +71,7 @@ export function ContributionCard({
   return (
     <article
       id={`c-${contribution.id}`}
-      className="border-line bg-card scroll-mt-24 rounded-2xl border p-5 shadow-[0_1px_0_rgba(30,42,47,0.04)]"
+      className="border-line bg-card min-w-0 scroll-mt-24 rounded-2xl border p-5 shadow-[0_1px_0_rgba(30,42,47,0.04)]"
     >
       <Heading className="text-ink font-serif text-xl leading-snug font-semibold">{contribution.title}</Heading>
       <div className="text-muted mt-3 flex flex-wrap items-center gap-2 text-sm">

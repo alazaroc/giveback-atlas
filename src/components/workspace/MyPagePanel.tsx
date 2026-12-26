@@ -58,6 +58,8 @@ function PublishCard({ setMessage }: { setMessage: (m: Message) => void }) {
   if (!profile) return null;
   const account = store as AccountStore;
   const count = contributions.filter(isPublicContribution).length;
+  const hidden = contributions.filter((c) => c.visibility === "hidden").length;
+  const drafts = contributions.filter((c) => c.visibility !== "hidden" && c.editorialStatus !== "approved").length;
 
   async function publish() {
     setBusy(true);
@@ -100,6 +102,12 @@ function PublishCard({ setMessage }: { setMessage: (m: Message) => void }) {
         <Button variant="secondary" disabled={busy} onClick={() => void unpublish()}>
           {busy ? "Unpublishing…" : "Unpublish"}
         </Button>
+        <p className="text-muted w-full text-sm" data-testid="visibility-summary">
+          {count} public {count === 1 ? "contribution" : "contributions"}
+          {drafts > 0 ? ` · ${drafts} in drafts, not shown` : ""}
+          {hidden > 0 ? ` · ${hidden} hidden` : ""}
+          {profile.discoverable ? " · Listed in Discover" : " · Not listed in Discover"}
+        </p>
       </section>
     );
   }

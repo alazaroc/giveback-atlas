@@ -237,7 +237,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
             {group.categories.map(({ category: cat, items }) => (
               <div key={cat} className="mt-6">
                 <h3 className="text-muted mb-3 text-sm font-semibold tracking-wider uppercase">{CATEGORY_LABELS[cat]}</h3>
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {items.map((c) => (
                     <ContributionCard key={c.id} contribution={c} headingLevel={4} />
                   ))}

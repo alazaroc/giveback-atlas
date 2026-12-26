@@ -250,7 +250,8 @@ export function YearPanel({ year }: { year: number }) {
               }
             >
               <p className="text-muted text-sm">
-                Up to {MAX_FEATURED}, shown first on the page and on the image. The first one leads. Everything else still appears below.
+                Up to {MAX_FEATURED}, shown first on your {year} page and in your post. The first one leads. Everything else still appears
+                below.
               </p>
               <ul className="divide-line border-line divide-y rounded-xl border">
                 {eligible.map((c) => {
@@ -383,7 +384,7 @@ export function YearPanel({ year }: { year: number }) {
               <Button variant="primary" onClick={() => void renderImage()} disabled={rendering}>
                 {rendering ? "Creating…" : imageUrl ? "Create it again" : "Create image"}
               </Button>
-              {profileUrl ? null : <p className="text-muted text-sm">Until your profile is public, the image has no link or QR code.</p>}
+              {profileUrl ? null : <p className="text-muted text-sm">Until your profile is public, the image has no QR code.</p>}
               {imageUrl ? (
                 <div className="space-y-3">
                   {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}

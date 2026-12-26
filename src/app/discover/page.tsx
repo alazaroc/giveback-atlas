@@ -27,12 +27,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/discover" },
 };
 
-type Search = { q?: string; category?: string; country?: string; view?: string };
+type Search = { q?: string; category?: string; country?: string; view?: string; page?: string };
 
 const NOT_SHARED = "__";
 const MAX_PEOPLE = 500;
 const MAX_ITEMS = 1000;
-const SHOWN_ITEMS = 24;
+const PAGE_SIZE = 24;
 const FEW_PEOPLE = 6;
 
 interface PersonRow {
@@ -86,12 +86,14 @@ async function loadDirectory(): Promise<{ people: DiscoverPerson[]; items: Disco
 
 /** Every filter lives in the URL, so any filtered view can be shared. */
 function href(current: DiscoverQuery, change: Partial<DiscoverQuery>) {
-  const next = { ...current, ...change };
+  // Any change other than the page itself starts again at the first page.
+  const next = { ...current, page: 1, ...change };
   const params = new URLSearchParams();
   if (next.view !== "contributions") params.set("view", next.view);
   if (next.country) params.set("country", next.country);
   if (next.category) params.set("category", next.category);
   if (next.q) params.set("q", next.q);
+  if (next.page > 1) params.set("page", String(next.page));
   const query = params.toString();
   return `/discover${query ? `?${query}` : ""}`;
 }
@@ -183,6 +185,9 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
 
   const day = new Date().toISOString().slice(0, 10);
   const items = query.q || query.category || query.country ? result.items : dailyMix(result.items, day);
+  const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const page = Math.min(query.page, pages);
+  const pageItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const byCountry = new Map<string, DiscoverPerson[]>();
   for (const p of dailyPeople(result.people, day)) {
     const key = !query.country && p.country && COUNTRY_NAMES[p.country] ? p.country : NOT_SHARED;
@@ -325,14 +330,11 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
         result.items.length > 0 ? (
           <section className="mt-6" aria-label={DISCOVER.contributionsHeading}>
             <p className="text-muted text-sm" aria-live="polite">
-              {filtering
-                ? result.items.length > SHOWN_ITEMS
-                  ? `The ${SHOWN_ITEMS} newest of ${result.items.length} matches.`
-                  : "Newest first."
-                : "Today's mix: everyone takes turns, and the order changes every day."}
+              {filtering ? "Newest first." : "Today's mix: everyone takes turns, and the order changes every day."} Showing{" "}
+              {(page - 1) * PAGE_SIZE + 1}–{(page - 1) * PAGE_SIZE + pageItems.length} of {items.length}.
             </p>
-            <ul className="mt-4 grid gap-4 md:grid-cols-2">
-              {items.slice(0, SHOWN_ITEMS).map((c) => (
+            <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              {pageItems.map((c) => (
                 <li key={c.id} className="flex min-w-0 flex-col gap-2">
                   <ContributionCard contribution={c} headingLevel={3} />
                   <Link href={`/u/${c.person.slug}`} className="text-muted hover:text-ink px-1 text-sm">
@@ -341,6 +343,33 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
                 </li>
               ))}
             </ul>
+            {pages > 1 ? (
+              <nav aria-label="Pages" className="mt-6 flex items-center justify-between gap-3">
+                {page > 1 ? (
+                  <Link
+                    href={href(query, { page: page - 1 })}
+                    className="border-line bg-card hover:border-ink inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 font-semibold"
+                  >
+                    ← Previous
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                <span className="text-muted text-sm">
+                  Page {page} of {pages}
+                </span>
+                {page < pages ? (
+                  <Link
+                    href={href(query, { page: page + 1 })}
+                    className="border-line bg-card hover:border-ink inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 font-semibold"
+                  >
+                    Next →
+                  </Link>
+                ) : (
+                  <span />
+                )}
+              </nav>
+            ) : null}
           </section>
         ) : (
           <NoResults />

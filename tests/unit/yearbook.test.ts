@@ -55,10 +55,9 @@ describe("image version (?rev=)", () => {
     expect(cardVersion(input)).toBe(cardVersion({ ...input, contributions: [...contributions] }));
   });
 
-  it("changes when a highlighted title or the name changes", () => {
-    const favoriteId = DEMO_YEARBOOK.favoriteId!;
-    const renamed = contributions.map((c) => (c.id === favoriteId ? { ...c, title: `${c.title} (updated)` } : c));
-    expect(cardVersion({ ...input, contributions: renamed })).not.toBe(cardVersion(input));
+  it("changes when the name or a month dot changes", () => {
+    const moved = contributions.map((c, i) => (i === 0 ? { ...c, category: "talks_workshops" as const } : c));
+    expect(cardVersion({ ...input, contributions: moved })).not.toBe(cardVersion(input));
     expect(cardVersion({ ...input, profile: { displayName: "Someone else" } })).not.toBe(cardVersion(input));
   });
 
@@ -73,25 +72,23 @@ describe("image layout", () => {
     const input = { profile: DEMO_PROFILE, yearbook: DEMO_YEARBOOK, contributions, profileUrl };
     const a = layoutCard(input, format);
     expect(layoutCard(input, format)).toEqual(a);
-    expect(a.items.length + (a.favorite ? 1 : 0)).toBeLessThanOrEqual(IMAGE_FORMATS[format].maxItems);
-    for (const item of a.items) expect(item.title.length).toBeLessThanOrEqual(IMAGE_FORMATS[format].titleChars);
-    expect(a.footerUrl).toBe("giveback.example/u/demo");
+    expect(a.width).toBe(IMAGE_FORMATS[format].width);
+    expect(a.months.every((m) => m.dots.length <= IMAGE_FORMATS[format].dotsPerMonth)).toBe(true);
   });
 
-  it("shows each highlight once, even when an old yearbook saved the favorite among the highlights", () => {
-    const [first, second] = contributions.filter((c) => c.editorialStatus === "approved").map((c) => c.id);
+  it("is only the year at a glance: no titles and no link text", () => {
+    const layout = layoutCard({ profile: DEMO_PROFILE, yearbook: DEMO_YEARBOOK, contributions, profileUrl }, "square");
+    expect(layout).not.toHaveProperty("favorite");
+    expect(layout).not.toHaveProperty("items");
+    expect(layout).not.toHaveProperty("footerUrl");
+  });
+
+  it("truncates a very long headline and works with an empty yearbook", () => {
     const layout = layoutCard(
-      { profile: DEMO_PROFILE, profileUrl, contributions, yearbook: { ...DEMO_YEARBOOK, favoriteId: first, featuredIds: [first, second] } },
-      "square",
+      { profile: DEMO_PROFILE, yearbook: { ...DEMO_YEARBOOK, headline: "Long ".repeat(60) }, contributions, profileUrl },
+      "landscape",
     );
-    const titles = [layout.favorite!.title, ...layout.items.map((i) => i.title)];
-    expect(new Set(titles).size).toBe(titles.length);
-  });
-
-  it("truncates very long titles and works with an empty yearbook", () => {
-    const long = contributions.map((c) => ({ ...c, title: "Long ".repeat(60) }));
-    const layout = layoutCard({ profile: DEMO_PROFILE, yearbook: DEMO_YEARBOOK, contributions: long, profileUrl }, "landscape");
-    expect(layout.items.every((i) => i.title.endsWith("…"))).toBe(true);
+    expect(layout.headline.endsWith("…")).toBe(true);
     const empty = layoutCard(
       {
         profile: DEMO_PROFILE,
@@ -101,17 +98,12 @@ describe("image layout", () => {
       },
       "square",
     );
-    // No picks: the image falls back to the year's latest contributions instead of looking empty.
     expect(empty).toMatchObject({ counts: [], headline: `What I shared in ${DEMO_YEARBOOK.year}` });
-    expect(empty.favorite).not.toBeNull();
-    expect(empty.items.length).toBeGreaterThan(0);
-    // The leading highlight is never repeated in the list below it.
-    expect(empty.items.map((i) => i.title)).not.toContain(empty.favorite!.title);
     const nothing = layoutCard(
-      { ...{ profile: DEMO_PROFILE, profileUrl }, yearbook: { ...DEMO_YEARBOOK, favoriteId: null, featuredIds: [] }, contributions: [] },
+      { profile: DEMO_PROFILE, profileUrl, yearbook: { ...DEMO_YEARBOOK, favoriteId: null, featuredIds: [] }, contributions: [] },
       "square",
     );
-    expect(nothing.items).toEqual([]);
+    expect(nothing.legend).toEqual([]);
   });
 });
 

@@ -46,7 +46,7 @@ export function YearbookView({
           <h2 id="featured" className="mb-4 text-center font-serif text-2xl font-semibold">
             Highlights
           </h2>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {featured.map((c) => (
               <ContributionCard key={c.id} contribution={c} headingLevel={3} />
             ))}

@@ -49,6 +49,7 @@ describe("parseDiscoverQuery", () => {
       category: null,
       country: null,
       view: "contributions",
+      page: 1,
     });
     expect(parseDiscoverQuery({ q: "x".repeat(300) }).q).toHaveLength(100);
     expect(parseDiscoverQuery({ category: "shared_apps" }).category).toBe("shared_apps");
@@ -63,6 +64,13 @@ describe("parseDiscoverQuery country and view", () => {
   });
 });
 
+describe("parseDiscoverQuery page", () => {
+  it("reads a positive whole page and falls back to 1", () => {
+    expect(parseDiscoverQuery({ page: "3" }).page).toBe(3);
+    for (const bad of ["0", "-2", "abc", ""]) expect(parseDiscoverQuery({ page: bad }).page).toBe(1);
+  });
+});
+
 describe("country filter", () => {
   it("keeps only people of the country and their items", () => {
     const result = searchDiscover(people, items, {
@@ -70,6 +78,7 @@ describe("country filter", () => {
       category: null,
       country: "ES",
       view: "people",
+      page: 1,
     });
     expect(result.people.map((p) => p.slug)).toEqual(["ana"]);
     expect(result.items.map((c) => c.id)).toEqual(["1"]);
@@ -81,6 +90,7 @@ describe("country filter", () => {
       category: null,
       country: "FR",
       view: "people",
+      page: 1,
     });
     expect(result.people).toEqual([]);
     expect(result.items).toEqual([]);
@@ -99,6 +109,7 @@ describe("searchDiscover", () => {
       category: null,
       country: null,
       view: "contributions",
+      page: 1,
     });
     expect(result.people.map((p) => p.slug)).toEqual(["ana", "ben"]);
     expect(result.items.map((c) => c.id)).toEqual(["2", "1"]);
@@ -107,24 +118,36 @@ describe("searchDiscover", () => {
 
   it("finds people by bio and by their contributions, never by drafts", () => {
     expect(
-      searchDiscover(people, items, { q: "valencia", category: null, country: null, view: "contributions" }).people.map((p) => p.slug),
+      searchDiscover(people, items, { q: "valencia", category: null, country: null, view: "contributions", page: 1 }).people.map(
+        (p) => p.slug,
+      ),
     ).toEqual(["ana"]);
-    const queues = searchDiscover(people, items, { q: "queues", category: null, country: null, view: "contributions" });
+    const queues = searchDiscover(people, items, { q: "queues", category: null, country: null, view: "contributions", page: 1 });
     expect(queues.items.map((c) => c.id)).toEqual(["2"]);
     expect(queues.people.map((p) => p.slug)).toEqual(["ben"]);
   });
 
   it("with a category keeps only people who shared something in it", () => {
-    const result = searchDiscover(people, items, { q: "", category: "open_source_projects", country: null, view: "contributions" });
+    const result = searchDiscover(people, items, {
+      q: "",
+      category: "open_source_projects",
+      country: null,
+      view: "contributions",
+      page: 1,
+    });
     expect(result.people.map((p) => p.slug)).toEqual(["ben"]);
     expect(result.items.map((c) => c.id)).toEqual(["2"]);
   });
 
   it("matches every word, in any order", () => {
     expect(
-      searchDiscover(people, items, { q: "patterns event", category: null, country: null, view: "contributions" }).items.map((c) => c.id),
+      searchDiscover(people, items, { q: "patterns event", category: null, country: null, view: "contributions", page: 1 }).items.map(
+        (c) => c.id,
+      ),
     ).toEqual(["1"]);
-    expect(searchDiscover(people, items, { q: "patterns rust", category: null, country: null, view: "contributions" }).items).toEqual([]);
+    expect(
+      searchDiscover(people, items, { q: "patterns rust", category: null, country: null, view: "contributions", page: 1 }).items,
+    ).toEqual([]);
   });
 });
 

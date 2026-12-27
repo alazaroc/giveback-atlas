@@ -64,13 +64,16 @@ More: [architecture and decisions](docs/architecture/overview.md).
 
 ## Run it yourself
 
-Requirements: Node 24+ (CI uses 26), Docker or Finch, AWS CLI v2 with `aws amplifygen3`, and the Amplify skill for your coding agent (`aws agent-toolkit add-skill --skill-name aws-amplify`).
+Requirements: Node 24 or newer (`.nvmrc` pins 26, which CI uses), Docker or Finch, AWS CLI v2 with `aws amplifygen3`, and the Amplify skill for your coding agent (`aws agent-toolkit add-skill --skill-name aws-amplify`).
 
 ```bash
 git clone https://github.com/alazaroc/giveback-atlas.git && cd giveback-atlas
 make install    # npm ci
 make dev        # local PostgreSQL + auth + Data API in Docker, Next.js on http://localhost:3000
 make validate   # lint, typecheck, format check, unit tests
+make test       # unit tests
+make test-integration   # RLS matrix against the local backend (two users and anonymous)
+make test-e2e   # Playwright flows, with axe checks at 360, 768 and 1280 px
 make deploy-test   # deploy from your PC to the test environment (Amplify "preview")
 ```
 
@@ -92,7 +95,7 @@ Branches deploy through [GitHub Actions](.github/workflows/pipeline.yml): `devel
 | [docs/deployment.md](docs/deployment.md)                       | Environments, CI/CD, variables, costs and operations |
 | [docs/product_brief.md](docs/product_brief.md)                 | Product brief and MVP scope                          |
 | [docs/home_content.md](docs/home_content.md)                   | Editorial direction and home copy                    |
-| [docs/challenge/](docs/challenge/)                             | AWS Amplify Your Ideas submission material           |
+| [docs/challenge/](docs/challenge/)                             | Skill evidence, demo script and article draft        |
 | [.kiro/specs/giveback-atlas/](.kiro/specs/giveback-atlas/)     | Requirements, design and tasks (Kiro spec)           |
 
 ## License

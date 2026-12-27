@@ -75,5 +75,8 @@
     "*.{json,md,css,yml,yaml}": [
       "prettier --write"
     ]
+  },
+  "overrides": {
+    "better-auth": "1.7.32"
   }
 }

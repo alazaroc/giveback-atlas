@@ -25,3 +25,6 @@ npm-debug.log*
 
 # Demo video renders (large binaries, published on YouTube)
 .video/
+
+# Private notes (competition strategy), never published
+/.local/

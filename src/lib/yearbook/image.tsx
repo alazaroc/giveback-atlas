@@ -129,31 +129,46 @@ function Card({ layout, qr }: { layout: CardLayout; qr: string | null }) {
         <div style={{ display: "flex", color: PALETTE.accent, fontWeight: 600 }}>My Year of Giving Back · {layout.year}</div>
       </div>
 
+      {/* Landscape puts the headline beside the year so a busy year strip can't push them together. */}
       <div
         style={{
           display: "flex",
-          marginTop: wide ? 6 : 36,
-          fontFamily: "Fraunces",
-          fontWeight: 600,
-          fontSize: wide ? 120 : 220,
-          lineHeight: 1,
-          color: PALETTE.accent,
+          flexDirection: wide ? "row" : "column",
+          alignItems: wide ? "flex-end" : "flex-start",
+          flexShrink: 0,
+          marginTop: wide ? 8 : 36,
         }}
       >
-        {String(layout.year)}
-      </div>
-      <div
-        style={{
-          display: "flex",
-          marginTop: wide ? 8 : 20,
-          fontFamily: "Fraunces",
-          fontStyle: "italic",
-          fontWeight: 400,
-          fontSize: wide ? 36 : 56,
-          lineHeight: 1.15,
-        }}
-      >
-        {layout.headline}
+        <div
+          style={{
+            display: "flex",
+            flexShrink: 0,
+            fontFamily: "Fraunces",
+            fontWeight: 600,
+            fontSize: wide ? 96 : 220,
+            lineHeight: 1,
+            color: PALETTE.accent,
+          }}
+        >
+          {String(layout.year)}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flexShrink: 0,
+            maxWidth: wide ? 700 : 936,
+            marginTop: wide ? 0 : 20,
+            marginLeft: wide ? 28 : 0,
+            marginBottom: wide ? 10 : 0,
+            fontFamily: "Fraunces",
+            fontStyle: "italic",
+            fontWeight: 400,
+            fontSize: wide ? 34 : 56,
+            lineHeight: 1.15,
+          }}
+        >
+          {layout.headline}
+        </div>
       </div>
 
       <div style={{ display: "flex", flex: 1 }} />

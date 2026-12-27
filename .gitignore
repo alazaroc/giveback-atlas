@@ -22,3 +22,6 @@ docs/giveback_audit_*
 .DS_Store
 *.pem
 npm-debug.log*
+
+# Demo video renders (large binaries, published on YouTube)
+.video/

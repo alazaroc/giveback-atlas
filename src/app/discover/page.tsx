@@ -9,9 +9,9 @@ import { anonClient, isBackendConfigured } from "@/lib/backend/server";
 import { CONTRIBUTION_SELECT, toContribution, type ContributionRow } from "@/lib/backend/rows";
 import {
   countryCounts,
-  dailyMix,
   dailyPeople,
   parseDiscoverQuery,
+  periodYears,
   searchDiscover,
   type DiscoverItem,
   type DiscoverPerson,
@@ -27,13 +27,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/discover" },
 };
 
-type Search = { q?: string; category?: string; country?: string; view?: string; page?: string };
+type Search = { q?: string; category?: string; country?: string; view?: string; page?: string; period?: string };
 
 const NOT_SHARED = "__";
 const MAX_PEOPLE = 500;
 const MAX_ITEMS = 1000;
 const PAGE_SIZE = 24;
-const FEW_PEOPLE = 6;
 
 interface PersonRow {
   owner_id: string;
@@ -93,6 +92,7 @@ function href(current: DiscoverQuery, change: Partial<DiscoverQuery>) {
   if (next.country) params.set("country", next.country);
   if (next.category) params.set("category", next.category);
   if (next.q) params.set("q", next.q);
+  if (next.period !== "recent") params.set("period", String(next.period));
   if (next.page > 1) params.set("page", String(next.page));
   const query = params.toString();
   return `/discover${query ? `?${query}` : ""}`;
@@ -108,14 +108,20 @@ function PersonCard({ person }: { person: DiscoverPerson }) {
   );
 }
 
-function NoResults() {
+function NoResults({ query }: { query: DiscoverQuery }) {
   return (
     <div className="border-line mt-6 rounded-3xl border border-dashed p-6 text-center sm:p-8" aria-live="polite">
       <h2 className="font-serif text-2xl font-semibold">{DISCOVER.noResults}</h2>
       <p className="text-ink/85 mx-auto mt-2 max-w-xl">{DISCOVER.noResultsBody}</p>
-      <Link href="/discover" className="text-accent-strong mt-4 inline-block font-semibold underline">
-        See everyone in Discover
-      </Link>
+      {query.period !== "all" ? (
+        <Link href={href(query, { period: "all" })} className="text-accent-strong mt-4 inline-block font-semibold underline">
+          {DISCOVER.periodAllLink}
+        </Link>
+      ) : (
+        <Link href="/discover" className="text-accent-strong mt-4 inline-block font-semibold underline">
+          See everyone in Discover
+        </Link>
+      )}
     </div>
   );
 }
@@ -176,7 +182,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   if (directory === "unavailable") return <BackendPaused />;
   const query = parseDiscoverQuery(await searchParams);
   const result = searchDiscover(directory.people, directory.items, query);
-  const filtering = !!(query.q || query.category || query.country);
+  const filtering = !!(query.q || query.category || query.country || query.period !== "recent");
   const total = directory.people.length;
   const countries = countryCounts(directory.people);
   const mapPeople = query.country ? searchDiscover(directory.people, directory.items, { ...query, country: null }).people : result.people;
@@ -184,7 +190,10 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   const isPeople = query.view === "people";
 
   const day = new Date().toISOString().slice(0, 10);
-  const items = query.q || query.category || query.country ? result.items : dailyMix(result.items, day);
+  const items = result.items;
+  const years = periodYears(directory.items);
+  const periodText =
+    query.period === "recent" ? "from the last 12 months" : query.period === "all" ? "from every year" : `from ${query.period}`;
   const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const page = Math.min(query.page, pages);
   const pageItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -210,7 +219,9 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
           method="get"
           action="/discover"
           role="search"
-          className="border-line bg-card mt-8 grid gap-3 rounded-2xl border p-4 sm:grid-cols-[1fr_auto_auto_auto]"
+          className={`border-line bg-card mt-8 grid gap-3 rounded-2xl border p-4 ${
+            isPeople ? "sm:grid-cols-[1fr_auto_auto_auto]" : "sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto]"
+          }`}
         >
           {isPeople ? <input type="hidden" name="view" value="people" /> : null}
           <label className="border-line bg-paper flex items-center gap-2 rounded-lg border px-3">
@@ -255,6 +266,27 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
               </option>
             ))}
           </select>
+          {!isPeople ? (
+            <>
+              <label htmlFor="discover-period" className="sr-only">
+                {DISCOVER.periodLabel}
+              </label>
+              <select
+                id="discover-period"
+                name="period"
+                defaultValue={String(query.period)}
+                className="border-line bg-paper min-h-11 cursor-pointer rounded-lg border px-3"
+              >
+                <option value="recent">{DISCOVER.periodRecent}</option>
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+                <option value="all">{DISCOVER.periodAll}</option>
+              </select>
+            </>
+          ) : null}
           <button className="bg-ink text-paper hover:bg-ink/90 min-h-11 cursor-pointer rounded-lg px-5 font-semibold">Search</button>
         </form>
       ) : null}
@@ -313,8 +345,6 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
         </nav>
       ) : null}
 
-      {total > 0 && total < FEW_PEOPLE && !filtering ? <p className="text-muted mt-4 text-sm">{DISCOVER.fewPeople}</p> : null}
-
       {total === 0 ? (
         <section className="border-line mt-8 rounded-3xl border border-dashed p-6 sm:p-8">
           <WorldMap lit={lit} />
@@ -330,8 +360,8 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
         result.items.length > 0 ? (
           <section className="mt-6" aria-label={DISCOVER.contributionsHeading}>
             <p className="text-muted text-sm" aria-live="polite">
-              {filtering ? "Newest first." : "Today's mix: everyone takes turns, and the order changes every day."} Showing{" "}
-              {(page - 1) * PAGE_SIZE + 1}–{(page - 1) * PAGE_SIZE + pageItems.length} of {items.length}.
+              Newest first, {periodText}. Showing {(page - 1) * PAGE_SIZE + 1}–{(page - 1) * PAGE_SIZE + pageItems.length} of {items.length}
+              .
             </p>
             <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
               {pageItems.map((c) => (
@@ -372,7 +402,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
             ) : null}
           </section>
         ) : (
-          <NoResults />
+          <NoResults query={query} />
         )
       ) : null}
 
@@ -383,7 +413,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
             <figcaption className="text-muted mt-3 text-center text-sm">{DISCOVER.caption}</figcaption>
           </figure>
           {result.people.length === 0 ? (
-            <NoResults />
+            <NoResults query={query} />
           ) : query.country ? (
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[...byCountry.values()].flat().map((person) => (

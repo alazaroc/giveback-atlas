@@ -1,4 +1,4 @@
-import { isPublicContribution, sortByDateDesc } from "../domain/publication";
+import { activityDate, belongsToYear, isPublicContribution, yearsOf } from "../domain/publication";
 import { CATEGORIES, type Category, type Contribution } from "../domain/types";
 import { COUNTRY_NAMES } from "../geo/countries.generated";
 
@@ -25,7 +25,14 @@ export interface DiscoverQuery {
   view: DiscoverView;
   /** 1-based page of the contributions list. */
   page: number;
+  /** "recent" (the last 12 months, the default), one year, or "all". Older work is often out of date. */
+  period: DiscoverPeriod;
 }
+
+export type DiscoverPeriod = "recent" | "all" | number;
+
+const RECENT_DAYS = 365;
+const DAY_MS = 86_400_000;
 
 export interface DiscoverResult {
   people: DiscoverPerson[];
@@ -38,20 +45,52 @@ export interface DiscoverResult {
 const MAX_QUERY = 100;
 const MAX_PAGE = 1000;
 
-/** Reads `?q=`, `?category=`, `?country=` and `?view=` defensively: unknown values are ignored and long queries are cut. */
+function parsePeriod(raw: string | undefined): DiscoverPeriod {
+  if (raw === "all") return "all";
+  const year = Number(raw);
+  return /^\d{4}$/.test(raw ?? "") && year >= 2000 && year <= 2100 ? year : "recent";
+}
+
+/** Reads the query string defensively: unknown values fall back to the defaults and long queries are cut. */
 export function parseDiscoverQuery(search: {
   q?: string;
   category?: string;
   country?: string;
   view?: string;
   page?: string;
+  period?: string;
 }): DiscoverQuery {
   const q = (search.q ?? "").trim().toLowerCase().slice(0, MAX_QUERY);
   const category = CATEGORIES.includes(search.category as Category) ? (search.category as Category) : null;
   const country = typeof search.country === "string" && Object.hasOwn(COUNTRY_NAMES, search.country) ? search.country : null;
   const view = DISCOVER_VIEWS.find((v) => v === search.view) ?? "contributions";
   const page = Math.min(MAX_PAGE, Math.max(1, Math.floor(Number(search.page)) || 1));
-  return { q, category, country, view, page };
+  return { q, category, country, view, page, period: parsePeriod(search.period) };
+}
+
+type Dated = Pick<Contribution, "firstPublishedAt" | "lastUpdatedAt" | "sourcePlatform">;
+
+/** Whether a contribution falls in the period: recent means active in the last 12 months (maintained code counts). */
+export function inPeriod(c: Dated, period: DiscoverPeriod, today: Date): boolean {
+  if (period === "all") return true;
+  if (typeof period === "number") return belongsToYear(c, period);
+  const date = activityDate(c);
+  if (!date) return false;
+  const since = new Date(today.getTime() - RECENT_DAYS * DAY_MS).toISOString().slice(0, 10);
+  return date >= since;
+}
+
+/** Years that have public contributions, newest first, for the period filter. */
+export function periodYears(items: DiscoverItem[]): number[] {
+  return [...new Set(items.filter(isPublicContribution).flatMap(yearsOf))].sort((a, b) => b - a);
+}
+
+/** Newest activity first (a repo updated last week ranks above an old article); undated last. */
+function byActivityDesc<T extends Dated & Pick<Contribution, "title">>(items: T[]): T[] {
+  return [...items].sort((a, b) => {
+    const byDate = (activityDate(b) ?? "").localeCompare(activityDate(a) ?? "");
+    return byDate !== 0 ? byDate : a.title.localeCompare(b.title);
+  });
 }
 
 /** Countries that have at least one listed person, with how many, sorted by country name. */
@@ -73,13 +112,23 @@ function matches(text: string, q: string): boolean {
  * Filters the opt-in directory. A person matches when their name or bio matches, or when one of their
  * public contributions does; with a category filter only people with a contribution in it remain.
  */
-export function searchDiscover(allPeople: DiscoverPerson[], items: DiscoverItem[], query: DiscoverQuery): DiscoverResult {
+export function searchDiscover(
+  allPeople: DiscoverPerson[],
+  items: DiscoverItem[],
+  query: DiscoverQuery,
+  today: Date = new Date(),
+): DiscoverResult {
   const people = query.country ? allPeople.filter((p) => p.country === query.country) : allPeople;
   const byOwner = new Map(people.map((p) => [p.ownerId, p]));
   const visible = items.filter((c) => isPublicContribution(c) && byOwner.has(c.ownerId));
 
-  const matchingItems = sortByDateDesc(
-    visible.filter((c) => (!query.category || c.category === query.category) && matches(`${c.title} ${c.description}`, query.q)),
+  const matchingItems = byActivityDesc(
+    visible.filter(
+      (c) =>
+        inPeriod(c, query.period, today) &&
+        (!query.category || c.category === query.category) &&
+        matches(`${c.title} ${c.description}`, query.q),
+    ),
   );
   const ownersWithItems = new Set(matchingItems.map((c) => c.ownerId));
 
@@ -109,21 +158,4 @@ function dailyRank(key: string, day: string): number {
 /** People in a fresh order every day, so the first to publish are not always on top (and never by popularity). */
 export function dailyPeople<T extends { slug: string }>(people: T[], day: string): T[] {
   return [...people].sort((a, b) => dailyRank(a.slug, day) - dailyRank(b.slug, day));
-}
-
-/**
- * Today's mix of contributions: people take turns (one item each, in the day's order), so nobody fills the
- * page and early publishers don't sink. Each person's items rotate daily too.
- */
-export function dailyMix<T extends { id: string; ownerId: string }>(items: T[], day: string): T[] {
-  const byOwner = new Map<string, T[]>();
-  for (const item of items) byOwner.set(item.ownerId, [...(byOwner.get(item.ownerId) ?? []), item]);
-  const queues = [...byOwner.entries()]
-    .sort(([a], [b]) => dailyRank(a, day) - dailyRank(b, day))
-    .map(([, list]) => list.sort((a, b) => dailyRank(a.id, day) - dailyRank(b.id, day)));
-  const mixed: T[] = [];
-  for (let round = 0; mixed.length < items.length; round++) {
-    for (const queue of queues) if (queue[round]) mixed.push(queue[round]);
-  }
-  return mixed;
 }

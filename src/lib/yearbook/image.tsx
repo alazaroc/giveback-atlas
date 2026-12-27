@@ -140,7 +140,7 @@ function Card({ layout, qr }: { layout: CardLayout; qr: string | null }) {
           color: PALETTE.accent,
         }}
       >
-        {layout.year}
+        {String(layout.year)}
       </div>
       <div
         style={{
@@ -161,7 +161,8 @@ function Card({ layout, qr }: { layout: CardLayout; qr: string | null }) {
       {layout.months.some((m) => m.dots.length) || layout.kept.length ? <YearStrip layout={layout} /> : null}
 
       {/* Tall formats centre the strip between the headline and the numbers instead of leaving a gap above it. */}
-      <div style={{ display: "flex", flex: wide ? undefined : 1, height: wide ? 10 : undefined }} />
+      {/* Satori crashes on style keys set to undefined, so each format gets its own complete style. */}
+      <div style={wide ? { display: "flex", height: 10 } : { display: "flex", flex: 1 }} />
 
       {layout.counts.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 20 }}>

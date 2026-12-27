@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_CONTRIBUTIONS, DEMO_PROFILE, DEMO_YEARBOOK } from "@/content/demo";
 import { buildLinkedInDraft } from "@/lib/yearbook/linkedin";
-import { IMAGE_FORMATS, cardVersion, layoutCard, type ImageFormat } from "@/lib/yearbook/layout";
+import { IMAGE_FORMATS, cardVersion, fairPick, layoutCard, type ImageFormat } from "@/lib/yearbook/layout";
 import { storyPrompts } from "@/lib/yearbook/prompts";
 import { catalogToMarkdown } from "@/lib/export/markdown";
 import { reviewHints } from "@/lib/domain/hints";
@@ -64,6 +64,17 @@ describe("image version (?rev=)", () => {
   it("ignores edits the image doesn't show", () => {
     const edited = contributions.map((c) => ({ ...c, description: "changed" }));
     expect(cardVersion({ ...input, contributions: edited })).toBe(cardVersion(input));
+  });
+});
+
+describe("busy months on the image", () => {
+  it("keeps one dot of every category before repeating any, and never more than the cap", () => {
+    const month = [...Array(9).fill("articles_resources"), "community_events", "talks_workshops"] as const;
+    const shown = fairPick([...month], 5);
+    expect(shown).toHaveLength(5);
+    expect(shown).toContain("community_events");
+    expect(shown).toContain("talks_workshops");
+    expect(fairPick(["shared_apps"], 5)).toEqual(["shared_apps"]);
   });
 });
 

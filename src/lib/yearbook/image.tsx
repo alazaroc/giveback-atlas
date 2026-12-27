@@ -28,13 +28,13 @@ const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D
 /** The year at a glance: twelve columns, one dot per contribution, coloured by category. No totals. */
 function YearStrip({ layout }: { layout: CardLayout }) {
   const wide = layout.format === "landscape";
-  const dot = wide ? 16 : 36;
+  const dot = wide ? 14 : 30;
   return (
     <div style={{ display: "flex", flexDirection: "column", marginTop: wide ? 12 : 36 }}>
       <div style={{ display: "flex", alignItems: "flex-end", gap: wide ? 10 : 12 }}>
         {layout.months.map((month, i) => (
           <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
-            <div style={{ display: "flex", flexDirection: "column-reverse", alignItems: "center", gap: wide ? 4 : 8 }}>
+            <div style={{ display: "flex", flexDirection: "column-reverse", alignItems: "center", gap: wide ? 3 : 6 }}>
               {month.dots.map((category, j) => (
                 <div
                   key={j}
@@ -180,20 +180,33 @@ function Card({ layout, qr }: { layout: CardLayout; qr: string | null }) {
       <div style={wide ? { display: "flex", height: 10 } : { display: "flex", flex: 1 }} />
 
       {layout.counts.length > 0 && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 20 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: wide ? 10 : 14, marginBottom: wide ? 12 : 20 }}>
           {layout.counts.map((count) => (
             <div
               key={count.label}
               style={{
                 display: "flex",
-                fontSize: 20,
-                padding: "8px 16px",
-                borderRadius: 999,
-                border: `2px solid ${PALETTE.line}`,
-                color: PALETTE.ink,
+                alignItems: "baseline",
+                padding: wide ? "6px 14px" : "10px 18px",
+                borderRadius: 14,
+                backgroundColor: PALETTE.card,
+                borderLeft: `6px solid ${CATEGORY_COLORS[count.category]}`,
               }}
             >
-              {count.value} {count.label.toLowerCase()}
+              <div
+                style={{
+                  display: "flex",
+                  fontFamily: "Fraunces",
+                  fontWeight: 600,
+                  fontSize: wide ? 30 : 44,
+                  color: CATEGORY_COLORS[count.category],
+                }}
+              >
+                {String(count.value)}
+              </div>
+              <div style={{ display: "flex", marginLeft: 8, fontSize: wide ? 17 : 22, color: PALETTE.ink }}>
+                {count.label.toLowerCase()}
+              </div>
             </div>
           ))}
         </div>

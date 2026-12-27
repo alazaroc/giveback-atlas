@@ -4,8 +4,8 @@ import { belongsToYear, visibleCounts, yearOf } from "../domain/publication";
 import { CATEGORIES, type Category, type Contribution, type Profile, type Yearbook } from "../domain/types";
 
 export const IMAGE_FORMATS = {
-  landscape: { width: 1200, height: 627, label: "LinkedIn post (1200×627)", dotsPerMonth: 5 },
-  square: { width: 1080, height: 1080, label: "Square (1080×1080)", dotsPerMonth: 10 },
+  landscape: { width: 1200, height: 627, label: "LinkedIn post (1200×627)", dotsPerMonth: 8 },
+  square: { width: 1080, height: 1080, label: "Square (1080×1080)", dotsPerMonth: 12 },
   portrait: { width: 1080, height: 1350, label: "Portrait (1080×1350)", dotsPerMonth: 14 },
 } as const;
 export type ImageFormat = keyof typeof IMAGE_FORMATS;
@@ -27,7 +27,7 @@ export interface CardLayout {
   kept: Category[];
   /** Categories that appear in the year, for the legend under the months. */
   legend: { category: Category; label: string }[];
-  counts: { label: string; value: number }[];
+  counts: { category: Category; label: string; value: number }[];
 }
 
 export interface CardInput {
@@ -35,6 +35,27 @@ export interface CardInput {
   yearbook: Pick<Yearbook, "year" | "headline" | "favoriteId" | "featuredIds" | "countVisibility">;
   contributions: Contribution[];
   profileUrl: string;
+}
+
+/**
+ * Up to `max` dots for a busy month, taking one of each category in turn, so a category that comes last in the
+ * taxonomy (community events) is never the one that always gets cut. Grouped by category for a tidy column.
+ */
+export function fairPick(dots: Category[], max: number): Category[] {
+  const left = new Map<Category, number>();
+  for (const c of dots) left.set(c, (left.get(c) ?? 0) + 1);
+  const picked: Category[] = [];
+  while (picked.length < Math.min(max, dots.length)) {
+    for (const c of CATEGORIES) {
+      if (picked.length >= max) break;
+      const n = left.get(c) ?? 0;
+      if (n > 0) {
+        picked.push(c);
+        left.set(c, n - 1);
+      }
+    }
+  }
+  return picked.sort((a, b) => CATEGORIES.indexOf(a) - CATEGORIES.indexOf(b));
 }
 
 /**
@@ -64,7 +85,7 @@ export function layoutCard(input: CardInput, format: ImageFormat): CardLayout {
     Object.entries(visibleCounts(input.contributions, input.yearbook.countVisibility, input.yearbook.year)) as [Category, number][]
   )
     .filter(([, value]) => value > 0)
-    .map(([category, value]) => ({ label: CATEGORY_LABELS[category], value }));
+    .map(([category, value]) => ({ category, label: CATEGORY_LABELS[category], value }));
 
   return {
     format,
@@ -74,12 +95,12 @@ export function layoutCard(input: CardInput, format: ImageFormat): CardLayout {
     year: input.yearbook.year,
     headline: truncate(input.yearbook.headline || `What I shared in ${input.yearbook.year}`, format === "landscape" ? 70 : 90),
     months: months.map((dots) => {
-      const ordered = [...dots].sort((a, b) => CATEGORIES.indexOf(a) - CATEGORIES.indexOf(b));
-      return { dots: ordered.slice(0, spec.dotsPerMonth), more: Math.max(0, ordered.length - spec.dotsPerMonth) };
+      const shown = fairPick(dots, spec.dotsPerMonth);
+      return { dots: shown, more: dots.length - shown.length };
     }),
     kept: [...kept].sort((a, b) => CATEGORIES.indexOf(a) - CATEGORIES.indexOf(b)).slice(0, 12),
     legend: CATEGORIES.filter((c) => present.has(c)).map((category) => ({ category, label: CATEGORY_LABELS[category] })),
-    counts: counts.slice(0, format === "landscape" ? 3 : 6),
+    counts,
   };
 }
 

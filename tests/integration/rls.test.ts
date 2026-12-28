@@ -277,4 +277,19 @@ describe.skipIf(!endpoint)("row level security (local backend)", () => {
     expect((await anon.from("analytics_events").select("id")).error?.code).toBe("42501");
     expect((await a.db.from("analytics_events").select("id")).error?.code).toBe("42501");
   });
+
+  it("link check results are written by the server only, and readable with the link", async () => {
+    const stamp = { check_status: "ok", checked_at: new Date().toISOString() };
+    expect((await a.db.from("contribution_urls").update(stamp).eq("contribution_id", contributionId)).error).not.toBeNull();
+    expect((await anon.from("contribution_urls").update(stamp).eq("contribution_id", contributionId)).error).not.toBeNull();
+    expect(
+      (
+        await a.db
+          .from("contribution_urls")
+          .insert({ contribution_id: contributionId, url: "https://example.com/other", kind: "other", ...stamp })
+      ).error,
+    ).not.toBeNull();
+    const read = await anon.from("contribution_urls").select("url, check_status, checked_at").eq("contribution_id", contributionId);
+    expect(read.error).toBeNull();
+  });
 });

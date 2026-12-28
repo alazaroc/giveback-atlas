@@ -41,6 +41,19 @@ aws iam put-role-policy --profile webs \
 
 GitHub repository variables: `AWS_ROLE_FOR_GITHUB_DEPLOYMENTS` (role ARN) and `HEALTH_URLS` (keep-alive). GitHub environments: `test` and `prod`.
 
+## Link checks and keep-alive (Amazon EventBridge)
+
+[`infra/scheduler.yaml`](../infra/scheduler.yaml) is a small CloudFormation stack per environment: an EventBridge rule calls `POST /api/links/check` every 6 hours through an API destination. The route checks the 20 least recently checked links and records `ok` or `broken` in `contribution_urls`. It also reads and writes the database, so it keeps the free-plan backend from being paused after 7 idle days (GitHub's own scheduled workflows are switched off after 60 days without repository activity, which is why the schedule lives in AWS).
+
+```bash
+export LINK_CHECK_SECRET=$(openssl rand -hex 32)
+printf %s "$LINK_CHECK_SECRET" | aws amplifygen3 var set LINK_CHECK_SECRET --secret --env production --profile webs --region eu-west-1
+# redeploy the environment, then:
+infra/deploy-scheduler.sh prod https://giveback-atlas.amplify.app
+```
+
+The route answers 401 without the secret header and 202 with it, then works after the response (an API destination waits at most 5 seconds).
+
 ## Google sign-in
 
 Both environments offer "Continue with Google". The local stack offers email only, so it needs no secret. Giveback Atlas has its own Google OAuth client, stored in SSM Parameter Store (`eu-south-2`, profile `webs`) and copied into each environment as BACKEND variables:
@@ -66,6 +79,7 @@ Redeploy each environment afterwards. To check what a backend sends to Google, c
 | ---------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SITE_URL`             | all                       | Absolute origin for metadata and images: `aws amplifygen3 var set SITE_URL https://… --env <env>`                                                                                   |
 | `GOOGLE_CLIENT_SECRET` | backend, secret           | Google sign-in (see above)                                                                                                                                                          |
+| `LINK_CHECK_SECRET`    | runtime, secret           | Shared secret EventBridge sends in `x-cron-secret` to `/api/links/check` (see above); without it the route answers 401                                                              |
 | `GITHUB_TOKEN`         | runtime, secret, optional | Fine-grained token with **no repository access** (public data only) to raise GitHub's rate limit: `printf %s "$TOKEN" \| aws amplifygen3 var set GITHUB_TOKEN --secret --env <env>` |
 
 `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY` are injected by Amplify on every deployment.

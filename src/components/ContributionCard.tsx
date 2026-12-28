@@ -1,5 +1,6 @@
-import { CATEGORY_LABELS, PROVENANCE_LABELS, ROLE_LABELS, URL_KIND_LABELS } from "@/content/en";
+import { CATEGORY_LABELS, LINK_HEALTH, PROVENANCE_LABELS, ROLE_LABELS, URL_KIND_LABELS } from "@/content/en";
 import type { Category, Contribution } from "@/lib/domain/types";
+import { linkHealthLabel } from "@/lib/links/linkHealth";
 import { dateSpan } from "@/lib/site";
 import { CATEGORY_ICONS, Icon, URL_KIND_ICONS } from "./Icon";
 
@@ -33,9 +34,27 @@ function hostOf(url: string): string {
   }
 }
 
+function LinkHealth({ health }: { health: ReturnType<typeof linkHealthLabel> }) {
+  if (!health) return null;
+  if (health.kind === "ok") {
+    return (
+      <span title={LINK_HEALTH.ok(health.date)} className="text-accent-strong inline-flex" data-link-health="ok">
+        <Icon name="check" className="h-3.5 w-3.5" />
+        <span className="sr-only">{LINK_HEALTH.ok(health.date)}</span>
+      </span>
+    );
+  }
+  return (
+    <span title={LINK_HEALTH.broken(health.date)} className="text-muted text-xs italic" data-link-health="broken">
+      {LINK_HEALTH.brokenShort}
+    </span>
+  );
+}
+
 /** Only http(s) and same-site links are rendered as anchors (spec R-PUB-3). */
 export function SourceLinks({ contribution }: { contribution: Pick<Contribution, "urls" | "title"> }) {
   const links = contribution.urls.filter((u) => u.url.startsWith("/") || /^https?:\/\//i.test(u.url));
+  const now = new Date();
   return (
     <ul className="flex flex-wrap gap-2" aria-label={`Links for ${contribution.title}`}>
       {links.map((u) => (
@@ -51,6 +70,7 @@ export function SourceLinks({ contribution }: { contribution: Pick<Contribution,
             <span className="shrink-0">{URL_KIND_LABELS[u.kind]}</span>
             <span className="text-muted min-w-0 truncate">· {hostOf(u.url)}</span>
             {u.url.startsWith("/") ? null : <Icon name="external" className="text-muted h-3.5 w-3.5" />}
+            <LinkHealth health={linkHealthLabel(u, now)} />
           </a>
         </li>
       ))}

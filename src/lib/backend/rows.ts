@@ -23,6 +23,8 @@ export interface UrlRow {
   url: string;
   kind: ContributionUrl["kind"];
   is_canonical: boolean;
+  check_status?: "ok" | "broken" | null;
+  checked_at?: string | null;
 }
 
 export interface ContributionRow {
@@ -59,7 +61,7 @@ export interface YearbookRow {
 }
 
 export const CONTRIBUTION_SELECT =
-  "id, category, role, title, description, first_published_at, first_published_precision, last_updated_at, editorial_status, visibility, provenance, verified, source_platform, canonical_key, contribution_urls(url, kind, is_canonical)";
+  "id, category, role, title, description, first_published_at, first_published_precision, last_updated_at, editorial_status, visibility, provenance, verified, source_platform, canonical_key, contribution_urls(url, kind, is_canonical, check_status, checked_at)";
 
 export const YEARBOOK_SELECT =
   "id, year, headline, narrative, acknowledgments, favorite_contribution_id, count_visibility, linkedin_draft, hidden, revision, yearbook_features(contribution_id, position)";
@@ -98,7 +100,13 @@ export function toProfile(row: ProfileRow): Profile {
 }
 
 export function toContribution(row: ContributionRow): Contribution {
-  const urls = (row.contribution_urls ?? []).map((u) => ({ url: u.url, kind: u.kind, isCanonical: u.is_canonical }));
+  const urls = (row.contribution_urls ?? []).map((u) => ({
+    url: u.url,
+    kind: u.kind,
+    isCanonical: u.is_canonical,
+    checkStatus: u.check_status ?? null,
+    checkedAt: u.checked_at ?? null,
+  }));
   urls.sort((a, b) => Number(b.isCanonical) - Number(a.isCanonical));
   return {
     id: row.id,

@@ -23,6 +23,9 @@ export interface ContributionUrl {
   url: string;
   kind: UrlKind;
   isCanonical: boolean;
+  /** Result of the scheduled link check; absent until the link has been checked. */
+  checkStatus?: "ok" | "broken" | null;
+  checkedAt?: string | null;
 }
 
 export interface Contribution {

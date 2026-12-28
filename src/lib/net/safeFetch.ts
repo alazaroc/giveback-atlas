@@ -40,6 +40,8 @@ const defaultResolver: Resolver = (hostname) => dnsLookup(hostname, { all: true,
 
 export interface SafeFetchOptions {
   accept: string[];
+  /** Link checks: any status and content type is an answer; the body is never read. */
+  probe?: boolean;
   headers?: Record<string, string>;
   resolver?: Resolver;
   /** Test seam: replaces the network call, receives the validated address. */
@@ -148,7 +150,7 @@ export async function safeFetch(raw: string, options: SafeFetchOptions): Promise
   const headers = { "user-agent": USER_AGENT, accept: options.accept.join(", "), ...options.headers };
 
   try {
-    return await fetchWithRedirects(parsePublicUrl(raw), resolver, transport, headers, options.accept, signal);
+    return await fetchWithRedirects(parsePublicUrl(raw), resolver, transport, headers, options, signal);
   } finally {
     await Promise.all(cleanup.map((close) => close().catch(() => undefined)));
   }
@@ -159,7 +161,7 @@ async function fetchWithRedirects(
   resolver: Resolver,
   transport: NonNullable<SafeFetchOptions["transport"]>,
   headers: Record<string, string>,
-  accept: string[],
+  { accept, probe = false }: SafeFetchOptions,
   signal: AbortSignal,
 ): Promise<SafeResponse> {
   let current = start;
@@ -173,6 +175,10 @@ async function fetchWithRedirects(
       if (!location) throw new SafeFetchError("http_error", "The website sent an invalid redirect.", response.status);
       current = parsePublicUrl(new URL(location, current).toString());
       continue;
+    }
+    if (probe) {
+      await response.body?.cancel().catch(() => undefined);
+      return { url: current.toString(), status: response.status, headers: response.headers, body: "" };
     }
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);

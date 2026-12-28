@@ -33,6 +33,8 @@ Year-in-review tools count things. This one collects **resources someone else ca
 - **Imports that suggest, never decide**: public GitHub (your own repositories and pull requests merged into other people's projects), DEV and any RSS/Atom feed. Crossposts merge into one contribution; certification posts and cancelled talks get a gentle warning.
 - **Discover**: an opt-in directory and world map. Search people and contributions by topic and category, newest first, and open the original resources.
 - **Value first, account second**: try everything without an account; when something is approved, save it with email or Google and continue where you left off. The trial moves into the account safely and can be retried without duplicates.
+- **Links that stay honest**: every source link is re-checked on a schedule by Amazon EventBridge. A checkmark means it answered recently; a link that is gone says so instead of pretending.
+- **Readable by machines**: each public profile carries schema.org JSON-LD (a `Person` and the list of what they shared), so search engines and AI tools can read it without scraping.
 - **Share**: native share, copy link and LinkedIn on every profile and yearbook; social cards update when what the image shows changes.
 - **Private by default**: publishing needs explicit consent; appearing in Discover and search-engine indexing are separate choices, offered pre-selected when you publish; unpublish, export (JSON, Markdown) or delete your account any time.
 - **Privacy-light funnel**: a handful of anonymous step counts in our own database ([docs/analytics.md](docs/analytics.md)), no third-party analytics.

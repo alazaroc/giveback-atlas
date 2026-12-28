@@ -49,6 +49,12 @@ export const URL_KIND_LABELS: Record<UrlKind, string> = {
   other: "Link",
 };
 
+export const LINK_HEALTH = {
+  ok: (date: string) => `Link checked ${date}`,
+  broken: (date: string) => `Link not responding on ${date}`,
+  brokenShort: "Not responding",
+} as const;
+
 export const PROVENANCE_LABELS = {
   discovered: "Imported",
   url_sourced: "From a link",

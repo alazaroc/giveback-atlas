@@ -12,6 +12,8 @@ import { CreateYourOwn, ShareBar } from "@/components/ShareBar";
 import { BackendUnavailableError, getPublicProfile, getPublicYearbook } from "@/lib/backend/publicData";
 import { requestOrigin } from "@/lib/origin";
 import { profileRobots } from "@/lib/site";
+import { avatarSrc } from "@/lib/avatar/avatar";
+import { profileJsonLd, serializeJsonLd } from "@/lib/seo/profileJsonLd";
 import { cardVersion } from "@/lib/yearbook/layout";
 import { belongsToYear, groupByYearAndCategory, isPublicContribution, latestYearOf, visibleCounts } from "@/lib/domain/publication";
 import { CATEGORIES, type Category } from "@/lib/domain/types";
@@ -90,6 +92,12 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(profileJsonLd(profile, publicItems, origin, avatarSrc(profile.slug, profile.avatarVersion))),
+        }}
+      />
       {isDemo ? (
         <p role="note" className="border-ink/15 bg-paper-2 mb-6 flex items-center gap-2 rounded-xl border px-4 py-3 text-sm">
           <span className="bg-ink text-paper rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase">{COPY.demoBadge}</span>

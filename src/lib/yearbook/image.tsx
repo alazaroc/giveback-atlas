@@ -126,7 +126,7 @@ function Card({ layout, qr }: { layout: CardLayout; qr: string | null }) {
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 24, color: PALETTE.muted }}>
         <div style={{ display: "flex" }}>{layout.displayName}</div>
-        <div style={{ display: "flex", color: PALETTE.accent, fontWeight: 600 }}>My Year of Giving Back · {layout.year}</div>
+        <div style={{ display: "flex", color: PALETTE.accent, fontWeight: 600 }}>My Year of Giving Back</div>
       </div>
 
       {/* Landscape puts the headline beside the year so a busy year strip can't push them together. */}

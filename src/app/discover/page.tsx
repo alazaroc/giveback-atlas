@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import { BackendPaused } from "@/components/BackendPaused";
 import { CategoryChip, ContributionCard } from "@/components/ContributionCard";
@@ -114,7 +115,7 @@ function NoResults({ query }: { query: DiscoverQuery }) {
       <h2 className="font-serif text-2xl font-semibold">{DISCOVER.noResults}</h2>
       <p className="text-ink/85 mx-auto mt-2 max-w-xl">{DISCOVER.noResultsBody}</p>
       {query.period !== "all" ? (
-        <Link href={href(query, { period: "all" })} className="text-accent-strong mt-4 inline-block font-semibold underline">
+        <Link scroll={false} href={href(query, { period: "all" })} className="text-accent-strong mt-4 inline-block font-semibold underline">
           {DISCOVER.periodAllLink}
         </Link>
       ) : (
@@ -215,8 +216,9 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
       <p className="text-ink/85 mt-4 max-w-2xl text-lg">{DISCOVER.lead}</p>
 
       {total > 0 ? (
-        <form
-          method="get"
+        <Form
+          scroll={false}
+          replace
           action="/discover"
           role="search"
           className={`border-line bg-card mt-8 grid gap-3 rounded-2xl border p-4 ${
@@ -288,13 +290,14 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
             </>
           ) : null}
           <button className="bg-ink text-paper hover:bg-ink/90 min-h-11 cursor-pointer rounded-lg px-5 font-semibold">Search</button>
-        </form>
+        </Form>
       ) : null}
 
       {result.categories.length > 0 || filtering ? (
         <nav aria-label="Filters" className="mt-4 flex flex-wrap items-center gap-2">
           {query.country ? (
             <Link
+              scroll={false}
               href={href(query, { country: null })}
               aria-label={`${DISCOVER.clearCountry}: ${COUNTRY_NAMES[query.country]}`}
               className="bg-ink text-paper inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold"
@@ -305,6 +308,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
           {result.categories.map((c) => (
             <Link
               key={c}
+              scroll={false}
               href={href(query, { category: query.category === c ? null : c })}
               aria-current={query.category === c ? "true" : undefined}
               className={`cursor-pointer rounded-full ${query.category === c ? "ring-ink ring-2" : ""}`}
@@ -314,6 +318,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
           ))}
           {filtering ? (
             <Link
+              scroll={false}
               href={isPeople ? "/discover?view=people" : "/discover"}
               className="text-muted inline-flex min-h-11 cursor-pointer items-center px-2 text-sm underline"
             >
@@ -333,6 +338,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
           ).map(([view, label, count]) => (
             <Link
               key={view}
+              scroll={false}
               href={href(query, { view })}
               aria-current={query.view === view ? "page" : undefined}
               className={`-mb-px inline-flex min-h-11 cursor-pointer items-center border-b-2 px-4 font-semibold ${
@@ -377,6 +383,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
               <nav aria-label="Pages" className="mt-6 flex items-center justify-between gap-3">
                 {page > 1 ? (
                   <Link
+                    scroll={false}
                     href={href(query, { page: page - 1 })}
                     className="border-line bg-card hover:border-ink inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 font-semibold"
                   >
@@ -390,6 +397,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
                 </span>
                 {page < pages ? (
                   <Link
+                    scroll={false}
                     href={href(query, { page: page + 1 })}
                     className="border-line bg-card hover:border-ink inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 font-semibold"
                   >

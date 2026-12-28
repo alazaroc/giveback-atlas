@@ -10,6 +10,8 @@ export const IMAGE_FORMATS = {
 } as const;
 export type ImageFormat = keyof typeof IMAGE_FORMATS;
 
+const DEFAULT_CARD_HEADLINE = "What I shared with the community";
+
 export function isImageFormat(value: unknown): value is ImageFormat {
   return typeof value === "string" && value in IMAGE_FORMATS;
 }
@@ -93,7 +95,8 @@ export function layoutCard(input: CardInput, format: ImageFormat): CardLayout {
     height: spec.height,
     displayName: truncate(input.profile.displayName, 40),
     year: input.yearbook.year,
-    headline: truncate(input.yearbook.headline || `What I shared in ${input.yearbook.year}`, format === "landscape" ? 70 : 90),
+    // The big year is already on the card, so the default line does not repeat it.
+    headline: truncate(input.yearbook.headline || DEFAULT_CARD_HEADLINE, format === "landscape" ? 70 : 90),
     months: months.map((dots) => {
       const shown = fairPick(dots, spec.dotsPerMonth);
       return { dots: shown, more: dots.length - shown.length };

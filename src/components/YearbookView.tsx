@@ -55,7 +55,7 @@ export function YearbookView({
       ) : null}
 
       {rest.length > 0 ? (
-        <section className="mx-auto mt-12 max-w-3xl" aria-labelledby="everything">
+        <section className="mt-12" aria-labelledby="everything">
           <h2 id="everything" className="mb-4 text-center font-serif text-2xl font-semibold">
             {shownIds.size ? `Everything else I shared in ${yearbook.year}` : `What I shared in ${yearbook.year}`}
           </h2>
@@ -66,7 +66,7 @@ export function YearbookView({
               return (
                 <li
                   key={c.id}
-                  className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5 px-4 py-3 sm:grid-cols-[2.25rem_minmax(0,1fr)_8rem]"
+                  className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5 px-4 py-3 sm:grid-cols-[2.25rem_minmax(0,1fr)_auto] sm:gap-x-6"
                 >
                   <span className="flex h-6 items-center">
                     <CategoryChip category={c.category} compact github={c.sourcePlatform === "github"} />
@@ -79,7 +79,10 @@ export function YearbookView({
                     <span className="min-w-0 font-medium break-words">{c.title}</span>
                   )}
                   {dates ? (
-                    <span className="text-muted col-start-2 text-sm sm:col-start-3 sm:row-start-1 sm:text-right" data-date>
+                    <span
+                      className="text-muted col-start-2 text-sm sm:col-start-3 sm:row-start-1 sm:text-right sm:whitespace-nowrap"
+                      data-date
+                    >
                       {dates}
                     </span>
                   ) : null}

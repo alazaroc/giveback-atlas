@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Avatar } from "@/components/Avatar";
+import Form from "next/form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CATEGORY_LABELS, COPY } from "@/content/en";
@@ -147,8 +148,9 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
       </section>
 
       <FilterDisclosure summary={filterSummary}>
-        <form
-          method="get"
+        <Form
+          scroll={false}
+          replace
           action={`/u/${slug}`}
           className="border-line bg-card grid gap-3 rounded-2xl border p-4 sm:grid-cols-[1fr_auto_auto_auto]"
           role="search"
@@ -200,13 +202,15 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
             </select>
           </div>
           <button className="bg-ink text-paper hover:bg-ink/90 min-h-11 rounded-lg px-5 font-semibold">Filter</button>
-        </form>
+        </Form>
 
         <nav aria-label="Categories" className="mt-4 flex flex-wrap gap-2">
           {CATEGORIES.filter((c) => publicItems.some((i) => i.category === c)).map((c) => (
             <Link
               key={c}
               href={filterHref(slug, search, { category: category === c ? undefined : c })}
+              scroll={false}
+              replace
               aria-current={category === c ? "true" : undefined}
               className={`inline-flex min-h-11 cursor-pointer items-center rounded-full ${category === c ? "ring-ink ring-2" : ""}`}
             >
@@ -224,7 +228,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
         {year || category || q ? (
           <>
             {" · "}
-            <Link href={`/u/${slug}`} className="underline">
+            <Link href={`/u/${slug}`} scroll={false} replace className="underline">
               Clear filters
             </Link>
           </>

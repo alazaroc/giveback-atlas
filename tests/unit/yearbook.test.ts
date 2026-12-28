@@ -109,7 +109,7 @@ describe("image layout", () => {
       },
       "square",
     );
-    expect(empty).toMatchObject({ counts: [], headline: `What I shared in ${DEMO_YEARBOOK.year}` });
+    expect(empty).toMatchObject({ counts: [], headline: "What I shared with the community" });
     const nothing = layoutCard(
       { profile: DEMO_PROFILE, profileUrl, yearbook: { ...DEMO_YEARBOOK, favoriteId: null, featuredIds: [] }, contributions: [] },
       "square",

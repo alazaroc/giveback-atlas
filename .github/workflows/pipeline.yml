@@ -110,10 +110,7 @@ jobs:
     name: Deploy (test)
     runs-on: ubuntu-latest
     needs: [lint, test]
-    # Paused until 1 January (no GitHub Actions minutes left): deploy from this PC with `make deploy-test` / `make deploy-prod`.
-    # Original condition, to restore on 1 January:
-    #   if: (github.event_name == 'push' && github.ref == 'refs/heads/develop') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'test')
-    if: false
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/develop') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'test')
     environment:
       name: test
     env:
@@ -137,6 +134,8 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - name: Deploy to TEST environment (Amplify preview)
         run: aws amplifygen3 deploy --app "$AMPLIFY_APP" --env preview
+      - name: Deploy the scheduler (EventBridge link checks and keep-alive)
+        run: infra/deploy-scheduler.sh test
 
   # ─────────────────────────────────────────────────────────────
   # CD · Deploy to PROD = Amplify "production" (main only)
@@ -145,10 +144,7 @@ jobs:
     name: Deploy (prod)
     runs-on: ubuntu-latest
     needs: [lint, test]
-    # Paused until 1 January (no GitHub Actions minutes left): deploy from this PC with `make deploy-test` / `make deploy-prod`.
-    # Original condition, to restore on 1 January:
-    #   if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'prod' && github.ref == 'refs/heads/main')
-    if: false
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'prod' && github.ref == 'refs/heads/main')
     environment:
       name: prod
     env:
@@ -172,3 +168,5 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - name: Deploy to PROD environment (Amplify production)
         run: aws amplifygen3 deploy --app "$AMPLIFY_APP" --env production --yes
+      - name: Deploy the scheduler (EventBridge link checks and keep-alive)
+        run: infra/deploy-scheduler.sh prod

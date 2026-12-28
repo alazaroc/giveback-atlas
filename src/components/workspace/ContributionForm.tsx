@@ -4,6 +4,7 @@ import { CATEGORY_DESCRIPTIONS, CATEGORY_LABELS, ROLE_LABELS, URL_KIND_LABELS } 
 import { CATEGORY_RULES } from "@/lib/domain/categories";
 import { canonicalKey } from "@/lib/dedupe/canonical";
 import { DuplicateCompare } from "./DuplicateCompare";
+import { FillFromLink, type LinkProposal } from "./FillFromLink";
 import { findDuplicates, type DuplicateMatch } from "@/lib/dedupe/duplicates";
 import { reviewHints } from "@/lib/domain/hints";
 import { hasErrors, validateContribution, type FieldErrors } from "@/lib/domain/validate";
@@ -91,6 +92,7 @@ export function ContributionForm({
   onCancel,
   onMergeInto,
   inDialog = false,
+  ownerName,
 }: {
   initial: Contribution;
   existing: Contribution[];
@@ -99,6 +101,8 @@ export function ContributionForm({
   onMergeInto?: (targetId: string, incoming: Contribution) => Promise<void>;
   /** The dialog already has the title and the frame. */
   inDialog?: boolean;
+  /** When set, a new contribution can be filled from a link; it is the name looked for on the page. */
+  ownerName?: string;
 }) {
   const id = useId();
   const [draft, setDraft] = useState<Contribution>(initial);
@@ -112,6 +116,22 @@ export function ContributionForm({
   const update = (patch: Partial<Contribution>) => setDraft((d) => ({ ...d, ...patch }));
   const setUrl = (index: number, patch: Partial<ContributionUrl>) =>
     update({ urls: draft.urls.map((u, i) => (i === index ? { ...u, ...patch } : patch.isCanonical ? { ...u, isCanonical: false } : u)) });
+
+  function fillFrom(proposal: LinkProposal) {
+    const next = CATEGORY_RULES[proposal.category];
+    update({
+      category: proposal.category,
+      role: proposal.role,
+      title: proposal.title,
+      firstPublishedAt: proposal.date ?? draft.firstPublishedAt,
+      provenance: "url_sourced",
+      sourcePlatform: "web",
+      urls: [
+        { url: proposal.url, kind: next.defaultKind, isCanonical: true },
+        ...draft.urls.filter((u) => u.url.trim() && u.url !== proposal.url).map((u) => ({ ...u, isCanonical: false })),
+      ],
+    });
+  }
 
   async function submit(force = false) {
     const urls = draft.urls.filter((u) => u.url.trim()).map((u) => ({ ...u, url: u.url.trim() }));
@@ -157,6 +177,8 @@ export function ContributionForm({
           {draft.id ? "Edit contribution" : "Add a contribution"}
         </h2>
       )}
+
+      {!draft.id && ownerName !== undefined ? <FillFromLink defaultName={ownerName} onFill={fillFrom} /> : null}
 
       <fieldset>
         <legend className="text-sm font-semibold">What kind of contribution is it?</legend>

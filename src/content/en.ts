@@ -49,6 +49,23 @@ export const URL_KIND_LABELS: Record<UrlKind, string> = {
   other: "Link",
 };
 
+export const EXTRACT_MESSAGES = {
+  invalid_input: "Paste a link and the name the page uses for you.",
+  invalid_url: "Use a public https:// address.",
+  rate_limited: "That's a lot of links in a short time. Try again in a few minutes.",
+  nothing_found: "We couldn't find your part on that page, so nothing was filled in. You can still add it by hand.",
+  unavailable: "Filling from a link isn't available right now. You can still add it by hand.",
+} as const;
+
+export const EXTRACT_COPY = {
+  heading: "Fill from a link",
+  hint: "Paste the page of a talk, event or article. We only use what the page says, and you check it before saving.",
+  nameLabel: "Your name as it appears on the page",
+  button: "Fill the form",
+  working: "Reading the page…",
+  evidence: "From the page:",
+} as const;
+
 export const LINK_HEALTH = {
   ok: (date: string) => `Link checked ${date}`,
   broken: (date: string) => `Link not responding on ${date}`,

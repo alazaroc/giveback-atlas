@@ -12,6 +12,11 @@ const NAMED_ENTITIES: Record<string, string> = {
   lsquo: "‘",
   rdquo: "”",
   ldquo: "“",
+  bull: "•",
+  middot: "·",
+  laquo: "«",
+  raquo: "»",
+  copy: "©",
 };
 
 function decodeEntities(text: string): string {

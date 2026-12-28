@@ -14,8 +14,20 @@ Everything is one AWS Amplify Gen 3 app described by [`amplify.jsonc`](../../amp
 | Auth     | Amplify's managed sign-in (email and password, minimum 10 characters). The browser client keeps the session in a first-party cookie so route handlers can read it with `createServerAuth`.                                     |
 | Data API | PostgREST-compatible API over PostgreSQL 17. The browser and server code call it as the signed-in user or as `anon`; row level security decides every row.                                                                     |
 | Database | PostgreSQL 17 with RLS on every table, created and changed only through migrations.                                                                                                                                            |
+| Bedrock  | Amplify's first-party Bedrock integration, pinned to the `eu.amazon.nova-2-lite-v1:0` inference profile. Used only by `/api/extract` ("Fill from a link").                                                                     |
+| S3       | A private bucket for profile photos, connected as an Amplify S3 integration.                                                                                                                                                   |
 
-No Lambda functions, S3 buckets, DynamoDB tables, Cognito pools or AI models are used. Environment: `preview` for development and integration, `production` for the public URL.
+Outside the app, one small CloudFormation stack per environment ([`infra/scheduler.yaml`](../../infra/scheduler.yaml)) holds the Amazon EventBridge rule that calls `/api/links/check` every 3 days. Amplify has no scheduled jobs, so the schedule lives there; `make deploy` and the pipeline deploy it after the app.
+
+## Fill from a link (Amazon Bedrock)
+
+1. The server fetches the page through `safeFetch` and turns it into text: the page's own title and schema.org data first, then the visible text.
+2. If the person's name is not on the page, it stops there: the model is never called.
+3. Only the page header and the text around the name (at most 6,000 characters) go to Nova, which must answer through one tool with a fixed shape (`toolChoice`), at temperature 0.
+4. The server keeps the answer only if the quote is on the page word for word and contains the name, the title is on the page, the category is one of the six and the role fits it. A date is kept only if its year is on the page.
+5. The form is filled and the quote is shown; the owner edits and saves. Results are cached 15 minutes per page and name.
+
+Instructions inside the page cannot add facts: anything the model writes that is not on the page is dropped. Measured on real pages (Meetup event, DEV article): about 1,600 to 1,900 input tokens and 100 to 170 output tokens per call, under one second. Environment: `preview` for development and integration, `production` for the public URL.
 
 ## Data model
 

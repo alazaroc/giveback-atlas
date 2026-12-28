@@ -33,7 +33,8 @@ Year-in-review tools count things. This one collects **resources someone else ca
 - **Imports that suggest, never decide**: public GitHub (your own repositories and pull requests merged into other people's projects), DEV and any RSS/Atom feed. Crossposts merge into one contribution; certification posts and cancelled talks get a gentle warning.
 - **Discover**: an opt-in directory and world map. Search people and contributions by topic and category, newest first, and open the original resources.
 - **Value first, account second**: try everything without an account; when something is approved, save it with email or Google and continue where you left off. The trial moves into the account safely and can be retried without duplicates.
-- **Links that stay honest**: every source link is re-checked on a schedule by Amazon EventBridge. A checkmark means it answered recently; a link that is gone says so instead of pretending.
+- **Fill from a link**: paste the page of a talk, event or article and Amazon Bedrock (Nova 2 Lite) fills the form. The model only reads the text around your name, and the server keeps a field only if the page backs it: the quote must be on the page word for word and contain your name, the title must be on the page, and the role must fit the category. You see the quote and decide.
+- **Links that stay honest**: every 3 days Amazon EventBridge asks the app to re-check the oldest-checked links. A checkmark means the link answered recently; a link that is gone says so.
 - **Readable by machines**: each public profile carries schema.org JSON-LD (a `Person` and the list of what they shared), so search engines and AI tools can read it without scraping.
 - **Share**: native share, copy link and LinkedIn on every profile and yearbook; social cards update when what the image shows changes.
 - **Private by default**: publishing needs explicit consent; appearing in Discover and search-engine indexing are separate choices, offered pre-selected when you publish; unpublish, export (JSON, Markdown) or delete your account any time.
@@ -60,7 +61,7 @@ One Amplify app: Next.js 16 hosted on Amplify, with Amplify's **managed PostgreS
 - **Authorization in the database**: row level security on every table. Visitors read only approved, visible items of published profiles; users read and write only their own rows.
 - **Safe importers**: only public `https` URLs, DNS checked and pinned, private and metadata addresses refused, every redirect re-checked, time and size capped.
 - **Deterministic images**: rendered on demand with `next/og` and embedded fonts, so the same yearbook always gives the same PNG and nothing is stored.
-- **Nothing invented**: post drafts are templates filled only with your approved titles and links. No AI model is called.
+- **Nothing invented**: post drafts are templates filled only with your approved titles and links. The only AI call is "Fill from a link", and its answer is checked against the page before you see it.
 
 More: [architecture and decisions](docs/architecture/overview.md).
 

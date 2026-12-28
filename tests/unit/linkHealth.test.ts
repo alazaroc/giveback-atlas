@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { CHECK_VALID_DAYS, checkLink, classifyStatus, linkHealthLabel, mapLimited } from "@/lib/links/linkHealth";
+import {
+  CHECK_VALID_DAYS,
+  MIN_RUN_INTERVAL_HOURS,
+  checkLink,
+  classifyStatus,
+  isRunDue,
+  linkHealthLabel,
+  mapLimited,
+} from "@/lib/links/linkHealth";
 import { SafeFetchError, safeFetch, type Resolver } from "@/lib/net/safeFetch";
 
 const publicResolver: Resolver = async () => [{ address: "93.184.216.34", family: 4 }];
@@ -69,4 +77,13 @@ describe("mapLimited", () => {
     expect(result).toEqual([2, 4, 6, 8, 10, 12, 14]);
     expect(peak).toBeLessThanOrEqual(3);
   });
+});
+
+describe("isRunDue", () => {
+  const now = new Date("2026-12-28T10:00:00Z");
+  const hoursAgo = (h: number) => new Date(now.getTime() - h * 60 * 60 * 1000).toISOString();
+  it("runs the first time", () => expect(isRunDue(null, now)).toBe(true));
+  it("skips a call soon after a run, so extra calls do no work", () => expect(isRunDue(hoursAgo(1), now)).toBe(false));
+  it("runs again after the interval", () => expect(isRunDue(hoursAgo(MIN_RUN_INTERVAL_HOURS), now)).toBe(true));
+  it("runs when the stored time is unreadable", () => expect(isRunDue("not a date", now)).toBe(true));
 });

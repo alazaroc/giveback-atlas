@@ -61,7 +61,7 @@ const BULK_MIN = 4;
  * after a new search. With `onContinue` it is a step of the sign-up window; otherwise it sits inside a workspace tab.
  */
 export function ReviewDeck({ refreshKey = 0, onContinue, nextHref }: { refreshKey?: number; onContinue?: () => void; nextHref?: string }) {
-  const { store, contributions, reload } = useWorkspace();
+  const { store, contributions, reload, profile } = useWorkspace();
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [categories, setCategories] = useState<Record<string, Category>>({});
   const [distinct, setDistinct] = useState<Set<string>>(new Set());
@@ -184,6 +184,7 @@ export function ReviewDeck({ refreshKey = 0, onContinue, nextHref }: { refreshKe
         <ContributionForm
           initial={newContribution()}
           existing={contributions}
+          ownerName={profile?.displayName ?? ""}
           onCancel={() => setAddingByHand(false)}
           onSave={async (c) => {
             await store.saveContribution(c);

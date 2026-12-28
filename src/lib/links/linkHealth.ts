@@ -4,6 +4,16 @@ import type { LinkStatus } from "./linkLabel";
 // The pure label helpers live in ./linkLabel so client components never pull in Node's networking.
 export { CHECK_VALID_DAYS, linkHealthLabel, type CheckedLink, type LinkStatus } from "./linkLabel";
 
+/** EventBridge calls every 3 days; a run is skipped if one ran less than this ago (a retry, or someone else calling). */
+export const MIN_RUN_INTERVAL_HOURS = 60;
+const HOUR_MS = 60 * 60 * 1000;
+
+export function isRunDue(lastRunAt: string | null, now: Date = new Date()): boolean {
+  if (!lastRunAt) return true;
+  const last = Date.parse(lastRunAt);
+  return Number.isNaN(last) || now.getTime() - last >= MIN_RUN_INTERVAL_HOURS * HOUR_MS;
+}
+
 /**
  * 2xx is ok; 404 and 410 are broken. Everything else (bot walls, rate limits, server errors) says nothing
  * about the link, so it stays unknown and is retried on a later run.

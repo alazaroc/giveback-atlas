@@ -1,8 +1,8 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Giveback Atlas scheduler. Every 6 hours Amazon EventBridge calls POST /api/links/check, which checks the
-  least recently checked source links and, as a side effect, keeps the free-plan backend from being paused
-  after 7 idle days. Deploy with infra/deploy-scheduler.sh.
+  Giveback Atlas scheduler. Every 3 days Amazon EventBridge calls POST /api/links/check, which re-checks the
+  least recently checked source links. The same call keeps the free-plan backend from being paused after
+  7 idle days. Deployed by infra/deploy-scheduler.sh, which `make deploy` and the pipeline run after the app.
 
 Parameters:
   Environment:
@@ -12,13 +12,10 @@ Parameters:
     Type: String
     Description: Site URL without a trailing slash, for example https://giveback-atlas.amplify.app
     AllowedPattern: ^https://[^/]+$
-  CronSecret:
-    Type: String
-    NoEcho: true
-    MinLength: 32
-    Description: Same value as the LINK_CHECK_SECRET variable of the Amplify environment.
 
 Resources:
+  # An API destination needs a connection with some authorization. The route needs none (it runs at most once
+  # per interval, whoever calls), so this header only labels the caller in the access log. It is not a secret.
   Connection:
     Type: AWS::Events::Connection
     Properties:
@@ -26,8 +23,8 @@ Resources:
       AuthorizationType: API_KEY
       AuthParameters:
         ApiKeyAuthParameters:
-          ApiKeyName: x-cron-secret
-          ApiKeyValue: !Ref CronSecret
+          ApiKeyName: x-caller
+          ApiKeyValue: eventbridge-link-check
 
   LinkCheckDestination:
     Type: AWS::Events::ApiDestination
@@ -48,6 +45,8 @@ Resources:
           - Effect: Allow
             Principal: { Service: events.amazonaws.com }
             Action: sts:AssumeRole
+            Condition:
+              StringEquals: { "aws:SourceAccount": !Ref AWS::AccountId }
       Policies:
         - PolicyName: invoke-link-check
           PolicyDocument:
@@ -61,14 +60,14 @@ Resources:
     Type: AWS::Events::Rule
     Properties:
       Name: !Sub giveback-atlas-${Environment}-link-check
-      Description: Checks source links and keeps the backend awake.
-      ScheduleExpression: rate(6 hours)
+      Description: Re-checks source links and keeps the free-plan backend awake.
+      # 3 days leaves a full extra call before the 7-day pause, if one call fails.
+      ScheduleExpression: rate(3 days)
       State: ENABLED
       Targets:
         - Id: link-check
           Arn: !GetAtt LinkCheckDestination.Arn
           RoleArn: !GetAtt InvokeRole.Arn
-          # The app answers 202 at once and works after the response; a retry would only repeat the batch.
           RetryPolicy:
-            MaximumRetryAttempts: 0
-            MaximumEventAgeInSeconds: 60
+            MaximumRetryAttempts: 2
+            MaximumEventAgeInSeconds: 3600

@@ -39,20 +39,25 @@ aws iam put-role-policy --profile webs \
   --policy-document file://infra/github-deploy-policy.json
 ```
 
-GitHub repository variables: `AWS_ROLE_FOR_GITHUB_DEPLOYMENTS` (role ARN) and `HEALTH_URLS` (keep-alive). GitHub environments: `test` and `prod`.
+GitHub repository variable: `AWS_ROLE_FOR_GITHUB_DEPLOYMENTS` (role ARN). GitHub environments: `test` and `prod`.
+
+## Fill from a link (Amazon Bedrock integration)
+
+```bash
+aws amplifygen3 integration connect bedrock --name giveback-atlas-nova \
+  --arn arn:aws:bedrock:eu-west-1:000345487168:inference-profile/eu.amazon.nova-2-lite-v1:0 \
+  --app giveback-atlas -e preview -e production --profile webs --region eu-west-1
+```
+
+It supplies `BEDROCK_REGION` and `BEDROCK_MODEL_ID` after the next deploy and scopes the runtime to that one profile. Without them `/api/extract` answers 503 and the form only offers manual entry. Anonymous visitors (the `/try` sandbox) get 5 calls per 10 minutes per IP, signed-in users 20; repeated calls for the same page and name are served from the 15-minute cache.
 
 ## Link checks and keep-alive (Amazon EventBridge)
 
-[`infra/scheduler.yaml`](../infra/scheduler.yaml) is a small CloudFormation stack per environment: an EventBridge rule calls `POST /api/links/check` every 6 hours through an API destination. The route checks the 20 least recently checked links and records `ok` or `broken` in `contribution_urls`. It also reads and writes the database, so it keeps the free-plan backend from being paused after 7 idle days (GitHub's own scheduled workflows are switched off after 60 days without repository activity, which is why the schedule lives in AWS).
+Amplify runs nothing on a schedule, so [`infra/scheduler.yaml`](../infra/scheduler.yaml) adds a small CloudFormation stack per environment: an EventBridge rule calls `POST /api/links/check` **every 3 days** through an API destination. `make deploy` and both pipeline deploy jobs deploy it right after the app ([`infra/deploy-scheduler.sh`](../infra/deploy-scheduler.sh); it reads the environment URL from `aws amplifygen3 app get`).
 
-```bash
-export LINK_CHECK_SECRET=$(openssl rand -hex 32)
-printf %s "$LINK_CHECK_SECRET" | aws amplifygen3 var set LINK_CHECK_SECRET --secret --env production --profile webs --region eu-west-1
-# redeploy the environment, then:
-infra/deploy-scheduler.sh prod https://giveback-atlas.amplify.app
-```
+Each run re-checks the 60 least recently checked links and stores `ok` (2xx) or `broken` (404, 410, domain gone) in `contribution_urls`; anything else (bot walls, rate limits, server errors) leaves the link unknown. The route needs no secret: it works at most once every 60 hours whoever calls it, so an extra call costs one database read. That read is also the keep-alive: a Basic backend is paused after 7 idle days, and 3 days leaves room for one failed call. GitHub's scheduled workflows were not an option: GitHub switches them off after 60 days without repository activity, which would happen during judging.
 
-The route answers 401 without the secret header and 202 with it, then works after the response (an API destination waits at most 5 seconds).
+Cost: EventBridge scheduled rules are free and API destinations cost USD 0.20 per million calls (about 10 a month here); the connection's Secrets Manager secret is included in that price. On the free plan each run uses a few seconds of compute.
 
 ## Google sign-in
 
@@ -95,13 +100,13 @@ The app is built to stay on the free **Basic** plan (USD 0 per month). Overage i
 | 1 GB per branch, 2 GB-months per account | database rows                                                        | backend pauses                        |
 | 1 M CDN requests, 100 GB transfer        | page views and images                                                | site stops serving until next month   |
 
-Not covered by the plan and billed by AWS at their own rates: CloudWatch Logs above the 5 GB free tier (logs are small here) and Route 53 if a custom domain is added. No S3, Bedrock or other paid service is connected.
+Not covered by the plan and billed by AWS at their own rates: CloudWatch Logs above the 5 GB free tier (logs are small here) and Route 53 if a custom domain is added. Also outside the plan: S3 storage for profile photos (a few MB), Amazon Bedrock for "Fill from a link" (Nova 2 Lite, about 1,800 input and 150 output tokens per call, billed per token) and the EventBridge API destination (USD 0.20 per million calls).
 
 Check usage: `make usage` (BCU-hours this month) and the [Amplify usage page](https://console.aws.amazon.com/amplifygen3/plan/usage).
 
 ## Keeping the backend awake
 
-On Basic, a backend unused for 7 days is paused and requests don't wake it. The [keep-alive workflow](../.github/workflows/keep-alive.yml) calls `/api/health` once a day (repository variable `HEALTH_URLS`: the environment URLs separated by spaces). Daily leaves a six-day margin if a run fails. Each call wakes the backend for about 5 minutes: roughly 2.5 BCU-hours a month per environment, out of 100. GitHub disables scheduled workflows in a repository with no activity for 60 days, so re-enable it after a long quiet period.
+On Basic, a backend unused for 7 days is paused and requests don't wake it. The EventBridge schedule above calls the app every 3 days, which keeps it awake.
 
 If it is paused anyway:
 

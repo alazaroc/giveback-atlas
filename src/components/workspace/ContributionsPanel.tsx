@@ -33,7 +33,7 @@ const STATUS_STYLES: Record<Status, { block: string; text: string; label: string
 };
 
 export function ContributionsPanel() {
-  const { store, basePath, contributions, loading, error, reload } = useWorkspace();
+  const { store, basePath, contributions, loading, error, reload, profile } = useWorkspace();
   const [editing, setEditing] = useState<Contribution | null>(null);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category | "">("");
@@ -263,6 +263,7 @@ export function ContributionsPanel() {
             onSave={save}
             onCancel={() => setEditing(null)}
             onMergeInto={mergeInto}
+            ownerName={profile?.displayName ?? ""}
           />
         </Dialog>
       ) : null}

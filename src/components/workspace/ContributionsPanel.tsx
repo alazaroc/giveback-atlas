@@ -255,7 +255,7 @@ export function ContributionsPanel() {
       )}
 
       {editing ? (
-        <Dialog title={editing.id ? "Edit contribution" : "Add a contribution"} wide locked onClose={() => setEditing(null)}>
+        <Dialog title={editing.id ? "Edit contribution" : "Add a contribution"} wide onClose={() => setEditing(null)}>
           <ContributionForm
             inDialog
             initial={editing}

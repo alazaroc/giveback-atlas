@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { BackendPaused } from "@/components/BackendPaused";
 import { CategoryChip, ContributionCard } from "@/components/ContributionCard";
+import { FilterForm } from "@/components/FilterForm";
 import { Icon } from "@/components/Icon";
-import { CATEGORY_LABELS, DISCOVER } from "@/content/en";
+import { DISCOVER } from "@/content/en";
 import { DEMO_PROFILE, DEMO_SLUG } from "@/content/demo";
 import { anonClient, isBackendConfigured } from "@/lib/backend/server";
 import { CONTRIBUTION_SELECT, toContribution, type ContributionRow } from "@/lib/backend/rows";
@@ -18,7 +18,6 @@ import {
   type DiscoverPerson,
   type DiscoverQuery,
 } from "@/lib/discover/search";
-import { CATEGORIES } from "@/lib/domain/types";
 import { COUNTRY_NAMES } from "@/lib/geo/countries.generated";
 import { MAP_HEIGHT, MAP_WIDTH, worldShapes } from "@/lib/geo/worldMap";
 
@@ -216,13 +215,11 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
       <p className="text-ink/85 mt-4 max-w-2xl text-lg">{DISCOVER.lead}</p>
 
       {total > 0 ? (
-        <Form
-          scroll={false}
-          replace
+        <FilterForm
           action="/discover"
           role="search"
           className={`border-line bg-card mt-8 grid gap-3 rounded-2xl border p-4 ${
-            isPeople ? "sm:grid-cols-[1fr_auto_auto_auto]" : "sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto]"
+            isPeople ? "sm:grid-cols-[1fr_auto]" : "sm:grid-cols-[1fr_auto_auto]"
           }`}
         >
           {isPeople ? <input type="hidden" name="view" value="people" /> : null}
@@ -230,28 +227,14 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
             <Icon name="search" className="text-muted h-4 w-4" />
             <span className="sr-only">{DISCOVER.searchLabel}</span>
             <input
+              type="search"
               name="q"
               defaultValue={query.q}
               placeholder={DISCOVER.searchPlaceholder}
               className="min-h-11 w-full bg-transparent outline-none"
             />
           </label>
-          <label htmlFor="discover-category" className="sr-only">
-            Category
-          </label>
-          <select
-            id="discover-category"
-            name="category"
-            defaultValue={query.category ?? ""}
-            className="border-line bg-paper min-h-11 rounded-lg border px-3"
-          >
-            <option value="">All categories</option>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </select>
+          {query.category ? <input type="hidden" name="category" value={query.category} /> : null}
           <label htmlFor="discover-country" className="sr-only">
             {DISCOVER.countryLabel}
           </label>
@@ -289,8 +272,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
               </select>
             </>
           ) : null}
-          <button className="bg-ink text-paper hover:bg-ink/90 min-h-11 cursor-pointer rounded-lg px-5 font-semibold">Search</button>
-        </Form>
+        </FilterForm>
       ) : null}
 
       {result.categories.length > 0 || filtering ? (

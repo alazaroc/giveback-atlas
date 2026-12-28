@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Avatar } from "@/components/Avatar";
-import Form from "next/form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CATEGORY_LABELS, COPY } from "@/content/en";
@@ -8,6 +7,7 @@ import { CategoryChip, ContributionCard } from "@/components/ContributionCard";
 import { Icon } from "@/components/Icon";
 import { BackendPaused } from "@/components/BackendPaused";
 import { FilterDisclosure } from "@/components/FilterDisclosure";
+import { FilterForm } from "@/components/FilterForm";
 import { Timeline } from "@/components/Timeline";
 import { CreateYourOwn, ShareBar } from "@/components/ShareBar";
 import { BackendUnavailableError, getPublicProfile, getPublicYearbook } from "@/lib/backend/publicData";
@@ -148,17 +148,16 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
       </section>
 
       <FilterDisclosure summary={filterSummary}>
-        <Form
-          scroll={false}
-          replace
+        <FilterForm
           action={`/u/${slug}`}
-          className="border-line bg-card grid gap-3 rounded-2xl border p-4 sm:grid-cols-[1fr_auto_auto_auto]"
+          className="border-line bg-card grid gap-3 rounded-2xl border p-4 sm:grid-cols-[1fr_auto]"
           role="search"
         >
           <label className="border-line bg-paper flex items-center gap-2 rounded-lg border px-3">
             <Icon name="search" className="text-muted h-4 w-4" />
             <span className="sr-only">Search contributions</span>
             <input
+              type="search"
               name="q"
               defaultValue={search.q ?? ""}
               placeholder="Search titles and descriptions"
@@ -183,26 +182,8 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
               ))}
             </select>
           </div>
-          <label htmlFor="filter-category" className="sr-only">
-            Category
-          </label>
-          <div>
-            <select
-              id="filter-category"
-              name="category"
-              defaultValue={category ?? ""}
-              className="border-line bg-paper min-h-11 w-full rounded-lg border px-3"
-            >
-              <option value="">All categories</option>
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {CATEGORY_LABELS[c]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button className="bg-ink text-paper hover:bg-ink/90 min-h-11 rounded-lg px-5 font-semibold">Filter</button>
-        </Form>
+          {category ? <input type="hidden" name="category" value={category} /> : null}
+        </FilterForm>
 
         <nav aria-label="Categories" className="mt-4 flex flex-wrap gap-2">
           {CATEGORIES.filter((c) => publicItems.some((i) => i.category === c)).map((c) => (

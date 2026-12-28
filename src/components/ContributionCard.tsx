@@ -1,6 +1,6 @@
 import { CATEGORY_LABELS, LINK_HEALTH, PROVENANCE_LABELS, ROLE_LABELS, URL_KIND_LABELS } from "@/content/en";
 import type { Category, Contribution } from "@/lib/domain/types";
-import { linkHealthLabel } from "@/lib/links/linkHealth";
+import { linkHealthLabel } from "@/lib/links/linkLabel";
 import { dateSpan } from "@/lib/site";
 import { CATEGORY_ICONS, Icon, URL_KIND_ICONS } from "./Icon";
 

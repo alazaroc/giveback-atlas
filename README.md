@@ -98,7 +98,7 @@ Branches deploy through [GitHub Actions](.github/workflows/pipeline.yml): `devel
 | [docs/deployment.md](docs/deployment.md)                       | Environments, CI/CD, variables, costs and operations |
 | [docs/product_brief.md](docs/product_brief.md)                 | Product brief and MVP scope                          |
 | [docs/home_content.md](docs/home_content.md)                   | Editorial direction and home copy                    |
-| [docs/challenge/](docs/challenge/)                             | Skill evidence, demo script and article draft        |
+| [docs/challenge/](docs/challenge/)                             | Skill evidence and demo video script                 |
 | [.kiro/specs/giveback-atlas/](.kiro/specs/giveback-atlas/)     | Requirements, design and tasks (Kiro spec)           |
 
 ## License

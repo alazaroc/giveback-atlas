@@ -1,27 +1,174 @@
 {
   "title": "Giveback Atlas — AWS architecture",
-  "subtitle": "Logical view · one AWS Amplify Gen 3 app (amplify.jsonc + migrations/)",
+  "subtitle": "Logical view · one AWS Amplify Gen 3 app (amplify.jsonc + migrations/) and one scheduler stack (infra/scheduler.yaml)",
   "region": "Region eu-west-1 (Ireland)",
-  "cloud": [200, 80, 900, 420],
-  "regionBox": [220, 120, 860, 360],
+  "cloud": [200, 80, 980, 580],
+  "regionBox": [220, 120, 940, 520],
   "groups": [
-    { "id": "gweb", "label": "Amplify hosting", "box": [240, 160, 360, 300] },
-    { "id": "gbe", "label": "Amplify backend (per environment)", "box": [640, 160, 420, 300] }
+    {
+      "id": "gweb",
+      "label": "Amplify hosting",
+      "box": [240, 160, 360, 230]
+    },
+    {
+      "id": "gbe",
+      "label": "Amplify backend (per environment)",
+      "box": [640, 160, 500, 230]
+    },
+    {
+      "id": "gint",
+      "label": "Amplify integrations",
+      "box": [400, 455, 400, 175]
+    },
+    {
+      "id": "gsch",
+      "label": "Scheduler stack",
+      "box": [240, 455, 140, 175]
+    }
   ],
   "nodes": [
-    { "id": "user", "service": "users", "label": "Visitors and owners\nbrowser", "at": [60, 280] },
-    { "id": "waf", "service": "waf", "label": "Managed firewall\nCDN + HTTPS", "at": [280, 280], "in": "gweb" },
-    { "id": "app", "service": "amplify", "label": "Next.js 16 app\nSSR pages, image + import routes", "at": [470, 280], "in": "gweb" },
-    { "id": "api", "service": "amplify", "label": "Auth + Data API\nemail sign-in, PostgREST", "at": [700, 280], "in": "gbe" },
-    { "id": "db", "service": "aurora", "label": "PostgreSQL 17\nRLS on every table", "at": [920, 280], "in": "gbe" }
+    {
+      "id": "user",
+      "service": "users",
+      "label": "Visitors and owners\nbrowser",
+      "at": [60, 260]
+    },
+    {
+      "id": "waf",
+      "service": "waf",
+      "label": "Managed firewall\nCDN + HTTPS",
+      "at": [280, 260],
+      "in": "gweb",
+      "labelTop": true
+    },
+    {
+      "id": "app",
+      "service": "amplify",
+      "label": "Next.js 16 app\nSSR pages + API routes",
+      "at": [470, 260],
+      "in": "gweb",
+      "labelTop": true
+    },
+    {
+      "id": "api",
+      "service": "amplify",
+      "label": "Auth + Data API\nemail + Google, PostgREST",
+      "at": [720, 260],
+      "in": "gbe"
+    },
+    {
+      "id": "db",
+      "service": "aurora",
+      "label": "PostgreSQL 17\nRLS on every table",
+      "at": [980, 260],
+      "in": "gbe"
+    },
+    {
+      "id": "eb",
+      "service": "eventbridge",
+      "label": "Amazon EventBridge\nrule, every 3 days",
+      "at": [280, 520],
+      "in": "gsch"
+    },
+    {
+      "id": "ai",
+      "service": "bedrock",
+      "label": "Amazon Bedrock\nNova 2 Lite",
+      "at": [700, 520],
+      "in": "gint"
+    },
+    {
+      "id": "s3",
+      "service": "s3",
+      "label": "Amazon S3\nprofile photos",
+      "at": [560, 520],
+      "in": "gint"
+    }
   ],
-  "externals": [{ "id": "ext", "label": "Public sources (read only)\nGitHub API · DEV API · RSS/Atom feeds", "at": [1130, 175, 250, 64] }],
+  "externals": [
+    {
+      "id": "ext",
+      "label": "Public pages (read only)\nGitHub · DEV · feeds · event pages",
+      "at": [880, 470, 250, 64]
+    }
+  ],
   "edges": [
-    { "from": "user", "to": "waf", "label": "HTTPS", "exit": [1, 0.5], "entry": [0, 0.5] },
-    { "from": "waf", "to": "app", "label": "", "exit": [1, 0.5], "entry": [0, 0.5] },
-    { "from": "app", "to": "api", "label": "as the user / anon", "exit": [1, 0.5], "entry": [0, 0.5] },
-    { "from": "api", "to": "db", "label": "SQL + RLS", "exit": [1, 0.5], "entry": [0, 0.5] },
-    { "from": "app", "to": "ext", "label": "safe fetch: DNS pinned, no private IPs", "dashed": true, "exit": [0.5, 0], "entry": [0, 0.5] }
+    {
+      "from": "user",
+      "to": "waf",
+      "label": "HTTPS",
+      "exit": [1, 0.5],
+      "entry": [0, 0.5]
+    },
+    {
+      "from": "waf",
+      "to": "app",
+      "label": "",
+      "exit": [1, 0.5],
+      "entry": [0, 0.5]
+    },
+    {
+      "from": "app",
+      "to": "api",
+      "label": "as the user / anon",
+      "exit": [1, 0.5],
+      "entry": [0, 0.5]
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "label": "SQL + RLS",
+      "exit": [1, 0.5],
+      "entry": [0, 0.5]
+    },
+    {
+      "from": "app",
+      "to": "ai",
+      "label": "fill from a link",
+      "exit": [0.75, 1],
+      "entry": [0.5, 0],
+      "points": [
+        [515, 425],
+        [730, 425]
+      ],
+      "labelPos": 0.4
+    },
+    {
+      "from": "app",
+      "to": "s3",
+      "label": "photos",
+      "exit": [0.25, 1],
+      "entry": [0.5, 0],
+      "points": [
+        [485, 440],
+        [590, 440]
+      ],
+      "labelPos": 0.4
+    },
+    {
+      "from": "eb",
+      "to": "app",
+      "label": "link check",
+      "exit": [1, 0.5],
+      "entry": [0, 0.8],
+      "points": [
+        [390, 550],
+        [390, 308]
+      ]
+    },
+    {
+      "from": "app",
+      "to": "ext",
+      "label": "safe fetch",
+      "dashed": true,
+      "exit": [1, 0.8],
+      "entry": [0.5, 0],
+      "points": [
+        [620, 308],
+        [620, 405],
+        [1005, 405]
+      ]
+    }
   ],
-  "notes": "Solid line = runtime call. Dashed = server-side fetch of public data (https only, 8 s timeout, 2 MB cap, cached 15 min). Browser also calls Auth + Data API directly with the publishable key; RLS decides what each caller sees."
+  "notes": "Solid line = runtime call. Dashed = server-side fetch of public pages (https only, DNS pinned, no private IPs, 8 s timeout, 2 MB cap). Bedrock only sees the text around the owner's name, and its answer is kept only if the page backs it. EventBridge also keeps the free-plan backend awake."
 }

@@ -2,7 +2,7 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Giveback Atlas scheduler. Every 3 days Amazon EventBridge calls POST /api/links/check, which re-checks the
   least recently checked source links. The same call keeps the free-plan backend from being paused after
-  7 idle days. Deployed by infra/deploy-scheduler.sh, which `make deploy` and the pipeline run after the app.
+  7 idle days. Deployed by infra/deploy.sh (make deploy and the pipeline).
 
 Parameters:
   Environment:

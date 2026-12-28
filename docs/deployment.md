@@ -41,19 +41,25 @@ aws iam put-role-policy --profile webs \
 
 GitHub repository variable: `AWS_ROLE_FOR_GITHUB_DEPLOYMENTS` (role ARN). GitHub environments: `test` and `prod`.
 
+## Infrastructure around the app
+
+Amplify owns hosting, the backend and the database (`amplify.jsonc`, `migrations/`). Everything else is CloudFormation in [`infra/`](../infra), applied by [`infra/deploy.sh`](../infra/deploy.sh) before each Amplify deploy, from `make deploy` and from both pipeline deploy jobs. It is idempotent:
+
+| Step | What                                                                                                                | Scope           |
+| ---- | ------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1    | [`storage.yaml`](../infra/storage.yaml): S3 bucket for profile photos (imported into the stack the first time)      | shared          |
+| 2    | Amplify integrations `giveback-atlas-avatars` (S3) and `giveback-atlas-nova` (Bedrock) connected to the environment | per environment |
+| 3    | [`scheduler.yaml`](../infra/scheduler.yaml): EventBridge rule every 3 days                                          | per environment |
+
+Integrations go before the Amplify deploy because a connection takes effect on the next deployment.
+
 ## Fill from a link (Amazon Bedrock integration)
 
-```bash
-aws amplifygen3 integration connect bedrock --name giveback-atlas-nova \
-  --arn arn:aws:bedrock:eu-west-1:000345487168:inference-profile/eu.amazon.nova-2-lite-v1:0 \
-  --app giveback-atlas -e preview -e production --profile webs --region eu-west-1
-```
-
-It supplies `BEDROCK_REGION` and `BEDROCK_MODEL_ID` after the next deploy and scopes the runtime to that one profile. Without them `/api/extract` answers 503 and the form only offers manual entry. Anonymous visitors (the `/try` sandbox) get 5 calls per 10 minutes per IP, signed-in users 20; repeated calls for the same page and name are served from the 15-minute cache.
+`infra/deploy.sh` connects the `giveback-atlas-nova` integration to the environment on every deploy, pinned to the `eu.amazon.nova-2-lite-v1:0` inference profile. It supplies `BEDROCK_REGION` and `BEDROCK_MODEL_ID` after the next deploy and scopes the runtime to that one profile. Without them `/api/extract` answers 503 and the form only offers manual entry. Anonymous visitors (the `/try` sandbox) get 5 calls per 10 minutes per IP, signed-in users 20; repeated calls for the same page and name are served from the 15-minute cache.
 
 ## Link checks and keep-alive (Amazon EventBridge)
 
-Amplify runs nothing on a schedule, so [`infra/scheduler.yaml`](../infra/scheduler.yaml) adds a small CloudFormation stack per environment: an EventBridge rule calls `POST /api/links/check` **every 3 days** through an API destination. `make deploy` and both pipeline deploy jobs deploy it right after the app ([`infra/deploy-scheduler.sh`](../infra/deploy-scheduler.sh); it reads the environment URL from `aws amplifygen3 app get`).
+Amplify runs nothing on a schedule, so [`infra/scheduler.yaml`](../infra/scheduler.yaml) adds a small CloudFormation stack per environment: an EventBridge rule calls `POST /api/links/check` **every 3 days** through an API destination. [`infra/deploy.sh`](../infra/deploy.sh) deploys it (it reads the environment URL from `aws amplifygen3 app get`).
 
 Each run re-checks the 60 least recently checked links and stores `ok` (2xx) or `broken` (404, 410, domain gone) in `contribution_urls`; anything else (bot walls, rate limits, server errors) leaves the link unknown. The route needs no secret: it works at most once every 60 hours whoever calls it, so an extra call costs one database read. That read is also the keep-alive: a Basic backend is paused after 7 idle days, and 3 days leaves room for one failed call. GitHub's scheduled workflows were not an option: GitHub switches them off after 60 days without repository activity, which would happen during judging.
 
@@ -127,4 +133,4 @@ Amplify Gen 3 apps don't accept tags through the tagging API yet (`Unrecognized 
 
 ## Profile photos
 
-One private S3 bucket (`giveback-atlas-avatars-<account>`) holds every user's photo as `avatars/<user id>.webp`. `scripts/setup-avatar-bucket.sh` creates it (public access blocked, encryption on) and connects it to both environments through the Amplify S3 integration, which supplies `BUCKET_NAME` and `BUCKET_REGION` after the next deploy. The browser crops and shrinks the photo to a 256 px WebP; `PUT /api/avatar` checks and stores it, and `GET /api/avatar/<slug>` serves it only for published profiles. Account deletion removes the photo first.
+One private S3 bucket (`giveback-atlas-avatars-<account>`) holds every user's photo as `avatars/<user id>.webp`. It is defined in [`infra/storage.yaml`](../infra/storage.yaml) (stack `giveback-atlas-storage`: public access blocked, encryption on, kept if the stack is deleted), and `infra/deploy.sh` connects it to each environment through the Amplify S3 integration, which supplies `BUCKET_NAME` and `BUCKET_REGION`. The browser crops and shrinks the photo to a 256 px WebP; `PUT /api/avatar` checks and stores it, and `GET /api/avatar/<slug>` serves it only for published profiles. Account deletion removes the photo first.

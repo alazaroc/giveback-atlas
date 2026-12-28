@@ -83,13 +83,13 @@ lint-db:
 	@if [ "$(ENV)" = "local" ]; then aws amplifygen3 local db lint --level error; else $(AMPLIFY) db lint --env $(AMPLIFY_ENV); fi
 
 # ── Deployment ───────────────────────────────────────────────────────────────
-## deploy: validate, build locally, deploy the app, then its scheduler (ENV=test → preview by default; ENV=prod asks first)
+## deploy: validate, build locally, deploy the infrastructure around the app (infra/deploy.sh), then the app (ENV=test → preview by default; ENV=prod asks first)
 deploy: validate build
 	@if [ "$(AMPLIFY_ENV)" = "production" ]; then \
 	  printf "Deploy to PRODUCTION (the public URL)? [y/N] "; read ok; [ "$$ok" = "y" ] || exit 1; \
 	fi
+	PROFILE=$(PROFILE) REGION=$(REGION) infra/deploy.sh $(if $(filter prod production,$(ENV)),prod,test)
 	$(AMPLIFY) deploy --env $(AMPLIFY_ENV)
-	PROFILE=$(PROFILE) REGION=$(REGION) infra/deploy-scheduler.sh $(if $(filter prod production,$(ENV)),prod,test)
 
 ## deploy-test: deploy to the test environment (Amplify preview), then run the E2E suite against it
 deploy-test:

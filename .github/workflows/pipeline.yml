@@ -132,10 +132,10 @@ jobs:
         with:
           role-to-assume: ${{ env.AWS_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
+      - name: Deploy the infrastructure around the app (S3, integrations, EventBridge)
+        run: infra/deploy.sh test
       - name: Deploy to TEST environment (Amplify preview)
         run: aws amplifygen3 deploy --app "$AMPLIFY_APP" --env preview
-      - name: Deploy the scheduler (EventBridge link checks and keep-alive)
-        run: infra/deploy-scheduler.sh test
 
   # ─────────────────────────────────────────────────────────────
   # CD · Deploy to PROD = Amplify "production" (main only)
@@ -166,7 +166,7 @@ jobs:
         with:
           role-to-assume: ${{ env.AWS_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
+      - name: Deploy the infrastructure around the app (S3, integrations, EventBridge)
+        run: infra/deploy.sh prod
       - name: Deploy to PROD environment (Amplify production)
         run: aws amplifygen3 deploy --app "$AMPLIFY_APP" --env production --yes
-      - name: Deploy the scheduler (EventBridge link checks and keep-alive)
-        run: infra/deploy-scheduler.sh prod

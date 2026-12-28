@@ -1,0 +1,24 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Giveback Atlas shared storage: one private S3 bucket for every user's profile photo, used by both
+  environments through the Amplify S3 integration. Deployed by infra/deploy.sh (make deploy and the pipeline).
+
+Resources:
+  AvatarBucket:
+    Type: AWS::S3::Bucket
+    # Users' photos must survive a deleted or replaced stack.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub giveback-atlas-avatars-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced

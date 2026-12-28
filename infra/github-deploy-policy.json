@@ -23,7 +23,7 @@
       "Resource": "arn:aws:iam::000345487168:role/Amplify-giveback-atlas-*"
     },
     {
-      "Sid": "SchedulerStack",
+      "Sid": "InfraStacks",
       "Effect": "Allow",
       "Action": [
         "cloudformation:CreateStack",
@@ -36,7 +36,10 @@
         "cloudformation:DeleteChangeSet",
         "cloudformation:GetTemplateSummary"
       ],
-      "Resource": "arn:aws:cloudformation:eu-west-1:000345487168:stack/giveback-atlas-*-scheduler/*"
+      "Resource": [
+        "arn:aws:cloudformation:eu-west-1:000345487168:stack/giveback-atlas-*-scheduler/*",
+        "arn:aws:cloudformation:eu-west-1:000345487168:stack/giveback-atlas-storage/*"
+      ]
     },
     {
       "Sid": "SchedulerResources",
@@ -92,6 +95,36 @@
         "iam:PassRole"
       ],
       "Resource": "arn:aws:iam::000345487168:role/giveback-atlas-*-scheduler"
+    },
+    {
+      "Sid": "AvatarBucketThroughStack",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketLocation",
+        "s3:ListBucket",
+        "s3:GetBucketTagging",
+        "s3:PutBucketTagging",
+        "s3:GetEncryptionConfiguration",
+        "s3:PutEncryptionConfiguration",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:GetBucketOwnershipControls",
+        "s3:PutBucketOwnershipControls",
+        "s3:GetBucketPolicy"
+      ],
+      "Resource": "arn:aws:s3:::giveback-atlas-avatars-000345487168"
+    },
+    {
+      "Sid": "ConnectIntegrations",
+      "Effect": "Allow",
+      "Action": ["amplifygen3:*Integration*", "amplifygen3:*Connection*"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadBedrockProfileForIntegration",
+      "Effect": "Allow",
+      "Action": ["bedrock:GetInferenceProfile", "bedrock:GetFoundationModel"],
+      "Resource": "*"
     }
   ]
 }

@@ -5,10 +5,7 @@
       "Sid": "DeployThisAppOnly",
       "Effect": "Allow",
       "Action": ["amplifygen3:Get*", "amplifygen3:List*", "amplifygen3:CreateDeployment"],
-      "Resource": [
-        "arn:aws:amplifygen3:eu-west-1:000345487168:app/giveback-atlas",
-        "arn:aws:amplifygen3:eu-west-1:000345487168:app/giveback-atlas/*"
-      ]
+      "Resource": ["arn:aws:amplifygen3:eu-west-1:*:app/giveback-atlas", "arn:aws:amplifygen3:eu-west-1:*:app/giveback-atlas/*"]
     },
     {
       "Sid": "ActionsWithoutResourceTypes",
@@ -20,7 +17,7 @@
       "Sid": "PassOnlyThisAppsEnvironmentRoles",
       "Effect": "Allow",
       "Action": "iam:PassRole",
-      "Resource": "arn:aws:iam::000345487168:role/Amplify-giveback-atlas-*"
+      "Resource": "arn:aws:iam::*:role/Amplify-giveback-atlas-*"
     },
     {
       "Sid": "InfraStacks",
@@ -37,8 +34,8 @@
         "cloudformation:GetTemplateSummary"
       ],
       "Resource": [
-        "arn:aws:cloudformation:eu-west-1:000345487168:stack/giveback-atlas-*-scheduler/*",
-        "arn:aws:cloudformation:eu-west-1:000345487168:stack/giveback-atlas-storage/*"
+        "arn:aws:cloudformation:eu-west-1:*:stack/giveback-atlas-*-scheduler/*",
+        "arn:aws:cloudformation:eu-west-1:*:stack/giveback-atlas-storage/*"
       ]
     },
     {
@@ -62,9 +59,9 @@
         "events:TagResource"
       ],
       "Resource": [
-        "arn:aws:events:eu-west-1:000345487168:connection/giveback-atlas-*",
-        "arn:aws:events:eu-west-1:000345487168:api-destination/giveback-atlas-*",
-        "arn:aws:events:eu-west-1:000345487168:rule/giveback-atlas-*"
+        "arn:aws:events:eu-west-1:*:connection/giveback-atlas-*",
+        "arn:aws:events:eu-west-1:*:api-destination/giveback-atlas-*",
+        "arn:aws:events:eu-west-1:*:rule/giveback-atlas-*"
       ]
     },
     {
@@ -78,7 +75,7 @@
         "secretsmanager:DescribeSecret",
         "secretsmanager:TagResource"
       ],
-      "Resource": "arn:aws:secretsmanager:eu-west-1:000345487168:secret:events!connection/giveback-atlas-*"
+      "Resource": "arn:aws:secretsmanager:eu-west-1:*:secret:events!connection/giveback-atlas-*"
     },
     {
       "Sid": "SchedulerRole",
@@ -94,7 +91,7 @@
         "iam:UpdateAssumeRolePolicy",
         "iam:PassRole"
       ],
-      "Resource": "arn:aws:iam::000345487168:role/giveback-atlas-*-scheduler"
+      "Resource": "arn:aws:iam::*:role/giveback-atlas-*-scheduler"
     },
     {
       "Sid": "AvatarBucketThroughStack",
@@ -112,7 +109,7 @@
         "s3:PutBucketOwnershipControls",
         "s3:GetBucketPolicy"
       ],
-      "Resource": "arn:aws:s3:::giveback-atlas-avatars-000345487168"
+      "Resource": "arn:aws:s3:::giveback-atlas-avatars-*"
     },
     {
       "Sid": "ConnectIntegrations",

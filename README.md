@@ -52,6 +52,8 @@ Year-in-review tools count things. This one collects **resources someone else ca
 
 ![A Giveback Profile with its month-by-month timeline](docs/images/screenshot-profile.png)
 
+<img src="docs/images/screenshot-fill-from-link.png" alt="Fill from a link: the form filled from an event page, with the quote it came from" width="420">
+
 ## Built on AWS Amplify Gen 3
 
 One Amplify app: Next.js 16 hosted on Amplify, with Amplify's **managed PostgreSQL 17, sign-in and Data API**, all on the free Basic plan. The whole backend is [`amplify.jsonc`](amplify.jsonc) plus SQL [`migrations/`](migrations).

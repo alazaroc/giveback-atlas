@@ -16,8 +16,6 @@ next-env.d.ts
 !.env.example
 .secrets/
 /amplify.local.json
-# private research fixture (real, unverified data; see spec C17)
-docs/giveback_audit_*
 # misc
 .DS_Store
 *.pem

@@ -1,7 +1,7 @@
 import type { Category, Role, UrlKind } from "../lib/domain/types";
 
 /**
- * All user-facing copy lives here (spec G5). Wording follows docs/home_content.md.
+ * All user-facing copy lives here (spec G5). Wording follows .kiro/specs/giveback-atlas/home_content.md.
  * A Spanish catalog can be added later with the same shape.
  */
 export const BRAND = {

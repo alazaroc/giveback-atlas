@@ -9,13 +9,13 @@ Status as of 2026-12-14. Requirements in `requirements.md`, design in `design.md
 3. Category `#personal-expression`; judged URL = `production`; development on local + `preview`.
 4. Repo public, MIT (the Rules require a public repo with an OSI license).
 5. Database: Amplify managed PostgreSQL 17, not DynamoDB (design §2 A14).
-6. `docs/giveback_audit_2025_2026.csv` is a private, git-ignored test fixture.
+6. The owner's private research CSV is not part of the repo.
 7. The MVP had no AI model. Since 2026-12-28 one feature uses Amazon Bedrock (Nova 2 Lite): "Fill from a link", checked against the page before it reaches the owner. Post drafts stay templates.
 
 ## Increment 1 — Foundation ✅
 
 - [x] 1.1–1.3 Docker, AWS credentials, Node 24.
-- [x] 1.4 Skill evidence started: `docs/challenge/skill-evidence.md` (aws-amplify v3 via `aws agent-toolkit get-skill-metadata`).
+- [x] 1.4 Skill evidence started: `docs/skill-evidence.md` (aws-amplify v3 via `aws agent-toolkit get-skill-metadata`).
 - [x] 1.5 Repo, MIT license, `.gitignore`, `.nvmrc`, README, Makefile with the standard targets.
 - [x] 1.6 Next.js 16.5 + TypeScript + Tailwind 4, `local backend add`, `backend.auth` (appName, 10-char passwords).
 - [x] 1.7 Spike R1: `next/og` renders on the Amplify adapter (verified on preview: 200 image/png). Output is byte-identical across renders.
@@ -87,7 +87,7 @@ Status as of 2026-12-14. Requirements in `requirements.md`, design in `design.md
 - [x] 5.7 README, architecture diagram, docs, challenge folder.
 - [x] 5.8 Production deploy: https://giveback-atlas.amplify.app (4 migrations, `db lint` clean, `SITE_URL` set).
 - [x] 5.8b CI/CD deploys: `infra/github-deploy-policy.json` attached to the shared GitHub role (2026-12-15). Pending: first green run in Actions after the push.
-- [ ] 5.9 Video (script in `docs/challenge/video-script.md`). **[owner]** records/approves narration.
+- [ ] 5.9 Video (script kept locally, not in the repo). **[owner]** records/approves narration.
 - [ ] 5.10 Article (EN/ES drafts in the blog repo). **[owner]** video ID, cost on submission day; publish on Builder Center.
 - [ ] 5.11 Submission: Builder Center project, `#personal-expression`, links. **[owner]** by 8 Jan. Feature freeze 3 Jan.
 

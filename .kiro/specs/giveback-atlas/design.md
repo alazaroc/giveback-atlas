@@ -198,7 +198,7 @@ lib/
   ai/                     (P1) bedrock.ts, guard.ts
 migrations/               0001…0005 (+ seed in seed.sql)
 tests/ unit/ integration/ e2e/
-docs/ challenge/ architecture/ ...
+docs/ architecture/ ...
 ```
 
 Rules: pure modules have no I/O; network access only through `lib/net/safeFetch.ts`; no module outside `lib/backend/admin.ts` imports the admin client.
@@ -270,7 +270,7 @@ Mocks only for external services (GitHub, DEV.to, feeds, Bedrock); never for the
 
 - **Pausing**: on the free plan the backend pauses after 7 days without use and also when monthly BCU-hours or storage are exhausted; `backend resume` brings it back. Judging runs from week of 18 Jan to week of 22 Feb. Mitigation: a GitHub Actions scheduled workflow (the repo is public, so minutes are not a concern) calls `/api/health` once a day (6-day margin before the 7-day pause); app shows a friendly "waking up" state if the backend is paused; `docs/challenge/runbook.md` has the resume command and a pre-submission checklist. Branches count against a limit: keep only `preview` (and `production` if used).
 - **Compute**: default max 1 BCU, 150 connections; server code uses a small pool via the Data API client (not a pool per request).
-- **Cost log**: a script records `aws amplifygen3 app get` (BCU-hours, storage) weekly into `docs/challenge/cost-log.md` for the article. Expected cost: free plan; Bedrock, if ever enabled, is outside it (tiny, capped).
+- **Cost log**: a script records `aws amplifygen3 app get` (BCU-hours, storage) weekly into `cost-log.md` for the article. Expected cost: free plan; Bedrock, if ever enabled, is outside it (tiny, capped).
 - **Deploy gates** (skill rules): local `npm run build` first; `deploy` (preview) after each increment; `deploy -e production` and any `--allow-destroy`, `local reset/destroy`, `backend user create/edit in production` only with your explicit yes.
 - **Credentials**: the default AWS profile currently reports invalid/expired credentials, and Docker is not running. Both must be resolved before I1 (see tasks 1.1–1.2).
 

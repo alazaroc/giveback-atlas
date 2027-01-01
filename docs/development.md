@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node 24 or later (`.nvmrc` pins 24).
+- Node 24 or later (`.nvmrc` pins 26, which CI uses).
 - Docker Desktop or Finch (`AWS_AMPLIFY_CONTAINER_RUNTIME=finch`).
 - AWS CLI v2 with `aws amplifygen3`. Install the Amplify skill for your coding agent: `aws agent-toolkit add-skill --skill-name aws-amplify`.
 
@@ -24,8 +24,6 @@ make dev      # aws amplifygen3 local run: PostgreSQL, auth and Data API in Dock
 | `make test-e2e`          | Playwright: home sections, no scoring language, no-JS rendering, axe at 360/768/1280 px, demo filters, sandbox flow, sign-up → publish → unpublish → delete. `E2E_BASE_URL=https://… make test-e2e` runs it against a deployed environment. |
 | `make validate`          | Lint, typecheck, format check and unit tests (what CI runs).                                                                                                                                                                                |
 | `make lint-db ENV=local` | Amplify's database lint (RLS, grants).                                                                                                                                                                                                      |
-
-`tests/unit/audit-fixture.test.ts` runs only when the owner's private research file `docs/giveback_audit_2025_2026.csv` exists. It is git-ignored and never published.
 
 ## Schema changes
 

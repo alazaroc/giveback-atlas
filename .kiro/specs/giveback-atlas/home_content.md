@@ -3,7 +3,7 @@
 **Version:** 1.0 — 2026-12-13
 **Status:** Approved direction / draft copy. Adapt wording for layout and accessibility, but preserve meaning and exclusions.
 **Default language:** English. Structure components so Spanish localization can be added later.
-**Read together with:** `docs/product-brief.md`. The brief is authoritative for feature scope, data, privacy, and MVP priorities.
+**Read together with:** `product_brief.md`. The brief is authoritative for feature scope, data, privacy, and MVP priorities.
 
 ## Brand
 

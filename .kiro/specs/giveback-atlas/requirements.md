@@ -1,6 +1,6 @@
 # Giveback Atlas — Requirements
 
-Workflow: Feature Spec, Requirements-First. Sources of truth: `docs/product_brief.md` (scope, data, privacy, MVP) and `docs/home_content.md` (copy, identity, home structure). Where they disagree, the brief wins on scope and the home content wins on wording.
+Workflow: Feature Spec, Requirements-First. Sources of truth: `product_brief.md` (scope, data, privacy, MVP) and `docs/home_content.md` (copy, identity, home structure). Where they disagree, the brief wins on scope and the home content wins on wording.
 
 Proposition: **Celebrate what you shared. Inspire others to give back.**
 
@@ -154,7 +154,7 @@ Story: as a visitor I understand the purpose, what counts and what does not, and
 - R-CH-0. THE public pages SHALL be fully readable by an automated scorer: no login wall for the demo, server-rendered content, no CAPTCHA, no bot-blocking rules of our own, and `robots.txt` that allows `/`, `/u/demo` and `/try`. Verify with `curl` and with the managed firewall logs after deploy. [E, manual]
 
 - R-CH-1. **Public** GitHub repo `alazaroc/giveback-atlas` with an OSI license (MIT; required by the Rules), README (what, why, run locally, architecture, cost), `amplify.jsonc` and `migrations/` committed, `.secrets/` and `amplify.local.json` ignored.
-- R-CH-2. Evidence of the Amplify skill: `docs/challenge/skill-evidence.md` with the install command, `aws agent-toolkit` output, skill version (`aws-amplify` v3 found at `~/.kiro/skills/aws-amplify`), and a dated log of the skill-driven commands (`create`, `local init`, `local run`, `migration create/apply`, `deploy`), plus screenshots.
+- R-CH-2. Evidence of the Amplify skill: `docs/skill-evidence.md` with the install command, `aws agent-toolkit` output, skill version (`aws-amplify` v3 found at `~/.kiro/skills/aws-amplify`), and a dated log of the skill-driven commands (`create`, `local init`, `local run`, `migration create/apply`, `deploy`), plus screenshots.
 - R-CH-3. Deployment on Amplify Basic (free), region **eu-west-1** (eu-south-2 is not supported by Amplify Gen 3), reachable at a public URL through judging (16 Jan–12 Feb, plus the finalist-revision week if reached). `production` is the URL submitted, and a `docs/challenge/runbook.md` to resume a paused backend.
 - R-CH-4. Demo video under 3 minutes following the problem → product → "aha" arc; says aloud that it was made for the AWS Amplify Your Ideas Competition; description starts with `#AWSAmplifyCompetition`; public on YouTube; no third-party trademarks or copyrighted music (use own screen captures and royalty-free or no music).
 - R-CH-5. Article of 500+ words **published on AWS Builder Center** with: overview and why it matters, key insight, tip or resource for the community, lessons and what to do differently, real running cost from `app get`, category, and links to live app, repo and video.
@@ -211,4 +211,4 @@ Phase 0 audit findings: preview and production were deployed from the working tr
 
 - **V1-UX-2** Story prompts under an empty narrative, built from the owner's own items, never generated text or numbers (done). A model-based helper stays out: cost outside the plan and it would write for the owner.
 - **V1-UX-3** Topic tags on contributions (schema change) if search by words proves insufficient in the pilot.
-- **V1-ANA-2** A weekly funnel snapshot in `docs/challenge/cost-log.md` for the article.
+- **V1-ANA-2** A weekly funnel snapshot in a local cost log for the article.

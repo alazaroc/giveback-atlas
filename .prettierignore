@@ -6,8 +6,7 @@ package-lock.json
 src/lib/yearbook/fonts.generated.ts
 test-results/
 playwright-report/
-docs/giveback_audit_*
 .kiro/
-docs/product_brief.md
-docs/home_content.md
+.kiro/specs/giveback-atlas/product_brief.md
+.kiro/specs/giveback-atlas/home_content.md
 amplify.jsonc

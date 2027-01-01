@@ -93,15 +93,13 @@ Branches deploy through [GitHub Actions](.github/workflows/pipeline.yml): `devel
 
 ## Documentation
 
-| Document                                                       | What it covers                                       |
-| -------------------------------------------------------------- | ---------------------------------------------------- |
-| [docs/architecture/overview.md](docs/architecture/overview.md) | Architecture, data model, security and decisions     |
-| [docs/development.md](docs/development.md)                     | Local development, tests and project layout          |
-| [docs/deployment.md](docs/deployment.md)                       | Environments, CI/CD, variables, costs and operations |
-| [docs/product_brief.md](docs/product_brief.md)                 | Product brief and MVP scope                          |
-| [docs/home_content.md](docs/home_content.md)                   | Editorial direction and home copy                    |
-| [docs/challenge/](docs/challenge/)                             | Skill evidence and demo video script                 |
-| [.kiro/specs/giveback-atlas/](.kiro/specs/giveback-atlas/)     | Requirements, design and tasks (Kiro spec)           |
+| Document                                                       | What it covers                                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [docs/architecture/overview.md](docs/architecture/overview.md) | Architecture, data model, security and decisions                               |
+| [docs/development.md](docs/development.md)                     | Local development, tests and project layout                                    |
+| [docs/deployment.md](docs/deployment.md)                       | Environments, CI/CD, variables, costs and operations                           |
+| [docs/skill-evidence.md](docs/skill-evidence.md)               | How the AWS Amplify skill drove the build                                      |
+| [.kiro/specs/giveback-atlas/](.kiro/specs/giveback-atlas/)     | Product brief, home copy direction, requirements, design and tasks (Kiro spec) |
 
 ## License
 

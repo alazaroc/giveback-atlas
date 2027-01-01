@@ -10,7 +10,7 @@ Status as of 2026-12-14. Requirements in `requirements.md`, design in `design.md
 4. Repo public, MIT (the Rules require a public repo with an OSI license).
 5. Database: Amplify managed PostgreSQL 17, not DynamoDB (design §2 A14).
 6. `docs/giveback_audit_2025_2026.csv` is a private, git-ignored test fixture.
-7. No AI model in the MVP; post drafts are templates (R-AI stays P1).
+7. The MVP had no AI model. Since 2026-12-28 one feature uses Amazon Bedrock (Nova 2 Lite): "Fill from a link", checked against the page before it reaches the owner. Post drafts stay templates.
 
 ## Increment 1 — Foundation ✅
 
@@ -82,13 +82,13 @@ Status as of 2026-12-14. Requirements in `requirements.md`, design in `design.md
 - [x] 5.1 Security: RLS matrix, `db lint`, headers, SSRF suite, no secrets in client. Pending: independent review by a fresh agent before 3 Jan.
 - [x] 5.2 Privacy page; export and deletion verified end to end.
 - [x] 5.3 axe at 360/768/1280 on public pages; mobile overflow bug fixed. Pending: new-user usability review.
-- [x] 5.5 Keep-alive workflow and runbook (`docs/deployment.md`). **[owner]** set repo variable `HEALTH_URLS`.
+- [x] 5.5 Keep-alive: an EventBridge rule calls `/api/links/check` every 3 days (`infra/scheduler.yaml`, runbook in `docs/deployment.md`).
 - [ ] 5.6 Pilot with 5–10 community members. **[owner]**
 - [x] 5.7 README, architecture diagram, docs, challenge folder.
 - [x] 5.8 Production deploy: https://giveback-atlas.amplify.app (4 migrations, `db lint` clean, `SITE_URL` set).
 - [x] 5.8b CI/CD deploys: `infra/github-deploy-policy.json` attached to the shared GitHub role (2026-12-15). Pending: first green run in Actions after the push.
 - [ ] 5.9 Video (script in `docs/challenge/video-script.md`). **[owner]** records/approves narration.
-- [ ] 5.10 Article (draft in `docs/challenge/article-draft.md`). **[owner]** own "aha" and lessons; publish on Builder Center.
+- [ ] 5.10 Article (EN/ES drafts in the blog repo). **[owner]** video ID, cost on submission day; publish on Builder Center.
 - [ ] 5.11 Submission: Builder Center project, `#personal-expression`, links. **[owner]** by 8 Jan. Feature freeze 3 Jan.
 
 ## Increment 7 — V1 product review (branch `feature/v1-growth`)

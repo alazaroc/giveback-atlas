@@ -3,7 +3,7 @@ import { anonClient, isBackendConfigured } from "@/lib/backend/server";
 
 export const dynamic = "force-dynamic";
 
-/** Used by the keep-alive workflow: touches the database so the free-plan backend isn't paused after 7 idle days. */
+/** Health check (also used by hand after a deploy): touches the database so the free-plan backend isn't paused after 7 idle days. */
 export async function GET() {
   if (!isBackendConfigured()) return NextResponse.json({ ok: false, backend: "not_configured" }, { status: 503 });
   const started = Date.now();

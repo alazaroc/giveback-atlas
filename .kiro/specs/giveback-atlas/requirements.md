@@ -145,7 +145,7 @@ Story: as a visitor I understand the purpose, what counts and what does not, and
 - R-QA-4. No secrets in the repo or client bundle; only the publishable key is public. [CI: secret scan + bundle grep]
 - R-QA-5. Link checker over demo data and docs; broken external links in a user's own catalog are flagged to the owner, never silently dropped. [E]
 - R-QA-6. Accessibility (axe, keyboard paths) and responsive checks on home, create, dashboard, profile, yearbook at 360/768/1280. [A, E]
-- R-QA-7. Cost guardrails: usage/limit script (`app get` BCU-hours, storage), keep-alive against the 7-day free-plan pause, written budget in README. [script]
+- R-QA-7. Cost guardrails: usage/limit script (`app get` BCU-hours, storage), EventBridge call every 3 days against the 7-day free-plan pause, written budget in README. [script]
 - R-QA-8. Pilot with 5–10 community members; success measures from the brief (first profile < 10 min, every highlighted item has a working URL, no duplicate counts, some outputs shared). [manual]
 - R-QA-9. Unit tests for dedupe, canonicalization, validators, safe fetcher, state rules, counts and templates; integration tests for RLS; e2e for the five core flows. Coverage targets: 90% lines on `lib/` pure modules, none enforced on UI.
 

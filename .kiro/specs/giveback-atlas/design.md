@@ -21,7 +21,7 @@ External (server only): GitHub REST (public, read-only token), DEV.to API, user-
 Optional (P1, flag off): Amazon Bedrock via the Amplify `bedrock` integration
 ```
 
-Region: **eu-west-1** (profile `webs`, account 000345487168). `eu-south-2` and `eu-central-1` are refused by the CLI ("Amplify is not available in the eu-south-2 Region"); eu-west-1 was verified with `aws amplifygen3 app list`. Reported availability is nine regions.
+Region: **eu-west-1** (AWS profile `webs`). `eu-south-2` and `eu-central-1` are refused by the CLI ("Amplify is not available in the eu-south-2 Region"); eu-west-1 was verified with `aws amplifygen3 app list`. Reported availability is nine regions.
 
 Not used in the MVP: Lambda, DynamoDB, S3, Cognito, SES, EventBridge, API Gateway, Gen 2 `defineAuth/defineData`. Considered and deferred (documented Gen 3 options): the **S3 integration** (existing bucket + `files` table with RLS + presigned URLs) for cached images or uploads, and **Lambda + EventBridge Scheduler** (SAM) for scheduled sync. Everything is the Gen 3 backend plus Next.js server code. This keeps the deployment to one `amplify.jsonc`, one `migrations/` folder, and the free plan.
 
@@ -176,7 +176,7 @@ Every policy is `to <role>`, wraps `(select auth.uid())`, UPDATE has `using` + `
 | `/api/import/[type]` | owner | route handler | POST start/resume, bounded by 60 s |
 | `/api/preview/github` | public, capped | route handler | anonymous sandbox preview, cached |
 | `/api/export` , `/api/account` (DELETE) | owner | route handler | JSON/Markdown; hard delete |
-| `/api/health` | public | route handler | selects 1 from DB, used by keep-alive |
+| `/api/health` | public | route handler | selects 1 from DB, health check |
 | `/privacy`, `/about`, `/what-counts` | public | static | footer links from `home_content.md` |
 | `sitemap.xml`, `robots.txt` | public | generated | only published, non-demo profiles |
 

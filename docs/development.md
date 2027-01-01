@@ -49,5 +49,3 @@ src/lib/store/      CatalogStore: sandbox (localStorage) and account (Data API) 
 migrations/         the database schema
 tests/              unit, integration (RLS) and e2e (Playwright)
 ```
-
-Regenerate embedded fonts with `python3 scripts/embed-fonts.py <path-to-@fontsource>` if they change.

@@ -126,7 +126,13 @@ jobs:
           fi
           echo "Environment OK."
       - name: Install the latest AWS CLI v2 (aws amplifygen3)
-        run: bash scripts/ci-install-aws-cli.sh
+        # Runner images can ship a CLI without `aws amplifygen3`. Installed outside the checkout so the archive is never uploaded by the deploy.
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -sSfo awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+          unzip -q -o awscliv2.zip
+          sudo ./aws/install --update
+          aws amplifygen3 help > /dev/null
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -160,7 +166,13 @@ jobs:
           fi
           echo "Environment OK."
       - name: Install the latest AWS CLI v2 (aws amplifygen3)
-        run: bash scripts/ci-install-aws-cli.sh
+        # Runner images can ship a CLI without `aws amplifygen3`. Installed outside the checkout so the archive is never uploaded by the deploy.
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -sSfo awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+          unzip -q -o awscliv2.zip
+          sudo ./aws/install --update
+          aws amplifygen3 help > /dev/null
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
         with:

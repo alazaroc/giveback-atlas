@@ -37,11 +37,7 @@ Never recorded: user ids, emails, names, contribution titles, URLs, IP addresses
 
 ## Reading the funnel
 
-```bash
-make funnel ENV=prod   # or ENV=test for preview
-```
-
-It runs [`scripts/funnel.sql`](../scripts/funnel.sql): distinct browsers and events per step over the last 30 days. A browser is not a person: the same person on two devices counts twice, and clearing storage resets the id. Treat the numbers as directions, not exact figures.
+The owner reads it with a query run from a local file, counting distinct `visitor` values per step over the last 30 days. A browser is not a person: the same person on two devices counts twice, and clearing storage resets the id.
 
 ## Cost
 

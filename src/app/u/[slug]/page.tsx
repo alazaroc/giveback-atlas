@@ -3,7 +3,7 @@ import { Avatar } from "@/components/Avatar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CATEGORY_LABELS, COPY } from "@/content/en";
-import { CategoryChip, ContributionCard } from "@/components/ContributionCard";
+import { CategoryChip, ContributionCard, GithubMark } from "@/components/ContributionCard";
 import { Icon } from "@/components/Icon";
 import { BackendPaused } from "@/components/BackendPaused";
 import { FilterDisclosure } from "@/components/FilterDisclosure";
@@ -18,6 +18,7 @@ import { profileJsonLd, serializeJsonLd } from "@/lib/seo/profileJsonLd";
 import { cardVersion } from "@/lib/yearbook/layout";
 import { belongsToYear, groupByYearAndCategory, isPublicContribution, latestYearOf, visibleCounts } from "@/lib/domain/publication";
 import { CATEGORIES, type Category } from "@/lib/domain/types";
+import { socialLinksOf } from "@/lib/domain/socialLinks";
 
 type Params = { slug: string };
 type Search = { year?: string; category?: string; q?: string };
@@ -113,6 +114,24 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
           <h1 className="font-serif text-4xl font-semibold sm:text-5xl">{profile.displayName}</h1>
         </div>
         {profile.bio ? <p className="text-ink/85 mt-4 max-w-2xl text-lg">{profile.bio}</p> : null}
+        {socialLinksOf(profile).length > 0 ? (
+          <ul className="mt-4 flex flex-wrap gap-2" aria-label={`Connect with ${profile.displayName}`}>
+            {socialLinksOf(profile).map((link) => (
+              <li key={link.network}>
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="me noopener noreferrer"
+                  className="border-line bg-card hover:border-ink inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-4 text-sm font-semibold"
+                >
+                  {link.network === "github" ? <GithubMark className="h-4 w-4" /> : <Icon name="users" className="h-4 w-4" />}
+                  {link.network === "github" ? "Follow on GitHub" : "Connect on LinkedIn"}
+                  <Icon name="external" className="text-muted h-3.5 w-3.5" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {profile.badges.length > 0 ? (
           <ul className="mt-4 flex flex-wrap gap-2" aria-label="Affiliations">
             {profile.badges.map((badge) => (

@@ -64,6 +64,8 @@ export class AccountStore implements CatalogStore {
           country: profile.country,
           discoverable: profile.discoverable,
           allow_indexing: profile.allowIndexing,
+          github_login: profile.githubLogin,
+          linkedin_handle: profile.linkedinHandle,
         })
         .eq("owner_id", this.userId),
       "save your profile",

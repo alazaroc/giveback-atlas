@@ -46,6 +46,8 @@ const profile: Profile = {
   discoverable: false,
   allowIndexing: false,
   avatarVersion: 0,
+  githubLogin: null,
+  linkedinHandle: null,
 };
 
 const candidate: Candidate = {

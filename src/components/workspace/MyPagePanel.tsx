@@ -7,6 +7,7 @@ import { rememberMe } from "@/lib/auth/me";
 import { reviewable } from "@/lib/dedupe/duplicates";
 import { parseCommunities } from "@/lib/domain/profileCompleteness";
 import { slugError } from "@/lib/domain/slug";
+import { parseGithub, parseLinkedin } from "@/lib/domain/socialLinks";
 import { isPublicContribution, publicYears, visibleCounts } from "@/lib/domain/publication";
 import { CATEGORIES, LIMITS, type Profile } from "@/lib/domain/types";
 import { COUNTRY_CODES, COUNTRY_NAMES } from "@/lib/geo/countries.generated";
@@ -170,14 +171,20 @@ function AboutCard({ profile }: { profile: Profile }) {
   const [message, setMessage] = useState<Message>(null);
   const [form, setForm] = useState({ displayName: profile.displayName, bio: profile.bio, country: profile.country, slug: profile.slug });
   const [communities, setCommunities] = useState(profile.badges.join(", "));
+  const [linkedin, setLinkedin] = useState(profile.linkedinHandle ?? "");
+  const [github, setGithub] = useState(profile.githubLogin ?? "");
   const [busy, setBusy] = useState(false);
+  const linkedinParsed = parseLinkedin(linkedin);
+  const githubParsed = parseGithub(github);
   const slugProblem = slugError(form.slug);
   const changed =
     form.displayName !== profile.displayName ||
     form.bio !== profile.bio ||
     form.country !== profile.country ||
     form.slug !== profile.slug ||
-    communities !== profile.badges.join(", ");
+    communities !== profile.badges.join(", ") ||
+    linkedin !== (profile.linkedinHandle ?? "") ||
+    github !== (profile.githubLogin ?? "");
 
   async function save() {
     const next: Profile = {
@@ -185,7 +192,11 @@ function AboutCard({ profile }: { profile: Profile }) {
       ...form,
       displayName: form.displayName.trim(),
       badges: parseCommunities(communities),
+      linkedinHandle: "handle" in linkedinParsed ? linkedinParsed.handle : profile.linkedinHandle,
+      githubLogin: "handle" in githubParsed ? githubParsed.handle : profile.githubLogin,
     };
+    if ("error" in linkedinParsed) return setMessage({ tone: "error", text: linkedinParsed.error });
+    if ("error" in githubParsed) return setMessage({ tone: "error", text: githubParsed.error });
     if (!next.displayName) return setMessage({ tone: "error", text: "Add your name." });
     if (slugProblem) return setMessage({ tone: "error", text: slugProblem });
     if (next.bio.length > LIMITS.bio) return setMessage({ tone: "error", text: `Keep your bio under ${LIMITS.bio} characters.` });
@@ -256,6 +267,38 @@ function AboutCard({ profile }: { profile: Profile }) {
         hint="Separated by commas, for example: AWS Community Builders, Python Madrid. Shown as labels, never counted as contributions."
       >
         <input id="p-badges" value={communities} onChange={(e) => setCommunities(e.target.value)} className={inputClass} />
+      </Field>
+      <Field
+        label="LinkedIn (optional)"
+        htmlFor="p-linkedin"
+        hint="So people who like what you share can connect with you. Paste your profile address."
+        error={"error" in linkedinParsed ? linkedinParsed.error : undefined}
+      >
+        <input
+          id="p-linkedin"
+          value={linkedin}
+          onChange={(e) => setLinkedin(e.target.value)}
+          placeholder="linkedin.com/in/your-name"
+          autoCapitalize="none"
+          spellCheck={false}
+          className={inputClass}
+        />
+      </Field>
+      <Field
+        label="GitHub (optional)"
+        htmlFor="p-github"
+        hint="So people can follow your code."
+        error={"error" in githubParsed ? githubParsed.error : undefined}
+      >
+        <input
+          id="p-github"
+          value={github}
+          onChange={(e) => setGithub(e.target.value)}
+          placeholder="your-user-name"
+          autoCapitalize="none"
+          spellCheck={false}
+          className={inputClass}
+        />
       </Field>
       <Field label="Profile address" htmlFor="p-slug" hint={`Your link ends in /u/${form.slug}`} error={slugProblem ?? undefined}>
         <input

@@ -62,6 +62,9 @@ export interface Profile {
   allowIndexing: boolean;
   /** 0 = no photo; each change increments it, so the photo URL changes with it. */
   avatarVersion: number;
+  /** Optional handles so visitors can follow and connect; the app builds the addresses (see socialLinks). */
+  githubLogin: string | null;
+  linkedinHandle: string | null;
 }
 
 export interface Yearbook {

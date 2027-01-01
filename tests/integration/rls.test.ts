@@ -115,6 +115,16 @@ describe.skipIf(!endpoint)("row level security (local backend)", () => {
     const country = await anon.from("profiles").select("country").eq("owner_id", a.id).single();
     expect((country.data as { country: string }).country).toBe("ES");
     expect((await anon.from("profiles").select("country").eq("owner_id", b.id)).data).toEqual([]);
+
+    // LinkedIn and GitHub handles are optional, owner-writable, validated, and public only on a published profile.
+    const social = { github_login: "octocat", linkedin_handle: "jane-doe" };
+    expect((await a.db.from("profiles").update(social).eq("owner_id", a.id)).error).toBeNull();
+    expect((await a.db.from("profiles").update({ github_login: "not a login" }).eq("owner_id", a.id)).error).not.toBeNull();
+    expect((await a.db.from("profiles").update({ linkedin_handle: "x" }).eq("owner_id", a.id)).error).not.toBeNull();
+    const links = await anon.from("profiles").select("github_login, linkedin_handle").eq("owner_id", a.id).single();
+    expect(links.data).toEqual(social);
+    expect((await anon.from("profiles").select("github_login").eq("owner_id", b.id)).data).toEqual([]);
+    expect((await b.db.from("profiles").update({ github_login: "hijack" }).eq("owner_id", a.id).select("owner_id")).data ?? []).toEqual([]);
   });
 
   it("another user cannot change, link into or feature someone else's rows", async () => {

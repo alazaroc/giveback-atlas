@@ -1,3 +1,4 @@
+import { socialLinksOf } from "@/lib/domain/socialLinks";
 import type { Category, Contribution, Profile } from "@/lib/domain/types";
 
 /** schema.org description of a public profile: one Person and the list of what they shared. No counts or scores. */
@@ -67,6 +68,7 @@ export function profileJsonLd(profile: Profile, contributions: Contribution[], o
         url: pageUrl,
         ...(profile.bio ? { description: profile.bio } : {}),
         ...(avatarUrl ? { image: `${origin}${avatarUrl}` } : {}),
+        ...(socialLinksOf(profile).length ? { sameAs: socialLinksOf(profile).map((l) => l.url) } : {}),
       },
       {
         "@type": "ItemList",

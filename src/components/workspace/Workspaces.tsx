@@ -24,6 +24,8 @@ const TRIAL_PROFILE: Profile = {
   discoverable: false,
   avatarVersion: 0,
   allowIndexing: false,
+  githubLogin: null,
+  linkedinHandle: null,
 };
 
 /** The trial starts straight away: no name gate. The name can be added later in Profile & privacy. */

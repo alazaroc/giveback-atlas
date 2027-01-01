@@ -17,6 +17,8 @@ export const DEMO_PROFILE: Profile = {
   discoverable: false,
   avatarVersion: 0,
   allowIndexing: false,
+  githubLogin: null,
+  linkedinHandle: null,
 };
 
 type DemoInput = Omit<Contribution, "editorialStatus" | "visibility" | "provenance" | "verified" | "canonicalKey" | "urls"> & {
